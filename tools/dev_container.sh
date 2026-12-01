@@ -16,6 +16,7 @@ if ! docker ps -a --format '{{.Names}}' | grep -qx "$NAME"; then
 elif [ "$(docker inspect -f '{{.State.Running}}' "$NAME")" != true ]; then
   docker start "$NAME" >/dev/null
 fi
+docker exec "$NAME" git config --global --add safe.directory /repo >/dev/null 2>&1 || true
 if [ $# -gt 0 ]; then
   exec docker exec "$NAME" bash -lc "$*"
 fi

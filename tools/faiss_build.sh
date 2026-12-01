@@ -42,7 +42,7 @@ mkdir -p "$FAISS_ROOT"
 SRC="$FAISS_ROOT/src"
 if [ ! -d "$SRC/.git" ]; then
   log "cloning FAISS"
-  git clone --filter=blob:none https://github.com/facebookresearch/faiss.git "$SRC"
+  git clone -q --filter=blob:none https://github.com/facebookresearch/faiss.git "$SRC"
 fi
 if ! git -C "$SRC" cat-file -e "$FAISS_COMMIT^{commit}" 2>/dev/null; then
   git -C "$SRC" fetch origin
