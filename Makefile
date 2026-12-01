@@ -45,7 +45,7 @@ PLACE_SRC := src/numa_place.cpp src/perf_ctl.cpp
 
 CLEAN_BINS := $(B)/hnsw_run $(B)/build_index $(B)/search_ids_clean $(B)/knn_exact $(B)/graph_dump
 TRACE_BINS := $(B)/trace_run2 $(B)/search_ids_trace
-TEST_BINS := $(B)/pebs_synth $(B)/t11_convert
+TEST_BINS := $(B)/pebs_synth $(B)/t11_convert $(B)/vecs_info
 
 .PHONY: all clean
 all: $(CLEAN_BINS) $(TRACE_BINS) $(TEST_BINS)
@@ -74,6 +74,9 @@ $(B)/pebs_synth: tests/pebs_synth.c | $(B)
 	$(CC) -O1 -g -Wall -o $@ $< -lnuma
 $(B)/t11_convert: tests/t11_convert.cpp src/numa_place.cpp src/numa_place.h src/common.h | $(B)
 	$(CXX) -std=c++20 -O1 -g -Wall -Isrc -o $@ tests/t11_convert.cpp src/numa_place.cpp -lnuma
+
+$(B)/vecs_info: tests/vecs_info.cpp src/common.h | $(B)
+	$(CXX) -std=c++20 -O2 -Isrc -o $@ tests/vecs_info.cpp
 
 clean:
 	rm -rf $(B)

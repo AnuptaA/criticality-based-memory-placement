@@ -96,17 +96,25 @@ def main(argv=None):
     ends = np.array([a["base"] + a["bytes"] for _, a in arrays], dtype=np.uint64)
     names = [n for n, _ in arrays]
 
+    fields_used = None
+    proc = None
     if args.perf_data:
-        proc = subprocess.run([args.perf, "script", "-F", "event,pid,addr,weight,data_src", "-i", args.perf_data],
-                              capture_output=True, text=True)
-        if proc.returncode != 0:
-            al.die(f"perf script failed: {proc.stderr[:500]}")
-        lines = proc.stdout.splitlines()
+        # perf script refuses fields the samples lack; try smaller field sets.
+        for fields in ("event,pid,addr,weight,data_src", "event,pid,addr,data_src", "event,pid,addr"):
+            probe = subprocess.run([args.perf, "script", "-F", fields, "-i", args.perf_data, "--max-events", "1"],
+                                   capture_output=True, text=True)
+            if probe.returncode == 0:
+                fields_used = fields
+                break
+        if fields_used is None:
+            al.die(f"perf script failed for all field sets: {probe.stderr[:500]}")
+        proc = subprocess.Popen([args.perf, "script", "-F", fields_used, "-i", args.perf_data],
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1 << 20)
+        lines = proc.stdout
     elif args.script_text == "-":
-        lines = sys.stdin.read().splitlines()
+        lines = sys.stdin
     else:
-        with open(args.script_text) as f:
-            lines = f.read().splitlines()
+        lines = open(args.script_text)
 
     n_lines = n_parsed = n_pid = n_mapped = 0
     n_other_event = 0
@@ -151,6 +159,8 @@ def main(argv=None):
             nodes[(nd, p)][0] += 1
             nodes[(nd, p)][1] += weight or 0
 
+    if proc is not None:
+        proc.wait()
     parsed_frac = n_parsed / n_lines if n_lines else 1.0
     with open(args.out + ".pages.csv", "w") as f:
         f.write("array,page_index,samples,lat_sum," + ",".join(al.SOURCES) + "\n")
@@ -166,7 +176,7 @@ def main(argv=None):
         "samples_pid": n_pid, "samples_mapped": n_mapped,
         "mapped_frac": (n_mapped / n_pid) if n_pid else None,
         "per_array": dict(per_array), "events": dict(events), "other_event_skipped": n_other_event,
-        "unparsed_examples": unparsed_examples,
+        "unparsed_examples": unparsed_examples, "perf_script_fields": fields_used,
     }
     al.write_json(args.out + ".summary.json", summary)
     print(f"parse_perf: {n_lines} lines, {n_parsed} parsed, {n_pid} for pid {pid}, {n_mapped} mapped "

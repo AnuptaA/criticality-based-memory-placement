@@ -4,6 +4,8 @@
 #   tools/git_push.sh "message" [paths...]
 set -uo pipefail
 cd "$(dirname "$0")/.."
+# serialize with the background push loop in exp/run_all.sh
+exec 9>"$(git rev-parse --git-dir)/push.lock"; command -v flock >/dev/null && flock 9
 msg="${1:-auto: progress}"; shift || true
 paths=("$@"); [ ${#paths[@]} -eq 0 ] && paths=(results figures NOTES.md exp/pagelists)
 existing=(); for p in "${paths[@]}"; do [ -e "$p" ] && existing+=("$p"); done
