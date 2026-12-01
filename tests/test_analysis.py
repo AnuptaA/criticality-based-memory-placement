@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+"""T10 (and the Python parts of T7, T9, T11): analysis pipeline on synthetic
+inputs with known answers.
+
+  test_analysis.py FIXTURE_DIR WORK_DIR {t7|t9|t10|t11} [T11_DUMP]
+Prints one PASS/FAIL line and exits 0/1.
+"""
+import glob
+import json
+import math
+import os
+import struct
+import subprocess
+import sys
+
+import numpy as np
+import pandas as pd
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+EXP = os.path.join(HERE, "..", "exp")
+sys.path.insert(0, EXP)
+sys.path.insert(0, HERE)
+import analysis_lib as al  # noqa: E402
+import make_fixtures as fx  # noqa: E402
+
+FAILS = []
+
+
+def check(cond, msg):
+    if not cond:
+        FAILS.append(msg)
+
+
+def close(a, b, tol=1e-9):
+    return (isinstance(a, float) and math.isnan(a) and math.isnan(b)) or abs(a - b) <= tol * max(1, abs(b))
+
+
+def py(*args, **kw):
+    return subprocess.run([sys.executable] + list(args), capture_output=True, text=True, **kw)
+
+
+def run_tiny(fix, work, name="tiny"):
+    d = os.path.join(fix, name)
+    pb = os.path.join(d, "pebs")
+    out = os.path.join(work, name)
+    os.makedirs(out, exist_ok=True)
+    for ev in ("remote_miss", "ldlat_remote"):
+        r = py(os.path.join(EXP, "parse_perf.py"), "--script-text", os.path.join(pb, ev + ".txt"),
+               "--layout", os.path.join(pb, "layout_remote.json"), "--out", os.path.join(out, ev))
+        check(r.returncode == 0, f"parse_perf {name}/{ev} failed: {r.stderr[-300:]}")
+        with open(os.path.join(out, ev + ".run.jsonl"), "w") as f:
+            f.write(open(os.path.join(pb, ev + ".run.jsonl")).read())
+    pm = os.path.join(out, "page_metrics.csv")
+    r = py(os.path.join(EXP, "page_metrics.py"), "--trace-dir", os.path.join(d, "trace"), "--out", pm,
+           "--remote-miss", os.path.join(out, "remote_miss"), "--period-remote-miss", "100",
+           "--ldlat-remote", os.path.join(out, "ldlat_remote"), "--period-ldlat", "10")
+    return r, pm
+
+
+# ---------------------------------------------------------------- T10
+def t10(fix, work):
+    # (a) known-answer ranking comparisons
+    arrays = np.array(["codes"] * 10)
+    pages = np.arange(10)
+    H = np.arange(10, 0, -1).astype(float)           # 10..1
+    rev = H[::-1].copy()                              # 1..10
+    check(close(al.spearman(H, rev), -1.0), "spearman reversed != -1")
+    check(al.top_overlap(H, rev, arrays, pages, 0.2) == 0.0, "top-20% overlap of reversed != 0")
+    check(close(al.capture(rev, H, arrays, pages, 0.2), 3 / 55), "capture(C_hw by H top 20%) != 3/55")
+    sw = H.copy()
+    sw[[0, 1]] = sw[[1, 0]]                           # swap the top two
+    check(close(al.spearman(H, sw), 1 - 6 * 2 / (10 * 99)), "spearman with top-2 swap != 0.98788")
+    check(al.top_overlap(H, sw, arrays, pages, 0.1) == 0.0, "top-10% overlap with top-2 swap != 0")
+    check(al.top_overlap(H, sw, arrays, pages, 0.2) == 1.0, "top-20% overlap with top-2 swap != 1")
+    # ties broken by (array, page_index)
+    o = al.rank_order(np.array([1.0, 1.0, 1.0]), np.array(["offsets", "codes", "codes"]), np.array([0, 5, 2]))
+    check(list(o) == [2, 1, 0], f"tie-break order {list(o)} != [2, 1, 0]")
+    # page math
+    check(int(al.page_of(4080, 16)) == 1 and int(al.page_of(4079, 16)) == 0, "page_of boundary")
+    s, e = al.page_byte_range(7, 16, 10 ** 9)
+    check((int(s), int(e)) == (28656, 32752), "page_byte_range(7, 16)")
+    for src in al.SOURCES:
+        check(al.classify_data_src(al.encode_data_src(src)) == src, f"data_src round trip {src}")
+
+    # (b) tiny fixture end to end: parse_perf + page_metrics vs hand-computed values
+    r, pm = run_tiny(fix, work)
+    check(r.returncode == 0, f"page_metrics tiny failed: {r.stderr[-400:]}")
+    if r.returncode == 0:
+        df = pd.read_csv(pm).set_index(["array", "page_index"])
+        check(len(df) == 3 + 1 + 1, f"tiny universe has {len(df)} pages, expected 5")
+        for key, exp in fx.EXPECT.items():
+            for col, v in exp.items():
+                got = float(df.loc[key, col])
+                check(close(got, float(v), 1e-6), f"tiny {key} {col}: got {got}, expected {v}")
+        man = json.load(open(pm + ".manifest.json"))
+        check(man.get("levels_samples_remote_miss") == 1, "levels samples not reported")
+        summ = json.load(open(os.path.join(work, "tiny", "remote_miss.summary.json")))
+        check(summ["samples_pid"] == 11 and summ["samples_mapped"] == 11, f"pid filter/mapping: {summ}")
+
+    # (c) R1: base % 4096 mismatch must be fatal
+    r, _ = run_tiny(fix, work, "mismatch")
+    check(r.returncode == 3 and "base % 4096 differs" in r.stderr, f"mismatch not fatal: rc={r.returncode}")
+
+    # (d) PEBS period tuning
+    import pebs
+    best, q = pebs.choose(np.full(100, 10.0), nq_p=20000, period_p=200, tq_p=400e-6)
+    check(best is not None and best["est_quantile_samples"] >= 50, f"pebs.choose feasible case: {best}")
+    best0, _ = pebs.choose(np.r_[np.zeros(1), np.full(99, 10.0)], 20000, 200, 400e-6)
+    check(best0 is None, "pebs.choose must fail when a top page has zero pilot samples (quantile 0)")
+    bq, _ = pebs.choose(np.r_[np.zeros(1), np.full(99, 10.0)], 20000, 200, 400e-6, quantile=0.1)
+    check(bq is not None, "pebs.choose with quantile 0.1 should be feasible")
+
+    # (e) perf stat CSV parsing and derived counters
+    import perf_run
+    p = os.path.join(work, "perf.csv")
+    with open(p, "w") as f:
+        f.write("# started\n1000,,cycles,1,100.00,,\n800,,instructions,1,100.00,,\n"
+                f"400,,{perf_run.A1},1,100.00,,\n1200,,{perf_run.A2},1,100.00,,\n10,,{perf_run.A3},1,100.00,,\n"
+                "<not counted>,,mem_load_retired.l3_hit,0,0.00,,\n")
+    v = perf_run.parse_perf_csv(p)
+    d = perf_run.derive(v)
+    check(close(d["mlp"], 3.0) and close(d["latency_cycles"], 120.0) and close(d["aol_cycles"], 40.0),
+          f"derived counters {d}")
+    check(math.isnan(v["mem_load_retired.l3_hit"]), "<not counted> should parse as NaN")
+
+    # (f) gate G0 rules
+    import gate_g0
+    man = {"recall10": {"16": 0.8, "64": 0.9675, "256": 0.99}}
+    rows = []
+    for ef, rec in ((16, 0.8), (64, 0.9675), (256, 0.99)):
+        for pl, t in (("local", 100.0), ("remote", 150.0)):
+            for r_ in range(3):
+                rows.append({"placement": pl, "ef": ef, "mean_us": t * (1 + 0.001 * r_), "recall10": rec})
+    a2 = pd.DataFrame(rows)
+    probs, _, ratio = gate_g0.evaluate(a2, man)
+    check(not probs and close(ratio, 150.0 / 100.0, 1e-2), f"G0 should pass: {probs}")
+    bad = a2.copy()
+    bad.loc[bad.placement == "remote", "mean_us"] = 100.0
+    check(any("ratio" in x for x in gate_g0.evaluate(bad, man)[0]), "G0 ratio rule")
+    bad = a2.copy()
+    bad.loc[0, "recall10"] = 0.81
+    check(any("recall" in x for x in gate_g0.evaluate(bad, man)[0]), "G0 recall rule")
+    bad = a2.copy()
+    bad.loc[(bad.placement == "local") & (bad.ef == 64), "mean_us"] = [100, 110, 90]
+    check(any("CV" in x for x in gate_g0.evaluate(bad, man)[0]), "G0 CV rule")
+
+    # (g) collect_runs e4 headroom
+    import collect_runs
+    rd = os.path.join(work, "e4runs")
+    os.makedirs(rd, exist_ok=True)
+    for f_ in glob.glob(os.path.join(rd, "*")):
+        os.remove(f_)
+    for name, t in (("local", 100.0), ("remote", 200.0), ("H_5", 150.0), ("random_5_seed0", 190.0)):
+        with open(os.path.join(rd, f"r0_{name}_ef64.jsonl"), "w") as f:
+            f.write(json.dumps({"kind": "repeat", "mean_us": t, "nq": 10, "manifest": {}}) + "\n")
+    df = collect_runs.e4_headroom(collect_runs.collect("e4", rd)).set_index("policy")
+    check(close(df.loc["H", "headroom_frac"], 0.5) and close(df.loc["random", "headroom_frac"], 0.1)
+          and df.loc["random", "seed"] == 0 and df.loc["H", "budget_pct"] == 5, "e4 headroom/parse")
+
+    # (h) plots: both versions of every figure; talk PNGs are 1920x1080
+    out = os.path.join(work, "figs")
+    r = py(os.path.join(EXP, "plots.py"), "--csv-dir", os.path.join(fix, "plots", "csv"),
+           "--derived-dir", os.path.join(fix, "plots", "derived"), "--out-dir", out)
+    check(r.returncode == 0, f"plots failed: {r.stderr[-500:]}")
+    pdfs = sorted(glob.glob(os.path.join(out, "paper", "F*.pdf")))
+    pngs = sorted(glob.glob(os.path.join(out, "talk", "F*.png")))
+    check(len(pdfs) == 10 and len(pngs) == 10, f"expected 10 PDFs + 10 PNGs, got {len(pdfs)} + {len(pngs)}: "
+          f"{r.stdout[-300:]}")
+    for p in pngs:
+        with open(p, "rb") as f:
+            hdr = f.read(24)
+        w, h = struct.unpack(">II", hdr[16:24])
+        check((w, h) == (1920, 1080), f"{os.path.basename(p)} is {w}x{h}, expected 1920x1080")
+    # missing inputs: skip, don't crash
+    r = py(os.path.join(EXP, "plots.py"), "--csv-dir", os.path.join(work, "nonexistent"),
+           "--derived-dir", os.path.join(work, "nonexistent"), "--out-dir", os.path.join(work, "figs_empty"))
+    check(r.returncode == 0 and "skip" in r.stdout, "plots should skip missing inputs gracefully")
+    return f"rankings, tiny page_metrics ({sum(len(v) for v in fx.EXPECT.values())} values), R1 mismatch, " \
+           f"PEBS tuning, counters, G0, E4 headroom, {len(pdfs)} PDF + {len(pngs)} PNG figures"
+
+
+# ---------------------------------------------------------------- T7 local half
+def t7(fix, work):
+    d = os.path.join(fix, "t7")
+    out = os.path.join(work, "t7")
+    r = py(os.path.join(EXP, "parse_perf.py"), "--script-text", os.path.join(d, "script.txt"),
+           "--layout", os.path.join(d, "layout.json"), "--out", out)
+    check(r.returncode == 0, f"parse_perf failed: {r.stderr[-300:]}")
+    frac = target_fraction(os.path.join(d, "layout.json"), out)
+    check(frac >= 0.95, f"only {frac:.3f} of samples on the target page")
+    return f"{frac:.3f} of synthetic samples mapped to the target page"
+
+
+def target_fraction(layout_path, prefix):
+    lay = json.load(open(layout_path))
+    tgt = lay["target"]
+    pages = pd.read_csv(prefix + ".pages.csv")
+    tot = pages["samples"].sum()
+    hit = pages[(pages.array == tgt["array"]) & (pages.page_index == tgt["page_index"])]["samples"].sum()
+    return hit / tot if tot else 0.0
+
+
+# ---------------------------------------------------------------- T9
+def t9(fix, work):
+    r, pm = run_tiny(fix, work)
+    check(r.returncode == 0, "tiny page_metrics failed")
+    outs = []
+    for k in ("a", "b"):
+        o = os.path.join(work, f"pl_{k}")
+        r = py(os.path.join(EXP, "make_pagelists.py"), "--metrics", pm, "--out-dir", o)
+        check(r.returncode == 0, f"make_pagelists failed: {r.stderr[-300:]}")
+        outs.append(o)
+    rnd = sorted(glob.glob(os.path.join(outs[0], "random_*.txt")))
+    check(len(rnd) == 9, f"expected 9 random lists, got {len(rnd)}")
+    for p in rnd:
+        q = os.path.join(outs[1], os.path.basename(p))
+        check(open(p, "rb").read() == open(q, "rb").read(), f"{os.path.basename(p)} not byte-identical")
+    m = json.load(open(os.path.join(outs[0], "H_25.txt.manifest.json")))
+    check(m["query_set"] == "learn" and "ref_base_mod_page" in m and m["ref_base_mod_page"]["codes"] == 16,
+          f"page-list manifest provenance: {m}")
+    # refuse non-training metrics
+    bad = os.path.join(work, "bad_metrics.csv")
+    open(bad, "w").write(open(pm).read())
+    bm = json.load(open(pm + ".manifest.json"))
+    bm["query_set"] = "query"
+    json.dump(bm, open(bad + ".manifest.json", "w"))
+    r = py(os.path.join(EXP, "make_pagelists.py"), "--metrics", bad, "--out-dir", os.path.join(work, "pl_bad"))
+    check(r.returncode == 4, f"make_pagelists accepted query_set=query (rc={r.returncode})")
+    # page_metrics refuses a non-training trace
+    tdir = os.path.join(work, "bad_trace")
+    subprocess.run(["rm", "-rf", tdir])
+    subprocess.run(["cp", "-r", os.path.join(fix, "tiny", "trace"), tdir])
+    tm = json.load(open(os.path.join(tdir, "manifest.json")))
+    tm["query_set"] = "query"
+    json.dump(tm, open(os.path.join(tdir, "manifest.json"), "w"))
+    r = py(os.path.join(EXP, "page_metrics.py"), "--trace-dir", tdir, "--out", os.path.join(work, "x.csv"))
+    check(r.returncode == 3, "page_metrics accepted a query-set trace")
+    # list lines are byte ranges with page_index_ref
+    first = [l for l in open(os.path.join(outs[0], "H_25.txt")) if not l.startswith("#")][:2]
+    check(first[0].split() == ["array", "byte_start", "byte_end", "page_index_ref"], "page list header")
+    return f"{len(rnd)} random lists byte-identical; provenance enforced in make_pagelists and page_metrics"
+
+
+# ---------------------------------------------------------------- T11 python half
+def t11(dump):
+    n = 0
+    for line in open(dump):
+        m, off, pg = (int(x) for x in line.split())
+        check(int(al.page_of(off, m)) == pg, f"page_of({off}, {m}) != C++ {pg}")
+        n += 1
+    return f"{n} offsets: analysis_lib.page_of == C++ page_of_offset"
+
+
+def main():
+    fix, work, which = sys.argv[1], sys.argv[2], sys.argv[3]
+    os.makedirs(work, exist_ok=True)
+    tid = which.upper()
+    try:
+        msg = {"t7": lambda: t7(fix, work), "t9": lambda: t9(fix, work), "t10": lambda: t10(fix, work),
+               "t11": lambda: t11(sys.argv[4])}[which]()
+    except Exception as e:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        FAILS.append(f"exception: {e!r}")
+        msg = ""
+    if FAILS:
+        print(f"FAIL {tid}: " + "; ".join(FAILS[:8]))
+        return 1
+    print(f"PASS {tid}: {msg}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

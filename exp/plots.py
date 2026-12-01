@@ -75,6 +75,14 @@ def title(ax, st, talk, paper=None):
         ax.set_title(paper, loc="left")
 
 
+def legend(ax, st, loc="best"):
+    """Legend always present for >= 2 series; outside right in the talk version."""
+    if st == "talk":
+        ax.legend(loc="center left", bbox_to_anchor=(1.01, 0.5))
+    else:
+        ax.legend(loc=loc)
+
+
 def direct_label(ax, x, y, text, color, st):
     ax.annotate(text, (x, y), xytext=(6, 0), textcoords="offset points", va="center", color=INK,
                 fontsize=None if st == "paper" else 24)
@@ -114,8 +122,7 @@ def F2(ctx, st):
     ax.set_xscale("log", base=2)
     ax.set_xlabel("efSearch")
     ax.set_ylabel("Mean latency per query (µs)")
-    if st == "paper":
-        ax.legend()
+    legend(ax, st, "upper left")
     title(ax, st, "Remote index arrays slow every ef")
     return fig
 
@@ -128,28 +135,33 @@ def _nodes(ctx):
 def F3(ctx, st):
     z = _nodes(ctx)
     visits = z["vec_reads"].astype(float)
-    fig, axes = plt.subplots(1, 3, figsize=STYLES[st]["wide"], constrained_layout=True)
-    for ax, key, lab in ((axes[0], "indegree0", "Level-0 in-degree"), (axes[1], "n10", "N10 (training queries)")):
-        if key not in z:
-            ax.set_axis_off()
-            continue
+    keys = [("indegree0", "Level-0 in-degree"), ("n10", "N10 (training queries)")]
+    if st == "talk":
+        keys = keys[:1]
+    keys = [k for k in keys if k[0] in z]
+    fig, axes = plt.subplots(1, len(keys) + 1, figsize=STYLES[st]["wide"], constrained_layout=True)
+    for ax, (key, lab) in zip(axes, keys):
         x = z[key].astype(float)
-        ax.hexbin(x + 1, visits + 1, gridsize=40 if st == "paper" else 50, bins="log", xscale="log",
+        ax.hexbin(x + 1, visits + 1, gridsize=40 if st == "paper" else 30, bins="log", xscale="log",
                   yscale="log", cmap="Blues", mincnt=1)
-        ax.set_xlabel(lab + " + 1")
-        ax.set_ylabel("Vector reads + 1")
+        ax.set_xlabel(lab + " + 1" if st == "paper" else lab)
+        ax.set_ylabel("Vector reads + 1" if st == "paper" else "Visits")
         ax.grid(False)
+    ax = axes[-1]
     v = np.sort(visits)[::-1]
     cum = np.cumsum(v) / max(v.sum(), 1)
     x = np.arange(1, len(v) + 1) / len(v) * 100
-    axes[2].plot(x, cum * 100, color=BLUE)
-    for q in (1, 5):
+    ax.plot(x, cum * 100, color=BLUE)
+    for q, dy in ((1, -14), (5, 10)):
         i = int(len(v) * q / 100) - 1
         if i >= 0:
-            direct_label(axes[2], q, cum[i] * 100, f"top {q}%: {cum[i] * 100:.0f}%", BLUE, st)
-    axes[2].set_xscale("log")
-    axes[2].set_xlabel("Top % of nodes by visits")
-    axes[2].set_ylabel("% of vector reads")
+            ax.plot([q], [cum[i] * 100], "o", color=BLUE, ms=STYLES[st]["ms"])
+            ax.annotate(f"top {q}%: {cum[i] * 100:.0f}%", (q, cum[i] * 100), xytext=(8, dy),
+                        textcoords="offset points", va="center", ha="left")
+    ax.set_xscale("log")
+    ax.set_xlim(0.01, 100)
+    ax.set_xlabel("Top % of nodes by visits")
+    ax.set_ylabel("% of vector reads")
     title(axes[0], st, "Visits concentrate on hubs")
     return fig
 
@@ -166,13 +178,14 @@ def F4(ctx, st):
     n = len(ms)
     mat = np.array([[al.spearman(pm[a].fillna(0), pm[b].fillna(0)) for b in ms] for a in ms])
     fig, ax = plt.subplots(figsize=STYLES[st]["figsize"] if st == "talk" else (3.4, 3.0), constrained_layout=True)
-    im = ax.imshow(mat, cmap="Blues", vmin=min(0.0, np.nanmin(mat)), vmax=1)
+    vmin = min(0.5, np.floor(np.nanmin(mat) * 10) / 10)
+    im = ax.imshow(mat, cmap="Blues", vmin=vmin, vmax=1)
     ax.set_xticks(range(n), ms)
     ax.set_yticks(range(n), ms)
     ax.grid(False)
     for i in range(n):
         for j in range(n):
-            ax.text(j, i, f"{mat[i, j]:.2f}", ha="center", va="center", color="white" if mat[i, j] > 0.6 else INK)
+            ax.text(j, i, f"{mat[i, j]:.2f}", ha="center", va="center", color="white" if mat[i, j] > vmin + 0.6 * (1 - vmin) else INK)
     fig.colorbar(im, ax=ax, label="Spearman ρ over pages")
     title(ax, st, "Do the rankings agree?")
     return fig
@@ -191,14 +204,11 @@ def F5(ctx, st):
         for r in ms:
             y = [al.capture(pm[tgt].fillna(0), pm[r].fillna(0), arrays, pages, f) * 100 for f in fr]
             ax.plot(fr * 100, y, color=POLICY_COLOR[r], marker="o", label=f"rank by {r}")
-            if st == "talk":
-                ax.annotate(r, (fr[3] * 100, y[3]), xytext=(6, 0), textcoords="offset points", va="center")
         ax.set_xscale("log")
         ax.set_xlabel("Top % of pages")
         ax.set_ylabel(f"% of {tgt} captured")
-    if st == "paper":
-        axes[0][0].legend()
-    title(axes[0][0], st, "Same pages, whichever ranking")
+    legend(axes[0][-1], st, "lower right")
+    title(axes[0][0], st, "Top pages: rankings compared")
     return fig
 
 
@@ -209,10 +219,11 @@ def F6(ctx, st):
     order = al.rank_order(pm["H"].fillna(0).to_numpy(), pm["array"].to_numpy(), pm["page_index"].to_numpy())
     rank_pct = np.empty(len(pm))
     rank_pct[order] = np.arange(len(pm)) / len(pm) * 100
-    edges = [(0, 1, "top 1%"), (1, 5, "1–5%"), (5, 10, "5–10%"), (10, 25, "10–25%"), (25, 100.01, "rest")]
+    edges = [(0, 1, "≤1"), (1, 5, "1–5"), (5, 10, "5–10"), (10, 25, "10–25"), (25, 100.01, ">25")]
     runs = [("", "remote")] + ([("_local", "local")] if "frac_l1_local" in pm and pm["frac_l1_local"].notna().any()
                                else [])
-    fig, axes = plt.subplots(1, len(runs), figsize=STYLES[st]["wide"], constrained_layout=True, squeeze=False)
+    fig, axes = plt.subplots(1, len(runs), figsize=STYLES[st]["wide"], constrained_layout=True, squeeze=False,
+                             sharey=True)
     for ax, (suf, name) in zip(axes[0], runs):
         sc = "samples_ldlat" + suf
         bottom = np.zeros(len(edges))
@@ -229,10 +240,11 @@ def F6(ctx, st):
             ax.bar([e[2] for e in edges], vals * 100, bottom=bottom * 100, color=SOURCE_COLOR[src], label=lab,
                    edgecolor="white", linewidth=1)
             bottom += vals
-        ax.set_ylabel("% of sampled loads")
-        ax.set_xlabel("Pages by visit rank")
+        if ax is axes[0][0]:
+            ax.set_ylabel("% of sampled loads")
         ax.grid(axis="x", visible=False)
-        ax.set_title(f"{name}", loc="left")
+        ax.set_title(f"index {name}", loc="left")
+    fig.supxlabel("Visit-rank bucket (% of pages)")
     axes[0][-1].legend(loc="center left", bbox_to_anchor=(1.0, 0.5))
     if st == "talk":
         fig.suptitle("Hottest pages are served from cache", x=0.02, ha="left", fontweight="bold", fontsize=32)
@@ -252,13 +264,10 @@ def F7(ctx, st):
         g = s.groupby("budget_pct")["headroom_frac"].agg(["mean", "std"]).reset_index()
         ax.errorbar(g["budget_pct"], g["mean"] * 100, yerr=g["std"] * 100, color=POLICY_COLOR[pol], marker="o",
                     capsize=3, label=POLICY_LABEL[pol], linestyle="--" if pol == "random" else "-")
-        if st == "talk":
-            ax.annotate(pol, (g["budget_pct"].iloc[-1], g["mean"].iloc[-1] * 100), xytext=(8, 0),
-                        textcoords="offset points", va="center")
+    ax.set_xticks(sorted(d["budget_pct"].unique()))
     ax.set_xlabel("Fast-memory budget (% of index pages)")
     ax.set_ylabel("Headroom recovered (%)")
-    if st == "paper":
-        ax.legend()
+    legend(ax, st, "upper left")
     title(ax, st, "Latency recovered at equal budget")
     return fig
 
@@ -282,7 +291,8 @@ def F8(ctx, st):
         ax.set_xlabel("efSearch")
         ax.set_ylabel(lab)
         ax.grid(axis="x", visible=False)
-    axes[0].legend()
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="outside upper right", ncol=2)
     if n > len(panels):
         ax = axes[-1]
         g4 = d[d.group == "G4"].copy()
@@ -312,7 +322,7 @@ def F9(ctx, st):
         ax.set_ylabel("% of vector reads")
         ax.set_title(f"f = {f}%", loc="left")
         ax.grid(axis="x", visible=False)
-    axes[0][0].legend()
+    legend(axes[0][-1], st, "upper left")
     title(axes[0][0], st, "Batch size by phase")
     return fig
 
@@ -335,14 +345,10 @@ def F10(ctx, st):
         g = c.groupby("bin", observed=True)[col].mean()
         x = bins[1:][: len(g)]
         ax.plot(x, g.values * 100, color=fcols[f], marker="o", label=f"f = {f}%")
-        if st == "talk":
-            ax.annotate(f"f={f}%", (x[-1], g.values[-1] * 100), xytext=(8, 0), textcoords="offset points",
-                        va="center")
     ax.set_xscale("log")
     ax.set_xlabel("Codes pages: visit-rank percentile (upper edge)")
     ax.set_ylabel("Approach-phase share of reads (%)")
-    if st == "paper":
-        ax.legend()
+    legend(ax, st)
     title(ax, st, "Hot pages are read early")
     return fig
 
