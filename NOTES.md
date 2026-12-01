@@ -1,0 +1,176 @@
+# NOTES: Hotness vs. Criticality for HNSW on tiered (remote NUMA) memory
+
+This file is the source of truth for the server-side instance. Read **Current state** and **Server runbook** first.
+
+## Current state / next step
+
+*Updated 2026-12-01 (local development complete).*
+
+- All code is written and tested locally in an Ubuntu 22.04 ARM container: `FAISS_OPT_LEVEL=generic`, one NUMA node, no PMU.
+- `tests/run_all.sh` locally: **T0 to T4, T9, T10 PASS. T5, T6, T7, T8, T11 SKIP** with their local plumbing halves passing (they need 2 NUMA nodes or a PMU).
+- **Next step (server, Dec 1 22:00 window):** follow the **Server runbook** below, verbatim.
+- Open questions for A are listed under **Open questions** (none block the run).
+
+## Server runbook
+
+Run everything from a tmux session (`tmux new -s hnsw`). The server instance may itself be pinned to node 1. Experiments pin themselves to node 0.
+
+| # | Command | Expected duration | On failure |
+|---|---|---|---|
+| 1 | `git clone git@github.com:AnuptaA/criticality-based-memory-placement.git ~/repo && cd ~/repo` | 1 min | check SSH key / network |
+| 2 | `FAISS_OPT_LEVEL=avx2 tools/setup.sh 2>&1 \| tee ~/setup.log` | ~45 min (apt 5, FAISS 2 builds ~15, SIFT download 2, single-threaded index build 15–20, recall check 3) | Re-run: setup is idempotent and skips finished steps. If FAISS fails to build, read `~/faiss/make-*.log`. |
+| 3 | `tests/run_all.sh 2>&1 \| tee ~/tests.log` | ~20 min | **Must show 0 failed and 0 skipped** on the server (T5–T8 and T11 run their server halves). Any FAIL → gate **G4**: stop and report. |
+| 4 | `exp/run_all.sh --dry-run`, then `exp/run_all.sh 2>&1 \| tee -a ~/run_all.log` (in tmux) | ~4 h 40 min (see plan below) | Stops at the first test failure or decision gate, writes `results/gates/G*.md`, appends to this file, and pushes. Report to A and **do not continue past a gate** without A's answer. |
+
+- **Resuming:** `exp/run_all.sh` skips finished steps (`results/.checkpoints/<step>.done`). Use `--from STEP` or `--only STEP` to rerun parts. A finished step re-runs only if its checkpoint file is deleted.
+- **Data locations on the server:**
+  - FAISS trees: `~/faiss/{install-clean,install-trace}`
+  - SIFT: `~/data/sift`
+  - Index: `~/indexes/sift_hnsw_M16.index` plus `.manifest.json`
+  - Traces: `~/traces`; perf data: `~/perfdata`; raw runs: `~/runs`
+  - Derived and committed results: `results/`; figures: `figures/`
+- **Pushes:** after every step, plus every 20 min in the background (`tools/git_push.sh`, which refuses files over 50 MB).
+
+### Plan printed by `exp/run_all.sh --dry-run` (local container; on the server the opt level reads avx2)
+
+```
+run_all.sh plan (host hnswdev, FAISS_OPT_LEVEL=generic, data /data)
+  settings ~  1 min  [todo] machine settings (THP off, numa_balancing 0, paranoid -1, governor) + verify
+  a2       ~  6 min  [todo] A2 baseline local vs remote, ef 16/64/256, 3 interleaved rounds; gate G0
+           A2: 3 rounds x {local,remote} x ef {16 64 256} = 18 runs of 10k queries
+  tests    ~ 20 min  [todo] server-only tests T5 T6 T7 T8 T11 (must PASS, not SKIP)
+  e1a      ~ 30 min  [todo] E1a counters G1-G3, 1 thread perquery, local/remote x ef 16/64/256 x 5 rounds (gate G1 via perf probe)
+           E1a: 5 rounds x {local,remote} x 9 (threads mode ef group) configs = 90 perf-stat runs
+  e2       ~ 15 min  [todo] E2 traces at ef 64/16/256 (100k learn), graph dump, exact kNN, hubness
+  e3       ~150 min  [todo] E3 PEBS pilot+tune (gate G2), remote-miss + load-latency runs, page_metrics
+           E3: pilot (2 x 20k learn queries) -> tune N -> 3 main PEBS runs (remote-miss@remote, ldlat@remote, ldlat@local), each <= 45 min -> parse_perf -> page_metrics_ef64
+  e4       ~ 30 min  [todo] E4 page lists + 5 rounds x 26 placements at ef 64 (gate G3)
+           E4: make_pagelists (random x3 seeds + H, C_proxy, M, W, C_hw) x budgets {5,10,25}% -> 5 rounds x (24 lists + local + remote) = 130 runs
+  e1b      ~ 25 min  [todo] E1b counters G1/G2/G4, batched at threads 1/8/16, local/remote, ef 64 x 5 rounds
+           E1b uses search-mode batched at threads 1, 8, 16 (nq=50000, evaluation queries cycled)
+  plots    ~  3 min  [todo] all figures (paper PDF + talk PNG)
+  estimated total remaining: ~280 min (~4 h 40 min)
+```
+
+### Decision gates (the server instance stops here and reports to A)
+
+- **G0 (revised, R2).** After A2, `exp/gate_g0.py` stops the run only if one of these holds:
+  1. recall@10 at any ef differs from this index file's `index_manifest.json` value (exact match required);
+  2. at ef 64, the mean latency ratio remote/local is outside [1.2, 1.8];
+  3. the coefficient of variation across repeats exceeds 3% for any (placement, ef).
+
+  Comparing absolute latencies with the old baseline is **not** a gate. The old binary linked `libfaiss.a` (probably no AVX2 kernels) and bound all process memory remote. The comparison goes to `results/gates/G0_info.md` and `results/csv/g0_comparison.csv` as information, alongside the new runs' `faiss_lib` and `simd_level`. On a stop, report the A2 CSV, `results/env/<host>/`, and which condition fired.
+- **G1 (revised, R3).** Before E1a, `exp/perf_probe.sh` checks that perf 5.15 can start counters disabled (`-D -1`) and toggle them through `--control fifo:ctl,ack`, with acks, and that counts outside the window are excluded. If any check fails: **stop the first time and report to A.** Do not fall back on your own. Once A approves, rerun with `PERF_MODE` set to the approved fallback, in this order of preference:
+  1. `amortized`: repeat the query set until load + setup is < 2% of counted cycles. `setup_frac` = cycles of a `--load-only` run with the same binary and placement ÷ the run's counted cycles, measured and recorded per run. Rows above 2% are flagged (`setup_flag`).
+  2. `subtracted`: measure a `--load-only` run per (binary, placement, group, repeat) and subtract its counts. Raw and load counts are kept (`raw_*`, `load_*` columns).
+
+  Every counter CSV row records `perf_mode` and `setup_frac`.
+- **G2.** In E3, `exp/pebs.py tune` stops with exit 12 and `results/gates/G2.md` if the per-page sample target is unreachable within ~45 min per configuration. The report gives the pilot's achieved samples per top-10% page (percentiles, zero-sample count). Proposals: coarser regions (64 KB), top-pages-only analysis, or `PEBS_QUANTILE=0.1` (see Open questions).
+- **G3.** A placement fails verification, or migration is too slow (`hnsw_run` exits 3; `results/gates/G3.md`). Report, and propose `mbind(MPOL_MF_MOVE)` over ranges.
+- **G4.** Any test fails or any result is implausible (including a base % 4096 mismatch in `page_metrics.py`, exit 3) → stop, report raw data, don't build on it.
+
+Exit codes used by the scripts: G0=10, G1=11, G2=12, G3=13, G4=14, SKIP=77.
+
+## Open questions for A (none block the run)
+
+1. **PEBS target "each page ≥ 50 samples" (G2 risk).** Hot pages served mostly from L3 (H4) can legitimately get ~0 remote-DRAM-miss samples. Then the strict "every top-10% page" criterion fails at the pilot and E3 stops at G2. It costs only the pilot (~5 min), but it halts the run until A answers. The code supports `PEBS_QUANTILE=0.1` (≥ 90% of top-10% pages reach the target). The default is the strict 0, as specified. Should the server run use 0.1 from the start?
+2. **Served-from columns.** The schema's `frac_*` columns are computed under `remote`. The `local` profile is in extra `*_local` columns, plus `frac_lfb`, `frac_remote_cache` and `frac_other` (appended after the Section 7 columns; nothing renamed).
+3. **F3 talk version** shows in-degree and visit concentration; N10 is in the paper version only, to keep the slide readable.
+
+## FAISS source findings (pinned commit `0c269acd`; the source wins over the spec)
+
+1. `search_impl` (HNSW.cpp:1777) calls `qdis(entry_point)`, which FAISS does **not** count in `ndis`. A decided to trace it as a vector read (batch 1, step 0, flag ENTRY). **T2 checks traced vector reads = `ndis + nq`.**
+2. The stats symbol is `faiss::hnsw_stats` (IndexHNSW.cpp:47). It is accumulated with `combine_atomic` in `hnsw_search` only when `get_search_stats_enabled()` is true (the default).
+   - Upper levels: `nhops += 1` per greedy iteration.
+   - Level 0: `nhops += nstep`, with `n1`/`n2` only when `level == 0`.
+   - The level-0 `step++` hook is therefore at `neighbor_range(v0, …)` (L1170), **not at `pop_min`**: a pop that hits the `do_dis_check` break reads no neighbor list and is not counted in `nhops`. **T2 checks traced expansions = `nhops` exactly.**
+3. Upper-level reads in `greedy_update_nearest_impl` (L702): `distances_batch_4` counts as batch 4; leftovers go through `qdis(…)` as batch 1.
+4. Level 0 has two `evaluator.evaluate(saved_j, counter, …)` sites in `search_from_candidates_fixVT` (L1209, L1219); batch = `counter`.
+   - The neighbor list is scanned twice (prefetch loop, then eval loop) but counted as one list read.
+   - The RaBitQ evaluator shares the template and is not hooked.
+5. `neighbor_range` reads `offsets[no]` once. `cum_nneighbor_per_level` is tiny and not traced.
+6. Only the default bounded-queue / `SM_DEFAULT` path is hooked. `trace_run2` asserts that path is active.
+7. `hnsw_search` uses `omp parallel if (i1 - i0 > 1)`, so `search(1, …)` runs single-threaded and the thread_local trace buffer is safe (T3: 1 vs N threads byte-identical).
+8. Array types: `hnsw.offsets` (`std::vector<size_t>`), `hnsw.neighbors` (`MaybeOwnedVector<int32>`), `hnsw.levels` (`std::vector<int>`), `IndexFlatCodes::codes` (`MaybeOwnedVector<uint8_t>`, 512 B per vector).
+   - All four are separate mmap'd allocations. Locally, base % 4096 = 16 for every array (the glibc chunk header), so a 512 B vector straddles two pages for 1 in 8 vectors.
+9. **SIMD and library selection (R2).** `FAISS_OPT_LEVEL` ∈ {generic, avx2, avx512, avx512_spr, sve, dd}.
+   - In a non-`dd` build, `libfaiss.a` is the baseline (`SIMDLevel::NONE` on x86). AVX2 code is only in `libfaiss_avx2.a`, built only when `FAISS_OPT_LEVEL=avx2`.
+   - `dd` adds runtime dispatch to `libfaiss.a`, selected with the `FAISS_SIMD_LEVEL` env var.
+   - Consequence: the old baseline linked `libfaiss.a`, so it **probably ran without AVX2 distance kernels**. Old absolute latencies are not comparable.
+   - Every manifest records `faiss_lib`, `faiss_lib_sha256`, `faiss_opt_level`, `simd_level` (`SIMDConfig::get_level_name()`), `simd_dispatched`, `simd_dd` and `simd_compiled_mask`.
+   - The local container reports `ARM_NEON`. The server is expected to report `AVX2`.
+10. **Same opt level for both trees (R6).** `tools/faiss_build.sh` builds `faiss-clean` and `faiss-trace` with one `FAISS_OPT_LEVEL` and refuses to reuse a tree stamped with another level. T1 asserts the two binaries report identical `faiss_opt_level` / `simd_level` and identical result IDs.
+11. FAISS's `install` target always needs the generic `faiss` target, so the build script builds only the target for the chosen level and copies the library and headers by hand. Build directories are deleted afterwards.
+12. perf 5.15.224 (checked against the `linux-tools-5.15.0-204-generic` binary's `--help`):
+    - `-D, --delay <n>` with `-1` = start with events disabled.
+    - `--control fifo:ctl-fifo[,ack-fifo]` accepts the commands `enable` / `disable` and replies `ack\n`. Both `perf stat` and `perf record` support it.
+    - `perf script -F` accepts `pid,addr,weight,data_src`. `weight` and `data_src` are missing from the `-h` text but present in the binary.
+    - In perf's output, `data_src` comes as raw hex followed by a decoded `|OP …|LVL …|…` block, then `weight`. `parse_perf.py` handles either order and decodes the raw `data_src` bits itself (`analysis_lib.classify_data_src`).
+
+## Design decisions (A-approved)
+
+- **R1, page identity across processes.**
+  - Every `layout.json` and run manifest records `base_mod_page = base % 4096` per array.
+  - `page_metrics.py` asserts that this matches across the trace, PEBS remote-miss, and PEBS load-latency runs, and fails loudly (exit 3, G4) on a mismatch.
+  - Page lists are stored as array-relative byte ranges `array byte_start byte_end page_index_ref`. `hnsw_run` converts them to its own pages at runtime (`ranges_to_pages`). If the list's `ref_base_mod_page` differs, it warns, still converts by byte range (`pagelist_offset_match=false`), and records the actual `pages_on_node0`.
+  - T11 checks this locally on synthetic layouts and cross-process on the server.
+- **R3:** no silent perf fallback (see G1).
+- **R4:** every figure is produced as `figures/paper/*.pdf` and `figures/talk/*.png` (1920×1080). T10 checks both.
+- **R5:** local hubness may use a 10k-query subset. It was not needed: the full 100k exact kNN took 283 s locally, so the local scale equals the server's.
+- **R7:** `hnsw_run --search-mode {perquery,batched}` is always explicit. A2, E1a, E3 and E4 use perquery at 1 thread. **E1b uses batched at every thread count, including 1.**
+- **Single-node machines:** `hnsw_run --placement local` skips migration and verification (status `single-node`), because the container blocks `move_pages`. `remote` and `pages:` exit 77 (SKIP).
+
+## Local results (container, informational only)
+
+- Index: recall@10 = 0.80754 / 0.96746 / 0.99737 at ef 16 / 64 / 256, matching the c6420 numbers.
+  - sha256 `4ee4b03d…` (multithreaded local build; the server builds its own single-threaded index and records its own manifest).
+- Trace ef 64, 100k training queries: per query, 1283.7 vector reads, 65.5 level-0 and 10.2 upper expansions.
+  - 91.2% of vector reads come in batches of 4.
+  - The top 1% / 5% / 10% of nodes take 9.3% / 19.6% / 29.4% of vector reads.
+- Page universe: 159,245 pages (codes 125,001, neighbors 32,290, offsets 1,954); levels has 977 pages.
+
+## Log
+
+- 2026-12-01 01:30 UTC: environment set up (Colima, `hnswdev` container). FAISS clean and trace built (generic, about 3 min each). SIFT1M downloaded; index built (141 s, 6 threads).
+- 2026-12-01 ~02:30 UTC: all C++ and Python components written. `tests/run_all.sh`: 7 PASS, 0 FAIL, 5 SKIP (server-only).
+
+## Definitions (Section 3 of the project prompt, verbatim)
+
+- **Index arrays:**
+  - **Page universe:** `codes` (vector storage, 512 B per SIFT vector), `neighbors` (int32), and `offsets` (size_t, read on every expansion). Rankings and placement lists cover only these three.
+  - **Moved but not ranked:** `levels` moves with the `remote` placement but is excluded from rankings. Report its PEBS sample count to confirm it's rarely touched.
+- **Page:** a 4 KB virtual page (`sysconf(_SC_PAGESIZE)`) of an index array, identified by `(array, page_index)`, where `page_index = (addr >> 12) - (array_base >> 12)`. Arrays need not be page-aligned; edge pages are fine.
+- **Placements.** Process memory (queries, results, visited tables, heaps) always stays on node 0.
+  - `local`: index arrays on node 0.
+  - `remote`: all pages of all four index arrays moved to node 1.
+  - `pages:<file>`: start from `remote`, then move the listed `(array, page_index)` pages back to node 0.
+- **Queries:**
+  - **Training:** the first 100,000 vectors of `sift_learn.fvecs`. Used for all rankings, traces, and PEBS runs that feed rankings.
+  - **Evaluation:** `sift_query.fvecs` (10,000), with `sift_groundtruth.ivecs`. Used for recall and all placement timing.
+  - Never mix the two.
+- **Reads and attribution to pages:**
+  - A **vector read** of node v touches `codes[v*512 : v*512+512]`. Attribute it to the page containing its first byte.
+  - A **neighbor-list read** of node v at level L touches the list starting at `neighbors[offsets[v] + cum_nb_neighbors(L)]`. Attribute it to the `neighbors` page containing the list's first entry.
+  - It also reads `offsets[v]`: attribute one read to that `offsets` page, with the same batch size as the list read (1).
+- **b(r):** batch size of read r. For vector reads, the `counter` value (1 to 4) passed to `evaluator.evaluate` at level 0. At upper levels, 4 for `distances_batch_4` calls and 1 for leftovers. For neighbor-list and offsets reads, 1.
+  - **b̄(v):** average b over node v's vector reads.
+- **Per-page metrics** (over training queries; R(p) is the set of reads attributed to page p):
+  - **Hotness:** H(p) = |R(p)|.
+  - **Proxy criticality:** C_proxy(p) = Σ_{r ∈ R(p)} 1/b(r).
+  - **Miss count:** M(p) = N × (number of PEBS samples of `mem_load_l3_miss_retired.remote_dram` with data address on p), measured under `remote`. N is the sampling period.
+  - **Latency-weighted:** W(p) = N_ℓ × Σ of sampled load latencies (PEBS load-latency sampling) on p, under `remote`.
+  - **Overlap-adjusted hardware criticality (headline):** C_hw(p) = N × Σ over remote-miss samples i on p of 1/b̄(node(i)). For `codes` addresses, node(i) = (addr − codes_base) // 512. For `neighbors` and `offsets` addresses, use 1/b = 1.
+  - **Served-from profile:** fractions of sampled loads on p served from L1, L2, L3, local DRAM, and remote DRAM, from the PEBS data-source field, under `local` and under `remote`.
+- **Global diagnostic counters** (not rankings): A1 = `offcore_requests_outstanding.cycles_with_demand_data_rd`, A2 = `offcore_requests_outstanding.demand_data_rd`, A3 = `offcore_requests.demand_data_rd`. Derived: MLP = A2/A1, latency = A2/A3, AOL = A1/A3, stall fraction = `cycle_activity.stalls_l3_miss` / cycles.
+- **Hubs:** the top 1% (and, separately, the top 5%) of nodes by vector-read count. Data-side hubness per node:
+  - level-0 in-degree;
+  - N₁₀: number of training queries whose *exact* 10 nearest neighbors include the node.
+- **Phase:** within one query, steps are numbered in order: upper-level expansions first, then level-0 expansions. Approach = upper-level steps plus the first f% of level-0 expansions; converge = the rest. Compute for f ∈ {10, 20, 30}; A picks the headline value later.
+- **Headroom fraction recovered** by placement P: (T_remote − T_P) / (T_remote − T_local), where T is mean latency over evaluation queries.
+
+Implementation notes on the definitions:
+- The entry-point read (finding 1) is a vector read with b = 1 at step 0, so it counts as approach.
+- "First f% of level-0 expansions" = the first ⌊f·n0/100⌋ of the query's n0 level-0 expansions.
+- `pages:<file>` lists are byte ranges (R1). Each range is the reference page's byte span, so with matching base % 4096 it selects exactly that `(array, page_index)`.
+
+## Run status (appended by exp/run_all.sh)
