@@ -1,4 +1,14 @@
+.DS_Store
 numa/chase
 *.o
 src/hnsw_bench
 src/trace_run
+build/
+__pycache__/
+*.pyc
+*.index
+*.bin
+*.npy
+results/.checkpoints/*.tmp
+results/logs/*.tmp
+tests/out/
