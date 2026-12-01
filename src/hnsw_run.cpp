@@ -101,18 +101,22 @@ int main(int argc, char** argv) {
 
     // Placement and verification.
     PlaceReport rep;
-    if (!place(regions, placement, is_pages ? &pl : nullptr, rep)) fatal("placement failed", EXIT_USAGE);
     std::vector<std::string> mism;
-    size_t nbad = verify(regions, placement, is_pages ? &pl : nullptr, rep, &mism);
-    size_t qerr = 0;
-    for (auto& kv : rep.per_array) qerr += kv.second.errors;
+    size_t nbad = 0;
     std::string verify_status = "ok";
-    if (qerr > 0) {
-        if (nodes >= 2) {
+    if (nodes == 1) {
+        // Single node (e.g. the dev container, where move_pages is also
+        // blocked): `local` is trivially satisfied; nothing to move or query.
+        verify_status = "single-node";
+    } else {
+        if (!place(regions, placement, is_pages ? &pl : nullptr, rep)) fatal("placement failed", EXIT_USAGE);
+        nbad = verify(regions, placement, is_pages ? &pl : nullptr, rep, &mism);
+        size_t qerr = 0;
+        for (auto& kv : rep.per_array) qerr += kv.second.errors;
+        if (qerr > 0) {
             fprintf(stderr, "FATAL: could not query page nodes (%zu errors)\n", qerr);
             return EXIT_VERIFY_FAIL;
         }
-        verify_status = "unavailable-single-node";  // e.g. container without move_pages
     }
     if (nbad > 0) {
         fprintf(stderr, "FATAL: placement verification failed: %zu pages on the wrong node\n", nbad);
@@ -121,7 +125,7 @@ int main(int argc, char** argv) {
     }
     if (rep.n_failed > 0) {
         fprintf(stderr, "WARN: %zu pages failed to move (logged, excluded from verification):\n", rep.n_failed);
-        for (auto& f : rep.failures) fprintf(stderr, "  %s\n", f.c_str());
+        for (size_t j = 0; j < rep.failures.size() && j < 10; j++) fprintf(stderr, "  %s\n", rep.failures[j].c_str());
     }
     size_t range_bad = 0;
     if (verify_ranges) {

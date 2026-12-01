@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Build fast-memory page lists from per-page metrics.
+
+Budgets: {5, 10, 25}% of the page universe (codes + neighbors + offsets pages).
+Policies: random (seeds 0, 1, 2) and H, C_proxy, M, W, C_hw (descending,
+ties by (array, page_index)). Policies whose metric column is empty (e.g. no
+PEBS data) are skipped with a message.
+
+Output format (R1): one line per page,
+    array byte_start byte_end page_index_ref
+where [byte_start, byte_end) is the page's array-relative byte range under the
+reference layout (that of the page_metrics run) and page_index_ref is for
+humans only. hnsw_run converts the byte ranges to its own pages at runtime.
+Each list has <list>.manifest.json with ref_base_mod_page, query_set (must be
+learn: T9) and source checksums.
+
+Also: --vectors ID[,ID...] writes a list covering the given vectors' codes
+bytes and their level-0 neighbor lists (T11 server half; query_set
+"synthetic").
+
+Usage:
+  make_pagelists.py --metrics results/csv/page_metrics_ef64.csv --out-dir exp/pagelists
+  make_pagelists.py --vectors 5,77,1234 --layout L.json --offsets offsets.npy --cum 0,32,48 --out FILE
+"""
+import argparse
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, os.path.dirname(__file__))
+import analysis_lib as al  # noqa: E402
+
+BUDGETS = (5, 10, 25)
+METRIC_POLICIES = ("H", "C_proxy", "M", "W", "C_hw")
+SEEDS = (0, 1, 2)
+
+
+def select(df, policy, count, seed=None):
+    arrays = df["array"].to_numpy()
+    pages = df["page_index"].to_numpy()
+    if policy == "random":
+        rng = np.random.default_rng(seed)
+        idx = rng.choice(len(df), size=count, replace=False)
+    else:
+        idx = al.top_n(df[policy].to_numpy(np.float64), arrays, pages, count)
+    sel = df.iloc[np.sort(idx)]
+    order = np.lexsort((sel["page_index"].to_numpy(), [al.ARRAY_ORDER[a] for a in sel["array"]]))
+    return sel.iloc[order]
+
+
+def write_list(path, rows, ref_mod, ref_bytes, header, manifest):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "w") as f:
+        for h in header:
+            f.write(f"# {h}\n")
+        f.write("array byte_start byte_end page_index_ref\n")
+        for a, p in rows:
+            s, e = al.page_byte_range(p, ref_mod[a], ref_bytes[a])
+            f.write(f"{a} {int(s)} {int(e)} {int(p)}\n")
+    manifest = dict(manifest)
+    manifest["sha256"] = al.sha256_file(path)
+    manifest["n_pages"] = len(rows)
+    al.write_json(path + ".manifest.json", manifest)
+
+
+def from_metrics(args):
+    man_path = args.metrics + ".manifest.json"
+    if not os.path.exists(man_path):
+        al.die(f"missing {man_path}")
+    pm = al.load_json(man_path)
+    if pm.get("query_set") != "learn":  # T9
+        al.die(f"{args.metrics}: query_set={pm.get('query_set')!r}; page lists must come from training queries",
+               code=4)
+    df = pd.read_csv(args.metrics)
+    universe = len(df)
+    if universe != pm["universe"]:
+        al.die(f"universe mismatch: csv has {universe} rows, manifest says {pm['universe']}")
+    ref_mod, ref_bytes = pm["ref_base_mod_page"], pm["ref_bytes"]
+    base_manifest = {"query_set": "learn", "source_metrics": os.path.abspath(args.metrics),
+                     "source_metrics_sha256": al.sha256_file(args.metrics), "ref_base_mod_page": ref_mod,
+                     "ref_bytes": ref_bytes, "universe": universe, "ef": pm.get("ef"),
+                     "index_sha256": pm.get("index_sha256")}
+    written = []
+    for b in BUDGETS:
+        count = al.budget_count(universe, b)
+        jobs = [("random", s) for s in SEEDS] + [(p, None) for p in METRIC_POLICIES]
+        for policy, seed in jobs:
+            if policy != "random" and (policy not in df or df[policy].isna().all()):
+                print(f"make_pagelists: skip {policy} (no data)")
+                continue
+            sel = select(df, policy, count, seed)
+            name = f"{policy}_{b}" + (f"_seed{seed}" if seed is not None else "") + ".txt"
+            path = os.path.join(args.out_dir, name)
+            rows = list(zip(sel["array"], sel["page_index"].astype(int)))
+            write_list(path, rows, ref_mod, ref_bytes,
+                       [f"policy={policy} budget_pct={b} seed={seed} pages={count} universe={universe}"],
+                       dict(base_manifest, policy=policy, budget_pct=b, seed=seed, budget_pages=count))
+            written.append(name)
+    print(f"make_pagelists: wrote {len(written)} lists to {args.out_dir}")
+
+
+def from_vectors(args):
+    lay = al.load_layout(args.layout)
+    A = lay["arrays"]
+    ids = [int(x) for x in args.vectors.split(",")]
+    offs = np.load(args.offsets)
+    cum = [int(x) for x in args.cum.split(",")]
+    with open(args.out, "w") as f:
+        f.write("# T11: codes bytes and level-0 neighbor lists of vectors " + args.vectors + "\n")
+        f.write("array byte_start byte_end page_index_ref\n")
+        for v in ids:
+            s, e = v * al.CODE_SIZE, (v + 1) * al.CODE_SIZE
+            f.write(f"codes {s} {e} {int(al.page_of(s, A['codes']['base_mod_page']))}\n")
+            s, e = int(offs[v] + cum[0]) * 4, int(offs[v] + cum[1]) * 4
+            f.write(f"neighbors {s} {e} {int(al.page_of(s, A['neighbors']['base_mod_page']))}\n")
+    al.write_json(args.out + ".manifest.json", {
+        "query_set": "synthetic", "purpose": "T11", "vectors": ids,
+        "ref_base_mod_page": {a: int(A[a]["base_mod_page"]) for a in al.RANKED_ARRAYS},
+        "ref_bytes": {a: int(A[a]["bytes"]) for a in al.RANKED_ARRAYS}, "sha256": al.sha256_file(args.out)})
+    print(f"make_pagelists: wrote T11 list for {len(ids)} vectors to {args.out}")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--metrics")
+    ap.add_argument("--out-dir")
+    ap.add_argument("--vectors")
+    ap.add_argument("--layout")
+    ap.add_argument("--offsets")
+    ap.add_argument("--cum")
+    ap.add_argument("--out")
+    a = ap.parse_args(argv)
+    if a.vectors:
+        from_vectors(a)
+    elif a.metrics and a.out_dir:
+        from_metrics(a)
+    else:
+        ap.error("need --metrics and --out-dir, or --vectors with --layout/--offsets/--cum/--out")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
