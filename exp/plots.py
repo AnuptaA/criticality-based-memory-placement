@@ -33,9 +33,6 @@ POLICY_LABEL = {"H": "Hotness H", "C_proxy": "Proxy C_proxy", "M": "Miss count M
                 "C_hw": "HW criticality C_hw", "random": "Random"}
 PLACEMENT_COLOR = {"local": BLUE, "remote": ORANGE}
 METRICS = ["H", "C_proxy", "M", "W", "C_hw"]
-SOURCES = [("l1", "L1"), ("lfb", "LFB"), ("l2", "L2"), ("l3", "L3"), ("local_dram", "Local DRAM"),
-           ("remote_dram", "Remote DRAM")]
-SOURCE_COLOR = {"l1": BLUE, "lfb": VIOLET, "l2": AQUA, "l3": YELLOW, "local_dram": ORANGE, "remote_dram": RED}
 
 STYLES = {
     "paper": {
@@ -213,41 +210,50 @@ def F5(ctx, st):
 
 
 def F6(ctx, st):
+    """Served-from profile, L3 vs local DRAM vs remote DRAM. Load-latency
+    sampling uses ldlat = 30 cycles, so L1/L2 hits are ~0 by construction; the
+    small remainder (LFB, remote cache, other) is shown in neutral gray."""
     pm = _pm(ctx)
-    if "frac_l1" not in pm or pm["frac_l1"].isna().all():
+    if "frac_l3" not in pm or pm["frac_l3"].isna().all():
         raise Skip("no served-from data")
     order = al.rank_order(pm["H"].fillna(0).to_numpy(), pm["array"].to_numpy(), pm["page_index"].to_numpy())
     rank_pct = np.empty(len(pm))
     rank_pct[order] = np.arange(len(pm)) / len(pm) * 100
     edges = [(0, 1, "≤1"), (1, 5, "1–5"), (5, 10, "5–10"), (10, 25, "10–25"), (25, 100.01, ">25")]
-    runs = [("", "remote")] + ([("_local", "local")] if "frac_l1_local" in pm and pm["frac_l1_local"].notna().any()
+    runs = [("", "remote")] + ([("_local", "local")] if "frac_l3_local" in pm and pm["frac_l3_local"].notna().any()
                                else [])
+    srcs = [("l3", "L3", YELLOW), ("local_dram", "Local DRAM", ORANGE), ("remote_dram", "Remote DRAM", RED)]
     fig, axes = plt.subplots(1, len(runs), figsize=STYLES[st]["wide"], constrained_layout=True, squeeze=False,
                              sharey=True)
     for ax, (suf, name) in zip(axes[0], runs):
         sc = "samples_ldlat" + suf
         bottom = np.zeros(len(edges))
-        for src, lab in SOURCES:
-            col = f"frac_{src}{suf}"
-            if col not in pm:
-                continue
+        other = "Other (L1/L2 ≈ 0 by construction)" if st == "paper" else "Other"
+        for src, lab, col_ in srcs + [("other", other, NEUTRAL)]:
             vals = []
             for lo, hi, _ in edges:
                 m = (rank_pct >= lo) & (rank_pct < hi)
                 w = pm.loc[m, sc].fillna(0)
-                vals.append((pm.loc[m, col].fillna(0) * w).sum() / max(w.sum(), 1))
-            vals = np.array(vals)
-            ax.bar([e[2] for e in edges], vals * 100, bottom=bottom * 100, color=SOURCE_COLOR[src], label=lab,
+                if src == "other":
+                    f = 1 - sum(pm.loc[m, f"frac_{s_}{suf}"].fillna(0) for s_, _, _ in srcs)
+                    f = f.where(w > 0, 0)
+                else:
+                    f = pm.loc[m, f"frac_{src}{suf}"].fillna(0)
+                vals.append((f * w).sum() / max(w.sum(), 1))
+            vals = np.clip(np.array(vals), 0, None)
+            ax.bar([e[2] for e in edges], vals * 100, bottom=bottom * 100, color=col_, label=lab,
                    edgecolor="white", linewidth=1)
             bottom += vals
         if ax is axes[0][0]:
-            ax.set_ylabel("% of sampled loads")
+            ax.set_ylabel("% of sampled loads ≥ 30 cycles")
         ax.grid(axis="x", visible=False)
         ax.set_title(f"index {name}", loc="left")
+        if st == "talk":
+            ax.tick_params(axis="x", labelsize=20)
     fig.supxlabel("Visit-rank bucket (% of pages)")
     axes[0][-1].legend(loc="center left", bbox_to_anchor=(1.0, 0.5))
     if st == "talk":
-        fig.suptitle("Hottest pages are served from cache", x=0.02, ha="left", fontweight="bold", fontsize=32)
+        fig.suptitle("Where hot pages are served from", x=0.02, ha="left", fontweight="bold", fontsize=32)
     return fig
 
 

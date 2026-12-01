@@ -57,6 +57,10 @@ EXPECT = {
     ("neighbors", 0): {"H": 8, "C_proxy": 8.0, "M": 500, "C_hw": 500.0, "n_nodes": 16},
     ("offsets", 0): {"H": 8, "C_proxy": 8.0, "n_nodes": 16},
 }
+# H4 on the tiny universe (5 pages): top 10% by H = 1 page = neighbors page 0
+# (H=8, ties with offsets page 0 broken by array order), which has 5 remote-miss
+# samples -> no zero / < 5 pages.
+EXPECT_H4 = {"top10_by_H_pages": 1, "zero_samples": 0, "lt5_samples": 0}
 
 
 def write_tiny(d, pebs_bases):
@@ -106,14 +110,15 @@ def write_tiny(d, pebs_bases):
                      al.encode_data_src("remote_dram")) for _ in range(5)]         # neighbors page 0
     rm += [perf_line(999, "mem_load_l3_miss_retired.remote_dram", cb, 0, 0)]       # other pid: ignored
     rm += [perf_line(pid, "mem_load_l3_miss_retired.remote_dram", pebs_bases["levels"] + 4, 0, 0)]  # levels
-    ll = [perf_line(pid, "cpu/mem-loads,ldlat=64/P", cb + 16 * i, 100, al.encode_data_src(s))
+    ll = [perf_line(pid, "cpu/mem-loads,ldlat=30/P", cb + 16 * i, 100, al.encode_data_src(s))
           for i, s in enumerate(["l3", "l3", "remote_dram", "remote_dram"])]       # codes page 0, lat 400
     with open(os.path.join(pb, "remote_miss.txt"), "w") as f:
         f.write("# synthetic perf script output\n" + "\n".join(rm) + "\n")
     with open(os.path.join(pb, "ldlat_remote.txt"), "w") as f:
         f.write("\n".join(ll) + "\n")
-    run = {"kind": "repeat", "manifest": {"query_set": "learn", "tag": "synthetic", "layout": "layout_remote.json"}}
-    for name in ("remote_miss", "ldlat_remote"):
+    for name, thr in (("remote_miss", None), ("ldlat_remote", 30)):
+        run = {"kind": "repeat", "manifest": {"query_set": "learn", "tag": "synthetic", "layout": "layout_remote.json",
+                                              "ldlat_threshold": thr}}
         with open(os.path.join(pb, name + ".run.jsonl"), "w") as f:
             f.write(json.dumps(run) + "\n")
 
@@ -167,11 +172,12 @@ def write_plots(d, chase_csv):
     hot = H / H.max()
     l3 = np.clip(0.2 + 0.6 * hot, 0, 0.8)
     for suf, rem in (("", 1), ("_local", 0)):
-        cols["frac_l1" + suf] = 0.1
-        cols["frac_lfb" + suf] = 0.05
-        cols["frac_l2" + suf] = 0.05
+        # ldlat = 30 cycles: L1/L2 hits ~0 by construction; small LFB remainder
+        cols["frac_l1" + suf] = 0.0
+        cols["frac_lfb" + suf] = 0.02
+        cols["frac_l2" + suf] = 0.0
         cols["frac_l3" + suf] = l3
-        rest = 1 - 0.2 - l3
+        rest = 1 - 0.02 - l3
         cols["frac_remote_dram" + suf] = rest * rem
         cols["frac_local_dram" + suf] = rest * (1 - rem)
     cols["samples_ldlat_local"] = cols["samples_ldlat"]

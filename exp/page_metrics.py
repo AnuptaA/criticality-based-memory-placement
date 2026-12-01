@@ -17,6 +17,14 @@ Attribution: vector read of v -> page of codes byte v*512; level-L list read
 of v -> page of neighbors byte (offsets[v]+cum_nb[L])*4; its offsets read ->
 page of offsets byte v*8.
 
+Load-latency runs use ldlat = 30 cycles (perf mem's default): L3 hits (~50-70
+cycles on Skylake-SP) are kept; L1/L2 hits fall below the threshold, so
+frac_l1/frac_l2 are ~0 by construction. The served-from profile to report is
+L3 vs local DRAM vs remote DRAM. W uses the same 30-cycle runs. Every ldlat
+run's manifest must carry ldlat_threshold == 30 (else fatal, G4).
+H4 evidence: manifest["h4"] = number/fraction of top-10%-by-H pages with zero
+and < 5 remote-miss samples (a result, not a gate).
+
 R1: every run joined here must have the same base % 4096 per array as the
 trace run; any mismatch is fatal (exit 3, decision gate G4).
 T9: the trace and every PEBS run must be training-query (learn) runs.
@@ -39,6 +47,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(__file__))
 import analysis_lib as al  # noqa: E402
 
+LDLAT = 30  # must match exp/pebs.py
 SCHEMA = ["array", "page_index", "n_nodes", "H", "C_proxy", "M", "W", "C_hw", "samples_remote_miss",
           "samples_ldlat", "frac_l1", "frac_l2", "frac_l3", "frac_local_dram", "frac_remote_dram",
           "approach_share_f10", "approach_share_f20", "approach_share_f30", "contains_hub_top1",
@@ -96,6 +105,11 @@ def build(args):
                 raise al.AnalysisError(f"PEBS run {prefix}: query_set={pebs[key]['manifest'].get('query_set')!r} (T9)")
             runs[key] = pebs[key]["layout"]
     al.check_base_mod_consistent(runs)  # R1, fatal on mismatch
+    for key in ("ldlat_remote", "ldlat_local"):
+        if key in pebs:
+            thr = pebs[key]["manifest"].get("ldlat_threshold")
+            if thr != LDLAT:
+                raise al.AnalysisError(f"load-latency run {key} has ldlat_threshold={thr!r}; expected {LDLAT}")
 
     A = lay["arrays"]
     mods = {a: int(A[a]["base_mod_page"]) for a in al.RANKED_ARRAYS}
@@ -190,6 +204,8 @@ def build(args):
         df["C_hw"] = N * chw
         extras["chw_samples_with_unread_node"] = int(nd["samples"].to_numpy()[undefined].sum())
         extras["levels_samples_remote_miss"] = int(pebs["remote_miss"]["summary"]["per_array"].get("levels", 0))
+        extras["h4"] = al.h4_counts(df["H"].to_numpy(), df["samples_remote_miss"].to_numpy(),
+                                    df["array"].to_numpy(), df["page_index"].to_numpy())
     else:
         for c in ("samples_remote_miss", "M", "C_hw"):
             df[c] = np.nan
@@ -220,7 +236,9 @@ def build(args):
         "n_pages": npg, "universe": int(sum(npg.values())),
         "pebs_runs": {k: v["manifest"].get("tag", "") for k, v in pebs.items()},
         "period_remote_miss": args.period_remote_miss, "period_ldlat": args.period_ldlat,
-        "has_pebs": bool(pebs), "hubness": bool(args.hubness),
+        "has_pebs": bool(pebs),
+        "ldlat_threshold": LDLAT if any(k.startswith("ldlat") for k in pebs) else None,
+        "served_from_note": "L1/L2 fractions ~0 by construction (ldlat 30 cycles); report L3 vs local vs remote DRAM", "hubness": bool(args.hubness),
         "trace_totals": {"H": float(df["H"].sum()), "C_proxy": float(df["C_proxy"].sum())},
     }
     meta.update(extras)
@@ -252,6 +270,10 @@ def main(argv=None):
     meta["sha256"] = al.sha256_file(args.out)
     al.write_json(args.out + ".manifest.json", meta)
     print(f"page_metrics: {len(df)} pages -> {args.out} (H total {meta['trace_totals']['H']:.0f})")
+    if meta.get("h4"):
+        h = meta["h4"]
+        print(f"page_metrics: H4: {h['zero_samples']}/{h['top10_by_H_pages']} top-10%-by-H pages with 0 remote-miss "
+              f"samples ({h['frac_zero']:.1%}), {h['lt5_samples']} with < 5 ({h['frac_lt5']:.1%})")
     return 0
 
 

@@ -125,6 +125,18 @@ def capture(metric, ranking, arrays, pages, frac):
     return float(metric[top_n(ranking, arrays, pages, n)].sum() / tot)
 
 
+def h4_counts(H, samples, arrays, pages, frac=0.10):
+    """H4 evidence: among the top `frac` of pages by H, how many got zero / < 5
+    remote-miss samples. A reported result, not a gate."""
+    H = np.asarray(H, dtype=np.float64)
+    s = np.nan_to_num(np.asarray(samples, dtype=np.float64), nan=0.0)
+    n = max(1, int(round(frac * len(H))))
+    top = top_n(H, arrays, pages, n)
+    z = int((s[top] == 0).sum())
+    lt5 = int((s[top] < 5).sum())
+    return {"top10_by_H_pages": n, "zero_samples": z, "lt5_samples": lt5, "frac_zero": z / n, "frac_lt5": lt5 / n}
+
+
 def budget_count(universe, pct):
     return int(round(universe * pct / 100.0))
 

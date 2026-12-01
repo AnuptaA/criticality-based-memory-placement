@@ -17,7 +17,7 @@ declare -A DESC=(
   [tests]="server-only tests T5 T6 T7 T8 T11 (must PASS, not SKIP)"
   [e1a]="E1a counters G1-G3, 1 thread perquery, local/remote x ef 16/64/256 x 5 rounds (gate G1 via perf probe)"
   [e2]="E2 traces at ef 64/16/256 (100k learn), graph dump, exact kNN, hubness"
-  [e3]="E3 PEBS pilot+tune (gate G2), remote-miss + load-latency runs, page_metrics"
+  [e3]="E3 PEBS pilot+tune on top 10% by pilot samples (gate G2), remote-miss + ldlat=30 runs, page_metrics, H4 counts"
   [e4]="E4 page lists + 5 rounds x 26 placements at ef 64 (gate G3)"
   [e1b]="E1b counters G1/G2/G4, batched at threads 1/8/16, local/remote, ef 64 x 5 rounds"
   [plots]="all figures (paper PDF + talk PNG)")

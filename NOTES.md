@@ -4,7 +4,7 @@ This file is the source of truth for the server-side instance. Read **Current st
 
 ## Current state / next step
 
-*Updated 2026-12-01 (local development complete).*
+*Updated 2026-12-01: local development complete, plus two A-requested changes: the PEBS tuning criterion and load-latency threshold ldlat = 30.*
 
 - All code is written and tested locally in an Ubuntu 22.04 ARM container: `FAISS_OPT_LEVEL=generic`, one NUMA node, no PMU.
 - `tests/run_all.sh` locally: **T0 to T4, T9, T10 PASS. T5, T6, T7, T8, T11 SKIP** with their local plumbing halves passing (they need 2 NUMA nodes or a PMU).
@@ -42,12 +42,14 @@ run_all.sh plan (host hnswdev, FAISS_OPT_LEVEL=generic, data /data)
   e1a      ~ 30 min  [todo] E1a counters G1-G3, 1 thread perquery, local/remote x ef 16/64/256 x 5 rounds (gate G1 via perf probe)
            E1a: 5 rounds x {local,remote} x 9 (threads mode ef group) configs = 90 perf-stat runs
   e2       ~ 15 min  [todo] E2 traces at ef 64/16/256 (100k learn), graph dump, exact kNN, hubness
-  e3       ~150 min  [todo] E3 PEBS pilot+tune (gate G2), remote-miss + load-latency runs, page_metrics
-           E3: pilot (2 x 20k learn queries) -> tune N -> 3 main PEBS runs (remote-miss@remote, ldlat@remote, ldlat@local), each <= 45 min -> parse_perf -> page_metrics_ef64
+           E2: trace_run2 (100k learn queries) at ef 64 16 256, graph_dump, knn_exact (nq=100000), hubness, page_metrics (trace-only)
+  e3       ~150 min  [todo] E3 PEBS pilot+tune on top 10% by pilot samples (gate G2), remote-miss + ldlat=30 runs, page_metrics, H4 counts
+           E3: pilots (20k learn queries each; rerun denser if too sparse) -> tune N so the top 10% of pages by pilot sample count get >= 50 samples -> 3 main PEBS runs (remote-miss@remote, ldlat=30@remote, ldlat=30@local), each <= 45 min -> parse_perf -> page_metrics_ef64 -> e3_summary.json (H4 counts)
   e4       ~ 30 min  [todo] E4 page lists + 5 rounds x 26 placements at ef 64 (gate G3)
            E4: make_pagelists (random x3 seeds + H, C_proxy, M, W, C_hw) x budgets {5,10,25}% -> 5 rounds x (24 lists + local + remote) = 130 runs
   e1b      ~ 25 min  [todo] E1b counters G1/G2/G4, batched at threads 1/8/16, local/remote, ef 64 x 5 rounds
-           E1b uses search-mode batched at threads 1, 8, 16 (nq=50000, evaluation queries cycled)
+           E1b: 5 rounds x {local,remote} x 9 (threads mode ef group) configs = 90 perf-stat runs
+             E1b uses search-mode batched at threads 1, 8, 16 (nq=50000, evaluation queries cycled)
   plots    ~  3 min  [todo] all figures (paper PDF + talk PNG)
   estimated total remaining: ~280 min (~4 h 40 min)
 ```
@@ -65,7 +67,12 @@ run_all.sh plan (host hnswdev, FAISS_OPT_LEVEL=generic, data /data)
   2. `subtracted`: measure a `--load-only` run per (binary, placement, group, repeat) and subtract its counts. Raw and load counts are kept (`raw_*`, `load_*` columns).
 
   Every counter CSV row records `perf_mode` and `setup_frac`.
-- **G2.** In E3, `exp/pebs.py tune` stops with exit 12 and `results/gates/G2.md` if the per-page sample target is unreachable within ~45 min per configuration. The report gives the pilot's achieved samples per top-10% page (percentiles, zero-sample count). Proposals: coarser regions (64 KB), top-pages-only analysis, or `PEBS_QUANTILE=0.1` (see Open questions).
+- **G2 (revised).** E3 tunes the sampling period N per event from a pilot run under `remote`.
+  - **Criterion:** the pages in the top 10% of the page universe *by that pilot's own sample count* must each receive ≥ 50 samples in the main run. For the remote-miss event that means the top 10% by remote-miss samples; the load-latency event uses its own samples the same way. Each main run is capped at ~45 min.
+  - **Choice:** the fewest queries first (one 100k training pass if possible, otherwise the training set repeated), then the largest such period.
+  - **Sparse pilot:** if the 10%-boundary page got no pilot sample at all, the pilot was too sparse to extrapolate from. It is repeated at a 4× smaller period, at most twice. This is not a gate.
+  - **Stop condition:** `exp/pebs.py tune` stops with exit 12 and `results/gates/G2.md` **only if even the top 10% by sample count cannot reach 50 samples within the cap.** The report gives every pilot attempt, the boundary page's samples and the time per query. Proposals: coarser regions (64 KB) or top-pages-only analysis.
+  - **H4 counts are a result, not a gate.** The number and fraction of top-10%-*by-H* pages with zero and with < 5 remote-miss samples go into `results/derived/pebs/e3_summary.json` (`h4_main`, from the main run), the `page_metrics_ef64.csv.manifest.json` (`h4`), and `tune.json` (`h4_pilot`).
 - **G3.** A placement fails verification, or migration is too slow (`hnsw_run` exits 3; `results/gates/G3.md`). Report, and propose `mbind(MPOL_MF_MOVE)` over ranges.
 - **G4.** Any test fails or any result is implausible (including a base % 4096 mismatch in `page_metrics.py`, exit 3) → stop, report raw data, don't build on it.
 
@@ -73,9 +80,10 @@ Exit codes used by the scripts: G0=10, G1=11, G2=12, G3=13, G4=14, SKIP=77.
 
 ## Open questions for A (none block the run)
 
-1. **PEBS target "each page ≥ 50 samples" (G2 risk).** Hot pages served mostly from L3 (H4) can legitimately get ~0 remote-DRAM-miss samples. Then the strict "every top-10% page" criterion fails at the pilot and E3 stops at G2. It costs only the pilot (~5 min), but it halts the run until A answers. The code supports `PEBS_QUANTILE=0.1` (≥ 90% of top-10% pages reach the target). The default is the strict 0, as specified. Should the server run use 0.1 from the start?
-2. **Served-from columns.** The schema's `frac_*` columns are computed under `remote`. The `local` profile is in extra `*_local` columns, plus `frac_lfb`, `frac_remote_cache` and `frac_other` (appended after the Section 7 columns; nothing renamed).
-3. **F3 talk version** shows in-degree and visit concentration; N10 is in the paper version only, to keep the slide readable.
+1. **Served-from columns.** The Section 7 `frac_*` columns are computed under `remote`. The `local` profile is in extra `*_local` columns, plus `frac_lfb`, `frac_remote_cache` and `frac_other` (appended; nothing renamed). With ldlat = 30, `frac_l1` and `frac_l2` are ~0 by construction. F6 reports L3 vs local DRAM vs remote DRAM, with the small remainder shown as "Other".
+2. **F3 talk version** shows in-degree and visit concentration; N10 is in the paper version only, to keep the slide readable.
+
+(Resolved: the PEBS "every top-10%-by-H page" target and the `PEBS_QUANTILE` question are replaced by the revised G2 criterion above.)
 
 ## FAISS source findings (pinned commit `0c269acd`; the source wins over the spec)
 
@@ -118,6 +126,10 @@ Exit codes used by the scripts: G0=10, G1=11, G2=12, G3=13, G4=14, SKIP=77.
 - **R4:** every figure is produced as `figures/paper/*.pdf` and `figures/talk/*.png` (1920×1080). T10 checks both.
 - **R5:** local hubness may use a 10k-query subset. It was not needed: the full 100k exact kNN took 283 s locally, so the local scale equals the server's.
 - **R7:** `hnsw_run --search-mode {perquery,batched}` is always explicit. A2, E1a, E3 and E4 use perquery at 1 thread. **E1b uses batched at every thread count, including 1.**
+- **PEBS tuning criterion (A, 2026-12-01).** N is tuned on the top 10% of pages by the pilot's own sample count. The top-10%-by-H zero / < 5 sample counts are reported as H4 evidence. G2 fires only if even the top 10% by sample count cannot reach the target (see G2). Code: `exp/pebs.py` (`decide`, `h4_from_pages`, `summarize`), `analysis_lib.h4_counts`.
+- **Load-latency threshold ldlat = 30 (A, 2026-12-01).** All load-latency runs use `cpu/mem-loads,ldlat=30/P` (perf mem's default) instead of 64. An L3 hit on Skylake-SP is ~50–70 cycles, so a 64-cycle threshold would drop many L3 hits and bias the served-from profile toward memory. W(p) uses the same 30-cycle runs.
+  - The threshold is recorded in every run manifest (`ldlat_threshold`; null for runs without load-latency sampling), in each PEBS summary, in `tune.json`, `e3_summary.json`, the page-metrics manifest and the page-list manifests.
+  - `page_metrics.py` refuses (exit 3, G4) any load-latency run whose manifest threshold is not 30.
 - **Single-node machines:** `hnsw_run --placement local` skips migration and verification (status `single-node`), because the container blocks `move_pages`. `remote` and `pages:` exit 77 (SKIP).
 
 ## Local results (container, informational only)
@@ -133,6 +145,7 @@ Exit codes used by the scripts: G0=10, G1=11, G2=12, G3=13, G4=14, SKIP=77.
 
 - 2026-12-01 01:30 UTC: environment set up (Colima, `hnswdev` container). FAISS clean and trace built (generic, about 3 min each). SIFT1M downloaded; index built (141 s, 6 threads).
 - 2026-12-01 ~02:30 UTC: all C++ and Python components written. `tests/run_all.sh`: 7 PASS, 0 FAIL, 5 SKIP (server-only).
+- 2026-12-01: A's changes applied: PEBS tuning on the top 10% by pilot sample count, H4 zero / < 5 counts reported, G2 narrowed, ldlat 30 everywhere with the threshold in manifests, F6 shows L3/local/remote. T10 extended. Suite: 7 PASS, 0 FAIL, 5 SKIP.
 
 ## Definitions (Section 3 of the project prompt, verbatim)
 
@@ -171,6 +184,8 @@ Exit codes used by the scripts: G0=10, G1=11, G2=12, G3=13, G4=14, SKIP=77.
 Implementation notes on the definitions:
 - The entry-point read (finding 1) is a vector read with b = 1 at step 0, so it counts as approach.
 - "First f% of level-0 expansions" = the first ⌊f·n0/100⌋ of the query's n0 level-0 expansions.
+- **Load-latency sampling (W and the served-from profile)** uses threshold ldlat = 30 cycles. Loads faster than 30 cycles are never sampled, so **the L1 and L2 fractions are ~0 by construction**. They are not a finding: L1/L2 hits don't matter for tiering. The served-from profile is reported as L3 vs local DRAM vs remote DRAM; LFB and remote-cache hits make up a small "other" remainder. W(p) = N_ℓ × Σ sampled latencies over these ≥ 30-cycle loads.
+- **PEBS sampling period N** is tuned so that the top 10% of pages by the pilot's own sample count get ≥ 50 samples each (see G2). It is not tuned on the top 10% by H, because hot pages served from L3 can legitimately get ~0 remote-miss samples (H4). How many top-10%-by-H pages get 0 or < 5 remote-miss samples is a reported result.
 - `pages:<file>` lists are byte ranges (R1). Each range is the reference page's byte span, so with matching base % 4096 it selects exactly that `(array, page_index)`.
 
 ## Run status (appended by exp/run_all.sh)

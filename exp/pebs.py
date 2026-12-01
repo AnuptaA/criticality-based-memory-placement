@@ -8,15 +8,27 @@
       PREFIX.nodes.csv, PREFIX.summary.json; hnsw_run's line -> PREFIX.run.jsonl.
 
   pebs.py tune --metrics TRACE_PAGE_METRICS.csv --pilot-dir DIR --out tune.json
-      Pilot run per event, then choose the period N (and query count, repeating
-      the training set if needed) so that pages in the top 10% by H receive
-      >= TARGET samples each in the main run (TARGET=50; quantile PEBS_QUANTILE,
-      default 0 = every page), with each main run capped at ~45 min. If no
-      choice works, write the G2 report and exit 12.
+      Pilot run per event under `remote`, then choose the period N (and the
+      query count, repeating the training set if needed) so that the pages in
+      the top 10% by THE PILOT'S OWN SAMPLE COUNT for that event each receive
+      >= 50 samples in the main run, with each main run capped at ~45 min.
+      (remote_miss: top 10% by remote-miss samples; ldlat: top 10% by
+      load-latency samples.) If the 10%-boundary page got no pilot sample at
+      all, the pilot is too sparse to extrapolate and is repeated at a 4x
+      smaller period (at most twice). G2 (exit 12, results/gates/G2.md) fires
+      only if even these pages cannot reach the target within the cap.
+      The number and fraction of top-10%-by-H pages with zero / < 5 pilot
+      remote-miss samples are recorded as a result (H4 evidence), not a gate.
+
+  pebs.py summarize --metrics PAGE_METRICS.csv --tune tune.json --out e3_summary.json
+      E3 summary: periods, query counts, ldlat threshold, and the H4 counts
+      from the main remote-miss run.
 
 Events:
   remote_miss : mem_load_l3_miss_retired.remote_dram:pp   (-d -W)
-  ldlat       : cpu/mem-loads,ldlat=64/P                  (-d -W), threshold 64 cycles
+  ldlat       : cpu/mem-loads,ldlat=30/P                  (-d -W), threshold LDLAT=30 cycles
+                (perf mem's default; an L3 hit on Skylake-SP is ~50-70 cycles,
+                so L3 hits are kept and L1/L2 hits are excluded by design)
 """
 import argparse
 import json
@@ -33,7 +45,11 @@ sys.path.insert(0, os.path.dirname(__file__))
 import analysis_lib as al  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-EVENTS = {"remote_miss": "mem_load_l3_miss_retired.remote_dram:pp", "ldlat": "cpu/mem-loads,ldlat=64/P"}
+LDLAT = 30  # load-latency threshold in cycles, recorded in every manifest
+EVENTS = {"remote_miss": "mem_load_l3_miss_retired.remote_dram:pp", "ldlat": f"cpu/mem-loads,ldlat={LDLAT}/P"}
+TARGET = 50          # samples per page in the main run
+TOP_FRAC = 0.10      # top 10% of the page universe
+CAP_S = 45 * 60      # per-configuration cap on the main run
 EXIT_G2, EXIT_G1 = 12, 11
 NQ_LEARN = 100000
 
@@ -62,6 +78,8 @@ def record(event, period, placement, nq, out, ef=64, dry=False):
           "--search-mode", "perquery", "--queries", "learn", "--nq", str(nq), "--placement", placement,
           "--repeats", "1", "--out", jsonl, "--layout", layout, "--perf-ctl", f"{ctl},{ack}",
           "--tag", f"pebs:{event}:{placement}:N={period}"]
+    if event == "ldlat":
+        hn += ["--ldlat", str(LDLAT)]
     cmd = [perf, "record", "-e", EVENTS[event], "-c", str(int(period)), "-d", "-W", "-o", data,
            "-D", "-1", "--control", f"fifo:{ctl},{ack}", "--"] + hn
     if dry:
@@ -81,6 +99,7 @@ def record(event, period, placement, nq, out, ef=64, dry=False):
     summ = al.load_json(out + ".summary.json")
     run = json.loads(open(jsonl).read().splitlines()[-1])
     summ.update({"event": event, "period": period, "placement": placement, "nq": nq,
+                 "ldlat_threshold": LDLAT if event == "ldlat" else None,
                  "timed_s": run["timed_s"], "throttle_or_lost_in_log": throttled, "perf_data": data})
     al.write_json(out + ".summary.json", summ)
     if env("KEEP_PERF_DATA", "1") != "1":
@@ -88,66 +107,108 @@ def record(event, period, placement, nq, out, ef=64, dry=False):
     return summ
 
 
-def top10_pages(metrics_csv):
+def trace_metrics(metrics_csv):
     pm = pd.read_csv(metrics_csv)
-    n = int(round(0.10 * len(pm)))
-    idx = al.top_n(pm["H"].to_numpy(np.float64), pm["array"].to_numpy(), pm["page_index"].to_numpy(), n)
-    return pm.iloc[idx][["array", "page_index"]]
+    return pm[["array", "page_index", "H"]], len(pm)
 
 
-def choose(samples_top, nq_p, period_p, tq_p, target=50, quantile=0.0, cap_s=45 * 60, min_period=20):
-    """Pick (period, nq) for the main run, or None. samples_top: pilot samples per top-10% page."""
-    q = float(np.quantile(samples_top, quantile)) if len(samples_top) else 0.0
-    if q <= 0:
-        return None, q
+def decide(pilot_samples, universe, nq_p, period_p, tq_p, target=TARGET, cap_s=CAP_S, min_period=20,
+           frac=TOP_FRAC):
+    """Choose (period, nq) from one pilot run.
+
+    pilot_samples: samples per page in the pilot (pages with no sample may be
+    absent). The criterion pages are the top `frac` of the universe by these
+    counts; their minimum (the boundary page) must reach `target` in the main
+    run. Returns (status, best, boundary): status is "ok", "sparse_pilot"
+    (boundary page has 0 pilot samples: rerun the pilot denser) or
+    "unreachable" (G2)."""
+    n_top = max(1, int(round(frac * universe)))
+    s = np.sort(np.asarray(pilot_samples, dtype=np.float64))[::-1]
+    s = np.r_[s, np.zeros(max(0, n_top - len(s)))][:n_top]
+    boundary = float(s[-1])
+    if boundary <= 0:
+        return "sparse_pilot", None, boundary
     best = None
-    for k in range(-6, 7):
+    for k in range(-8, 11):
         N = max(min_period, int(round(period_p * 2.0 ** k)))
-        rate = q * (period_p / N) / nq_p          # expected samples per query at the quantile page
+        rate = boundary * (period_p / N) / nq_p        # expected samples per query at the boundary page
         nq = max(NQ_LEARN, int(math.ceil(target / rate / NQ_LEARN)) * NQ_LEARN)
-        tq = tq_p * max(1.0, period_p / N)        # conservative sampling-overhead model
-        if nq * tq <= cap_s and (best is None or N > best["period"]):
-            best = {"period": N, "nq": nq, "est_seconds": nq * tq, "est_quantile_samples": rate * nq}
-    return best, q
+        tq = tq_p * max(1.0, period_p / N)             # conservative sampling-overhead model
+        # Prefer the fewest queries (one training pass if possible; repeat the
+        # set only when needed), then the largest period (least intrusive).
+        if nq * tq <= cap_s and (best is None or (nq, -N) < (best["nq"], -best["period"])):
+            best = {"period": N, "nq": nq, "est_seconds": nq * tq, "est_boundary_samples": rate * nq}
+    return ("ok" if best else "unreachable"), best, boundary
+
+
+def h4_from_pages(trace_pm, pages):
+    m = trace_pm.merge(pages[["array", "page_index", "samples"]], on=["array", "page_index"], how="left")
+    return al.h4_counts(m["H"], m["samples"].fillna(0), m["array"].to_numpy(), m["page_index"].to_numpy())
 
 
 def tune(a):
-    top = top10_pages(a.metrics)
+    trace_pm, universe = trace_metrics(a.metrics)
     os.makedirs(a.pilot_dir, exist_ok=True)
-    target = float(env("PEBS_TARGET", "50"))
-    quant = float(env("PEBS_QUANTILE", "0"))
-    res, report = {}, []
+    res, report, failed = {}, [], False
     for event, period_p in (("remote_miss", a.pilot_period_remote), ("ldlat", a.pilot_period_ldlat)):
-        pre = os.path.join(a.pilot_dir, f"pilot_{event}")
-        summ = record(event, period_p, "remote", a.pilot_nq, pre, dry=a.dry_run)
+        attempts = []
+        for attempt in range(3):
+            pre = os.path.join(a.pilot_dir, f"pilot_{event}_{attempt}")
+            summ = record(event, period_p, "remote", a.pilot_nq, pre, dry=a.dry_run)
+            if a.dry_run:
+                break
+            pages = pd.read_csv(pre + ".pages.csv")
+            pages = pages[pages["array"].isin(al.RANKED_ARRAYS)]
+            tq = summ["timed_s"] / a.pilot_nq
+            status, best, boundary = decide(pages["samples"].to_numpy(), universe, a.pilot_nq, period_p, tq)
+            attempts.append({"period": period_p, "nq": a.pilot_nq, "status": status, "boundary_samples": boundary,
+                             "pages_with_samples": int((pages["samples"] > 0).sum()),
+                             "time_per_query_us": tq * 1e6})
+            if status != "sparse_pilot":
+                break
+            period_p = max(1, period_p // 4)
         if a.dry_run:
             continue
-        pages = pd.read_csv(pre + ".pages.csv")
-        m = top.merge(pages, on=["array", "page_index"], how="left").fillna({"samples": 0})
-        s = m["samples"].to_numpy(np.float64)
-        tq = summ["timed_s"] / a.pilot_nq
-        best, q = choose(s, a.pilot_nq, period_p, tq, target, quant)
-        pct = {p: float(np.percentile(s, p)) for p in (0, 1, 5, 10, 25, 50)}
-        report.append(f"- {event}: pilot N={period_p}, nq={a.pilot_nq}: samples on top-10% pages "
-                      f"percentiles {pct}; zero-sample pages {int((s == 0).sum())}/{len(s)}; "
-                      f"pilot time/query {tq * 1e6:.0f} us; choice: {best}")
-        res[event] = {"pilot": {"period": period_p, "nq": a.pilot_nq, "percentiles": pct,
-                                "zero_pages": int((s == 0).sum()), "top_pages": int(len(s))}, "main": best}
+        entry = {"pilot_attempts": attempts, "main": best, "status": status}
+        if event == "remote_miss":
+            entry["h4_pilot"] = h4_from_pages(trace_pm, pages)
+        res[event] = entry
+        report.append(f"- {event}: attempts {attempts}; choice: {best}" +
+                      (f"; H4 (pilot): {entry['h4_pilot']}" if event == "remote_miss" else ""))
+        failed |= status != "ok"
     if a.dry_run:
         return 0
-    al.write_json(a.out, {"target": target, "quantile": quant, "events": res})
-    if any(v["main"] is None for v in res.values()):
-        msg = ("PEBS sample target unreachable within ~45 min per configuration "
-               f"(target {target} samples per top-10% page at quantile {quant}).\n\n" + "\n".join(report) +
-               "\n\nOptions for A: coarser regions (e.g. 64 KB), top-pages-only analysis, or a quantile "
-               "criterion (PEBS_QUANTILE=0.1). Pages served from L3 may legitimately get ~0 remote-miss "
-               "samples (H4).")
+    al.write_json(a.out, {"target": TARGET, "top_frac": TOP_FRAC, "cap_s": CAP_S, "ldlat_threshold": LDLAT,
+                          "criterion": "top 10% of pages by the pilot's own sample count for the event",
+                          "events": res})
+    if failed:
+        msg = (f"PEBS sample target unreachable: even the top 10% of pages by pilot sample count cannot reach "
+               f"{TARGET} samples each within ~{CAP_S // 60} min per configuration.\n\n" + "\n".join(report) +
+               "\n\nOptions for A: coarser regions (e.g. 64 KB) or top-pages-only analysis.")
         os.makedirs(os.path.join(REPO, "results", "gates"), exist_ok=True)
         with open(os.path.join(REPO, "results", "gates", "G2.md"), "w") as f:
             f.write("# Decision gate G2\n\n" + msg + "\n")
         print(msg, file=sys.stderr)
         return EXIT_G2
     print("\n".join(report))
+    return 0
+
+
+def summarize(a):
+    pm = pd.read_csv(a.metrics)
+    man = al.load_json(a.metrics + ".manifest.json")
+    tune_ = al.load_json(a.tune) if a.tune and os.path.exists(a.tune) else {}
+    out = {"ldlat_threshold": man.get("ldlat_threshold"), "period_remote_miss": man.get("period_remote_miss"),
+           "period_ldlat": man.get("period_ldlat"), "h4_main": man.get("h4"), "tune": tune_,
+           "served_from_note": "L1/L2 fractions are ~0 by construction (ldlat threshold 30 cycles)"}
+    for c in ("frac_l3", "frac_local_dram", "frac_remote_dram"):
+        for suf in ("", "_local"):
+            col = c + suf
+            if col in pm and "samples_ldlat" + suf in pm:
+                w = pm["samples_ldlat" + suf].fillna(0)
+                out[f"overall_{col}"] = float((pm[col].fillna(0) * w).sum() / max(w.sum(), 1))
+    al.write_json(a.out, out)
+    print(json.dumps(out.get("h4_main")))
     return 0
 
 
@@ -170,7 +231,13 @@ def main(argv=None):
     t.add_argument("--pilot-period-remote", type=int, default=200)
     t.add_argument("--pilot-period-ldlat", type=int, default=500)
     t.add_argument("--dry-run", action="store_true")
+    u = sub.add_parser("summarize")
+    u.add_argument("--metrics", required=True)
+    u.add_argument("--tune")
+    u.add_argument("--out", required=True)
     a = ap.parse_args(argv)
+    if a.cmd == "summarize":
+        return summarize(a)
     if a.cmd == "record":
         record(a.event, a.period, a.placement, a.nq, a.out, a.ef, a.dry_run)
         return 0

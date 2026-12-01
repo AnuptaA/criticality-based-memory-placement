@@ -21,12 +21,13 @@ static const char* USAGE =
         "         [--queries query|learn] [--nq N] [--repeats 1] [--warmup 1000]\n"
         "         [--search-mode perquery|batched] [--placement local|remote|pages:FILE]\n"
         "         [--perf-ctl CTL_FIFO,ACK_FIFO] [--layout PATH] --out JSONL\n"
-        "         [--per-query-out CSV.GZ] [--load-only] [--verify-ranges] [--tag STR]\n";
+        "         [--per-query-out CSV.GZ] [--load-only] [--verify-ranges] [--tag STR]\n"
+        "         [--ldlat CYCLES]   (metadata: load-latency threshold of an enclosing PEBS run)\n";
 
 int main(int argc, char** argv) {
     Args a(argc, argv,
            {"index", "data", "ef", "k", "threads", "queries", "nq", "repeats", "warmup", "search-mode", "placement",
-            "perf-ctl", "layout", "out", "per-query-out", "tag"},
+            "perf-ctl", "layout", "out", "per-query-out", "tag", "ldlat"},
            {"load-only", "verify-ranges", "help"});
     if (a.has("help")) {
         printf("%s", USAGE);
@@ -170,6 +171,10 @@ int main(int argc, char** argv) {
             .raw("cpus", int_list_json(cpus))
             .s("layout", layout_path)
             .s("tag", a.str("tag"));
+    // Load-latency sampling threshold (cycles) of an enclosing `perf record`
+    // run, or null when this run is not load-latency sampled.
+    if (a.has("ldlat")) man.i("ldlat_threshold", a.num("ldlat", 0));
+    else man.null("ldlat_threshold");
 
     // perf control FIFO (no-op when not given).
     PerfCtl perf;

@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # E3: PEBS sampling under `remote` on training queries (remote-DRAM misses and
-# load latency, threshold 64 cycles) plus load latency under `local`.
-# Pilot -> auto-tuned period N (top-10%-by-H pages >= 50 samples each, <=45 min
-# per configuration) -> main runs -> parse_perf -> page_metrics (full).
-# Stops at G2 if the target is unreachable.
+# load latency, threshold ldlat=30 cycles) plus load latency under `local`.
+# Pilot -> auto-tuned period N per event (the top 10% of pages by that event's
+# own pilot sample count must each get >= 50 samples in the main run, <= 45 min
+# per configuration) -> main runs -> parse_perf -> page_metrics (full) ->
+# e3_summary.json (includes the H4 counts: top-10%-by-H pages with zero / < 5
+# remote-miss samples; a result, not a gate). Stops at G2 only if even the
+# top 10% by sample count cannot reach the target within the cap.
 source "$(dirname "$0")/common.sh"
 EF=${E3_EF:-64}
-if [ "${1:-}" = --plan ]; then echo "E3: pilot (2 x 20k learn queries) -> tune N -> 3 main PEBS runs (remote-miss@remote, ldlat@remote, ldlat@local), each <= 45 min -> parse_perf -> page_metrics_ef$EF"; exit 0; fi
+if [ "${1:-}" = --plan ]; then echo "E3: pilots (20k learn queries each; rerun denser if too sparse) -> tune N so the top 10% of pages by pilot sample count get >= 50 samples -> 3 main PEBS runs (remote-miss@remote, ldlat=30@remote, ldlat=30@local), each <= 45 min -> parse_perf -> page_metrics_ef$EF -> e3_summary.json (H4 counts)"; exit 0; fi
 require_server E3
 "$REPO/exp/perf_probe.sh" || exit $?
 P="$PERF_DIR/e3"; mkdir -p "$P" "$DERIVED/pebs"
@@ -31,3 +34,5 @@ python3 "$REPO/exp/page_metrics.py" --trace-dir "$TRACE_DIR/ef$EF" --hubness "$T
   --remote-miss "$P/remote_miss" --period-remote-miss "$Nr" \
   --ldlat-remote "$P/ldlat_remote" --period-ldlat "$Nl" --ldlat-local "$P/ldlat_local" \
   --out "$CSV/page_metrics_ef${EF}.csv" || exit $EXIT_G4
+python3 "$REPO/exp/pebs.py" summarize --metrics "$CSV/page_metrics_ef${EF}.csv" --tune "$TUNE" \
+  --out "$DERIVED/pebs/e3_summary.json" || exit 1

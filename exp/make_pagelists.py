@@ -81,7 +81,8 @@ def from_metrics(args):
     base_manifest = {"query_set": "learn", "source_metrics": os.path.abspath(args.metrics),
                      "source_metrics_sha256": al.sha256_file(args.metrics), "ref_base_mod_page": ref_mod,
                      "ref_bytes": ref_bytes, "universe": universe, "ef": pm.get("ef"),
-                     "index_sha256": pm.get("index_sha256")}
+                     "index_sha256": pm.get("index_sha256"), "ldlat_threshold": pm.get("ldlat_threshold"),
+                     "period_remote_miss": pm.get("period_remote_miss"), "period_ldlat": pm.get("period_ldlat")}
     written = []
     for b in BUDGETS:
         count = al.budget_count(universe, b)

@@ -94,6 +94,18 @@ def t10(fix, work):
                 check(close(got, float(v), 1e-6), f"tiny {key} {col}: got {got}, expected {v}")
         man = json.load(open(pm + ".manifest.json"))
         check(man.get("levels_samples_remote_miss") == 1, "levels samples not reported")
+        check(man.get("ldlat_threshold") == 30, f"page_metrics manifest ldlat_threshold {man.get('ldlat_threshold')}")
+        h4 = man.get("h4") or {}
+        check(all(h4.get(k) == v for k, v in fx.EXPECT_H4.items()), f"tiny H4 counts {h4} != {fx.EXPECT_H4}")
+        check(float(df.loc[("codes", 0), "frac_l1"]) == 0.0, "tiny frac_l1 should be 0")
+        # E3 summary carries H4 counts and the threshold
+        import pebs as _pebs
+        class _A: pass
+        sa = _A(); sa.metrics = pm; sa.tune = None; sa.out = os.path.join(work, "e3_summary.json")
+        _pebs.summarize(sa)
+        es = json.load(open(sa.out))
+        check(es["ldlat_threshold"] == 30 and es["h4_main"]["top10_by_H_pages"] == 1
+              and close(es["overall_frac_l3"], 0.5), f"e3_summary {es}")
         summ = json.load(open(os.path.join(work, "tiny", "remote_miss.summary.json")))
         check(summ["samples_pid"] == 11 and summ["samples_mapped"] == 11, f"pid filter/mapping: {summ}")
 
@@ -101,14 +113,46 @@ def t10(fix, work):
     r, _ = run_tiny(fix, work, "mismatch")
     check(r.returncode == 3 and "base % 4096 differs" in r.stderr, f"mismatch not fatal: rc={r.returncode}")
 
-    # (d) PEBS period tuning
+    # (c2) a load-latency run recorded with a threshold other than 30 is fatal
+    wd = os.path.join(work, "tiny")
+    rl = os.path.join(wd, "ldlat_remote.run.jsonl")
+    good = open(rl).read()
+    open(rl, "w").write(good.replace('"ldlat_threshold": 30', '"ldlat_threshold": 64'))
+    r = py(os.path.join(EXP, "page_metrics.py"), "--trace-dir", os.path.join(fix, "tiny", "trace"),
+           "--out", os.path.join(work, "pm_badthr.csv"), "--remote-miss", os.path.join(wd, "remote_miss"),
+           "--period-remote-miss", "100", "--ldlat-remote", os.path.join(wd, "ldlat_remote"), "--period-ldlat", "10")
+    open(rl, "w").write(good)
+    check(r.returncode == 3 and "ldlat_threshold" in r.stderr, f"ldlat 64 run accepted (rc={r.returncode})")
+
+    # (d) PEBS period tuning: criterion = top 10% of pages by the pilot's own
+    # sample count; G2 only if even those cannot reach 50 samples within the cap.
     import pebs
-    best, q = pebs.choose(np.full(100, 10.0), nq_p=20000, period_p=200, tq_p=400e-6)
-    check(best is not None and best["est_quantile_samples"] >= 50, f"pebs.choose feasible case: {best}")
-    best0, _ = pebs.choose(np.r_[np.zeros(1), np.full(99, 10.0)], 20000, 200, 400e-6)
-    check(best0 is None, "pebs.choose must fail when a top page has zero pilot samples (quantile 0)")
-    bq, _ = pebs.choose(np.r_[np.zeros(1), np.full(99, 10.0)], 20000, 200, 400e-6, quantile=0.1)
-    check(bq is not None, "pebs.choose with quantile 0.1 should be feasible")
+    # 1000-page universe; only 150 pages sampled (H-hot pages served from L3 get 0):
+    # top 10% (100 pages) by pilot samples all have >= 10 -> feasible.
+    pilot = np.r_[np.full(150, 10.0)]
+    st_, best, b = pebs.decide(pilot, universe=1000, nq_p=20000, period_p=200, tq_p=400e-6)
+    check(st_ == "ok" and best and best["est_boundary_samples"] >= 50 and best["est_seconds"] <= pebs.CAP_S,
+          f"decide feasible case: {st_} {best}")
+    check(b == 10.0, f"boundary page samples {b} != 10")
+    # Larger pilot counts allow a larger (less intrusive) period.
+    _, best_hi, _ = pebs.decide(np.full(150, 100.0), 1000, 20000, 200, 400e-6)
+    check(best_hi and best_hi["period"] > best["period"], "more pilot samples should allow a larger period")
+    # Fewer than 10% of pages sampled -> boundary page has 0 samples -> rerun pilot denser (not G2 yet).
+    st_, best, b = pebs.decide(np.full(50, 10.0), 1000, 20000, 200, 400e-6)
+    check(st_ == "sparse_pilot" and best is None and b == 0, f"sparse pilot: {st_} {best} {b}")
+    # Unreachable: boundary page has 1 sample per 20k queries at N=200 and queries are slow.
+    st_, best, b = pebs.decide(np.full(150, 1.0), 1000, 20000, 200, 5e-3)
+    check(st_ == "unreachable" and best is None, f"unreachable case should trigger G2: {st_} {best}")
+    # H4 counts: top 10% by H with zero / < 5 remote-miss samples (a result, not a gate).
+    Hh = np.arange(20, 0, -1).astype(float)
+    smp = np.r_[0, 3, np.full(18, 9.0)]                   # top-2 by H: one zero, one with 3 samples
+    h4 = al.h4_counts(Hh, smp, np.array(["codes"] * 20), np.arange(20))
+    check(h4 == {"top10_by_H_pages": 2, "zero_samples": 1, "lt5_samples": 2, "frac_zero": 0.5, "frac_lt5": 1.0},
+          f"h4_counts {h4}")
+    tp = pd.DataFrame({"array": ["codes"] * 20, "page_index": np.arange(20), "H": Hh})
+    pg = pd.DataFrame({"array": ["codes"] * 18, "page_index": np.arange(2, 20), "samples": np.full(18, 9)})
+    h4p = pebs.h4_from_pages(tp, pg)                       # absent pages count as zero samples
+    check(h4p["zero_samples"] == 2 and h4p["lt5_samples"] == 2, f"h4_from_pages {h4p}")
 
     # (e) perf stat CSV parsing and derived counters
     import perf_run
@@ -175,8 +219,9 @@ def t10(fix, work):
     r = py(os.path.join(EXP, "plots.py"), "--csv-dir", os.path.join(work, "nonexistent"),
            "--derived-dir", os.path.join(work, "nonexistent"), "--out-dir", os.path.join(work, "figs_empty"))
     check(r.returncode == 0 and "skip" in r.stdout, "plots should skip missing inputs gracefully")
-    return f"rankings, tiny page_metrics ({sum(len(v) for v in fx.EXPECT.values())} values), R1 mismatch, " \
-           f"PEBS tuning, counters, G0, E4 headroom, {len(pdfs)} PDF + {len(pngs)} PNG figures"
+    return f"rankings, tiny page_metrics ({sum(len(v) for v in fx.EXPECT.values())} values + H4 + ldlat=30), " \
+           f"R1 and ldlat mismatch fatal, PEBS tuning (ok/sparse/G2) and H4 counts, counters, G0, E4 headroom, " \
+           f"{len(pdfs)} PDF + {len(pngs)} PNG figures"
 
 
 # ---------------------------------------------------------------- T7 local half
