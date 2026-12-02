@@ -17,10 +17,13 @@ This file is the source of truth for the server-side instance. Read **Current st
 - `tests/run_all.sh` locally: **T0 to T4, T9, T10 PASS. T5, T6, T7, T8, T11 SKIP** with their local plumbing halves passing (they need 2 NUMA nodes or a PMU).
 - **Next step (server, Dec 1 22:00 window):** follow the **Server runbook** below, verbatim.
 - **Server (c6420, 2026-12-01):** hardware confirmed (2x Xeon Gold 6142, 2 NUMA nodes). Step 0: deploy key `~/.ssh/github_deploy` via `~/.ssh/config`; `~` has 55 GB free on local ext3, so no /mydata (DATA_ROOT=~). Step 2 setup done 20:35 MST (EXIT 0, AVX2 build OK, no dd fallback): both trees `libfaiss_avx2.a` at 0c269acd, simd_level=AVX2; index built 1 thread in 601 s, recall@10 0.8075/0.9675/0.9974 at ef 16/64/256. Step 3 tests ran 20:37-20:56.
-- **Step 3 tests (re-run after G4 fixes, 21:40 MST): 12 PASS, 0 FAIL, 0 SKIP** with PERF_ALLOW_MISSING=1 (uncore-only, A pre-approved; `unc_upi_txl_flits.all_data` missing on this host).
-- **Step 4 running (since ~21:45 MST):** `~/run_steps.sh settings a2 tests e1a e2 e3` in tmux window `runall` (log `~/run_all.log`). The wrapper (outside the repo) runs `exp/run_all.sh --only STEP` per step, re-verifies machine settings before each step, and waits while `~/run_hold` exists so code can be merged between steps.
-- **Then (A, 2026-12-02 scope additions):** merge Change 1 (metric B) before E4; E4 at ef 64 with B; E3 at ef 16 and 256; plots (incl. F11/F12); E1b; E4 at ef 16 and 256. Changes are developed in `~/repo-dev` (worktree).
-- Open questions for A are listed under **Open questions** (none block the run).
+- **Step 3 tests (after G4 fixes, 20:58 MST): 12 PASS, 0 FAIL, 0 SKIP** with PERF_ALLOW_MISSING=1 (uncore-only, A pre-approved; `unc_upi_txl_flits.all_data` missing on this host).
+- **Done:** settings; A2 (G0 pass, ef 64 remote/local 1.39); tests; E1a (9 min).
+- **Changes 1 and 2 (A, 2026-12-02) merged into main at 21:15 MST, between E1a and E2; tests/run_all.sh 12 PASS / 0 FAIL / 0 SKIP.** No completed checkpoint is invalidated (the touched scripts either belong to steps not yet run or change nothing for completed ones).
+- **Running:** `~/run_steps.sh settings a2 tests e1a e2 e3` in tmux window `runall` (log `~/run_all.log`): E2 then E3 at ef 64. Queued in tmux window `runall2` (starts only if the first wrapper finishes every step): `e3_b64 e4 e3_ef16 e3_ef256 plots e1b e4_ef16 e4_ef256 plots_final`.
+- **Wrapper:** `~/run_steps.sh` (outside the repo) runs `exp/run_all.sh --only STEP` per step, re-verifies machine settings and the governor before each step, and waits while `~/run_hold` exists (for merges between steps). Run the tests from tmux, not from a node-1-pinned shell: `trace_run2` refuses to start without node-0 CPUs in its affinity (T2 fails with "need 1 physical cores on node 0").
+- **Known log artifact:** each `run_all.sh --only` call ends by appending "run_all: all steps complete" below; it means only that this one step finished.
+- **Estimated timeline (21:17 MST, static estimates; A2/E1a ran 4-6x faster than estimated):** E2 ~21:30, E3 ef 64 ~00:00, E4 ef 64 ~00:40, E3 ef 16 ~02:40, E3 ef 256 ~05:10, plots ~05:15, E1b ~05:40, E4 ef 16 ~06:10, E4 ef 256 ~07:10, final plots ~07:15. Deadline for E4: Dec 2 21:00; final push by 21:30.
 
 ## Server runbook
 
