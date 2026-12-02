@@ -201,6 +201,12 @@ def t10_v2(work):
     h2 = s2[(s2.policy == "H") & (s2.budget_pct == 1)]
     check(close(float(h2.headroom.iloc[0]), 0.5) and h2.headroom_p99.isna().all(),
           "analysis_v2.summarize_e4: p99 not measured -> mean headroom kept, p99 headroom NaN")
+    import add_cal16
+    mdf = pd.DataFrame({"array": ["codes", "neighbors", "offsets", "levels"], "page_index": [0, 0, 0, 0],
+                        "M_long": [2.0, 3.0, 4.0, 5.0], "C_cal": [1.0, 1.0, 1.0, np.nan]})
+    c16 = add_cal16.add_cal16(mdf, {"w": {"codes": {"w16": 0.5}, "neighbors": {"w16": 1.0}, "offsets": {"w16": 2.0}}})
+    check(np.allclose(c16.C_cal16.to_numpy()[:3], [1.0, 3.0, 8.0]) and np.isnan(c16.C_cal16.iloc[3])
+          and c16.C_cal.equals(mdf.C_cal), "add_cal16: C_cal16 = M_long x w16(array), other columns unchanged")
 
 
 # ---------------------------------------------------------------- T10
