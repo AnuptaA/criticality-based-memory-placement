@@ -40,8 +40,10 @@ POLICIES = ["H", "H_thin_s1", "H_thin_s2", "H_cache", "B", "C_proxy", "M_long", 
 
 def per_round_headroom(e4, value="mean_us"):
     """Rows per (round, policy, budget, seed) with headroom from that round's bounds."""
-    b = e4[e4.policy.isin(["local", "remote"])].pivot_table(index="round", columns="policy", values=value)
     x = e4[~e4.policy.isin(["local", "remote"])].copy()
+    if e4[value].isna().all():  # e.g. p99 in batched (contention) runs: not measured
+        return x.assign(h=np.nan)
+    b = e4[e4.policy.isin(["local", "remote"])].pivot_table(index="round", columns="policy", values=value)
     x = x.merge(b, left_on="round", right_index=True)
     x["h"] = (x["remote"] - x[value]) / (x["remote"] - x["local"])
     return x.drop(columns=["local", "remote"])

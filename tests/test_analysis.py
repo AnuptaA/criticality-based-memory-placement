@@ -197,6 +197,10 @@ def t10_v2(work):
     check(len(pr) == 1 and pr[0]["verdict"] == "confirmed" and abs(pr[0]["diff_headroom"] - 0.0975) < 1e-9,
           f"analysis_v2.paired: M_long beats H by ~0.0975: {pr}")
     check(av.paired(m, "H", "M_long", [1])[0]["verdict"] == "refuted", "analysis_v2.paired: reverse is refuted")
+    s2, _, _ = av.summarize_e4(e4.assign(p99_us=np.nan))  # contention runs: batched, no p99
+    h2 = s2[(s2.policy == "H") & (s2.budget_pct == 1)]
+    check(close(float(h2.headroom.iloc[0]), 0.5) and h2.headroom_p99.isna().all(),
+          "analysis_v2.summarize_e4: p99 not measured -> mean headroom kept, p99 headroom NaN")
 
 
 # ---------------------------------------------------------------- T10
