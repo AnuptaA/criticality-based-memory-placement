@@ -299,3 +299,4 @@ Implementation notes on the definitions:
 - 2026-12-01 23:35:43 run_all: step plots OK in 2 min
 - 2026-12-01 23:35:44 run_all: all steps complete
 - 2026-12-01 23:36:52 run_all: STOPPED at step e1b: failure (exit 1) after 1 min. Log: results/logs/e1b.log (last lines below). Gate reports: results/gates/.
+- 2026-12-01 23:54:23 run_all: step e1b OK in 9 min

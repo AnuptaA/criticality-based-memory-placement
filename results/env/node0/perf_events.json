@@ -26,11 +26,11 @@
   },
   "G4": {
    "chosen": [
-    "unc_upi_rxl_flits.all_data",
-    "unc_m_cas_count.rd"
+    "unc_upi_rxl_flits.all_data"
    ],
    "missing": [
-    "unc_upi_txl_flits.all_data"
+    "unc_upi_txl_flits.all_data",
+    "unc_m_cas_count.rd"
    ]
   }
  },
@@ -47,6 +47,7 @@
   }
  },
  "missing": [
-  "G4:unc_upi_txl_flits.all_data"
+  "G4:unc_upi_txl_flits.all_data",
+  "G4:unc_m_cas_count.rd"
  ]
 }

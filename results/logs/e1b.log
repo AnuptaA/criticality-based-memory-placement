@@ -7,3 +7,122 @@
 [2026-12-01 23:36:52] perf_run: e1b_r0_remote_t1_ef64_G2 G2 remote ef=64 t=1 mode=fifo cycles=4.49e+10 mlp=nan stall=0.68
 [2026-12-01 23:36:52] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data']
 [2026-12-01 23:36:52] perf_run: perf stat/hnsw_run failed rc=129; see /users/Anupta/runs/perf_stat/e1b_r0_local_t1_ef64_G4/log.txt
+[2026-12-01 23:44:30] perf_events_check: missing or unopenable events: G4:unc_upi_txl_flits.all_data, G4:unc_m_cas_count.rd
+[2026-12-01 23:44:30] perf_events_check: PERF_ALLOW_MISSING=1, continuing (missing uncore events are skipped and recorded)
+[2026-12-01 23:44:30] perf_probe: PASS (instructions counted: inside=X -> 250000185, inside=2X -> 500000200, inside=0 -> 168 (outside spin = 10X, X=50000000); perf 5.15)
+[2026-12-01 23:44:30] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:44:43] perf_run: e1b_r0_local_t1_ef64_G4 G4 local ef=64 t=1 mode=fifo cycles=3.31e+10 mlp=nan stall=nan
+[2026-12-01 23:44:43] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:45:01] perf_run: e1b_r0_remote_t1_ef64_G4 G4 remote ef=64 t=1 mode=fifo cycles=4.64e+10 mlp=nan stall=nan
+[2026-12-01 23:45:04] perf_run: e1b_r0_local_t8_ef64_G1 G1 local ef=64 t=8 mode=fifo cycles=3.41e+10 mlp=4.57 stall=nan
+[2026-12-01 23:45:08] perf_run: e1b_r0_remote_t8_ef64_G1 G1 remote ef=64 t=8 mode=fifo cycles=4.91e+10 mlp=5.01 stall=nan
+[2026-12-01 23:45:11] perf_run: e1b_r0_local_t8_ef64_G2 G2 local ef=64 t=8 mode=fifo cycles=3.41e+10 mlp=nan stall=0.567
+[2026-12-01 23:45:15] perf_run: e1b_r0_remote_t8_ef64_G2 G2 remote ef=64 t=8 mode=fifo cycles=4.92e+10 mlp=nan stall=0.698
+[2026-12-01 23:45:15] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:45:18] perf_run: e1b_r0_local_t8_ef64_G4 G4 local ef=64 t=8 mode=fifo cycles=3.46e+10 mlp=nan stall=nan
+[2026-12-01 23:45:18] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:45:23] perf_run: e1b_r0_remote_t8_ef64_G4 G4 remote ef=64 t=8 mode=fifo cycles=5.05e+10 mlp=nan stall=nan
+[2026-12-01 23:45:25] perf_run: e1b_r0_local_t16_ef64_G1 G1 local ef=64 t=16 mode=fifo cycles=3.67e+10 mlp=4.56 stall=nan
+[2026-12-01 23:45:28] perf_run: e1b_r0_remote_t16_ef64_G1 G1 remote ef=64 t=16 mode=fifo cycles=5.71e+10 mlp=4.96 stall=nan
+[2026-12-01 23:45:30] perf_run: e1b_r0_local_t16_ef64_G2 G2 local ef=64 t=16 mode=fifo cycles=3.68e+10 mlp=nan stall=0.538
+[2026-12-01 23:45:34] perf_run: e1b_r0_remote_t16_ef64_G2 G2 remote ef=64 t=16 mode=fifo cycles=5.72e+10 mlp=nan stall=0.696
+[2026-12-01 23:45:34] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:45:36] perf_run: e1b_r0_local_t16_ef64_G4 G4 local ef=64 t=16 mode=fifo cycles=3.76e+10 mlp=nan stall=nan
+[2026-12-01 23:45:36] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:45:40] perf_run: e1b_r0_remote_t16_ef64_G4 G4 remote ef=64 t=16 mode=fifo cycles=5.81e+10 mlp=nan stall=nan
+[2026-12-01 23:45:58] perf_run: e1b_r1_remote_t1_ef64_G1 G1 remote ef=64 t=1 mode=fifo cycles=4.48e+10 mlp=5.07 stall=nan
+[2026-12-01 23:46:10] perf_run: e1b_r1_local_t1_ef64_G1 G1 local ef=64 t=1 mode=fifo cycles=3.2e+10 mlp=4.59 stall=nan
+[2026-12-01 23:46:28] perf_run: e1b_r1_remote_t1_ef64_G2 G2 remote ef=64 t=1 mode=fifo cycles=4.47e+10 mlp=nan stall=0.68
+[2026-12-01 23:46:41] perf_run: e1b_r1_local_t1_ef64_G2 G2 local ef=64 t=1 mode=fifo cycles=3.2e+10 mlp=nan stall=0.555
+[2026-12-01 23:46:41] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:46:59] perf_run: e1b_r1_remote_t1_ef64_G4 G4 remote ef=64 t=1 mode=fifo cycles=4.54e+10 mlp=nan stall=nan
+[2026-12-01 23:46:59] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:47:12] perf_run: e1b_r1_local_t1_ef64_G4 G4 local ef=64 t=1 mode=fifo cycles=3.32e+10 mlp=nan stall=nan
+[2026-12-01 23:47:16] perf_run: e1b_r1_remote_t8_ef64_G1 G1 remote ef=64 t=8 mode=fifo cycles=4.92e+10 mlp=5.01 stall=nan
+[2026-12-01 23:47:19] perf_run: e1b_r1_local_t8_ef64_G1 G1 local ef=64 t=8 mode=fifo cycles=3.41e+10 mlp=4.56 stall=nan
+[2026-12-01 23:47:23] perf_run: e1b_r1_remote_t8_ef64_G2 G2 remote ef=64 t=8 mode=fifo cycles=4.92e+10 mlp=nan stall=0.699
+[2026-12-01 23:47:26] perf_run: e1b_r1_local_t8_ef64_G2 G2 local ef=64 t=8 mode=fifo cycles=3.41e+10 mlp=nan stall=0.567
+[2026-12-01 23:47:26] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:47:30] perf_run: e1b_r1_remote_t8_ef64_G4 G4 remote ef=64 t=8 mode=fifo cycles=4.99e+10 mlp=nan stall=nan
+[2026-12-01 23:47:31] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:47:33] perf_run: e1b_r1_local_t8_ef64_G4 G4 local ef=64 t=8 mode=fifo cycles=3.46e+10 mlp=nan stall=nan
+[2026-12-01 23:47:37] perf_run: e1b_r1_remote_t16_ef64_G1 G1 remote ef=64 t=16 mode=fifo cycles=5.73e+10 mlp=4.97 stall=nan
+[2026-12-01 23:47:39] perf_run: e1b_r1_local_t16_ef64_G1 G1 local ef=64 t=16 mode=fifo cycles=3.68e+10 mlp=4.55 stall=nan
+[2026-12-01 23:47:42] perf_run: e1b_r1_remote_t16_ef64_G2 G2 remote ef=64 t=16 mode=fifo cycles=5.76e+10 mlp=nan stall=0.705
+[2026-12-01 23:47:45] perf_run: e1b_r1_local_t16_ef64_G2 G2 local ef=64 t=16 mode=fifo cycles=3.68e+10 mlp=nan stall=0.546
+[2026-12-01 23:47:45] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:47:48] perf_run: e1b_r1_remote_t16_ef64_G4 G4 remote ef=64 t=16 mode=fifo cycles=5.79e+10 mlp=nan stall=nan
+[2026-12-01 23:47:48] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:47:50] perf_run: e1b_r1_local_t16_ef64_G4 G4 local ef=64 t=16 mode=fifo cycles=3.75e+10 mlp=nan stall=nan
+[2026-12-01 23:48:03] perf_run: e1b_r2_local_t1_ef64_G1 G1 local ef=64 t=1 mode=fifo cycles=3.2e+10 mlp=4.59 stall=nan
+[2026-12-01 23:48:21] perf_run: e1b_r2_remote_t1_ef64_G1 G1 remote ef=64 t=1 mode=fifo cycles=4.48e+10 mlp=5.06 stall=nan
+[2026-12-01 23:48:34] perf_run: e1b_r2_local_t1_ef64_G2 G2 local ef=64 t=1 mode=fifo cycles=3.2e+10 mlp=nan stall=0.554
+[2026-12-01 23:48:52] perf_run: e1b_r2_remote_t1_ef64_G2 G2 remote ef=64 t=1 mode=fifo cycles=4.48e+10 mlp=nan stall=0.679
+[2026-12-01 23:48:52] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:49:04] perf_run: e1b_r2_local_t1_ef64_G4 G4 local ef=64 t=1 mode=fifo cycles=3.25e+10 mlp=nan stall=nan
+[2026-12-01 23:49:05] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:49:22] perf_run: e1b_r2_remote_t1_ef64_G4 G4 remote ef=64 t=1 mode=fifo cycles=4.57e+10 mlp=nan stall=nan
+[2026-12-01 23:49:25] perf_run: e1b_r2_local_t8_ef64_G1 G1 local ef=64 t=8 mode=fifo cycles=3.41e+10 mlp=4.56 stall=nan
+[2026-12-01 23:49:30] perf_run: e1b_r2_remote_t8_ef64_G1 G1 remote ef=64 t=8 mode=fifo cycles=4.92e+10 mlp=5.01 stall=nan
+[2026-12-01 23:49:33] perf_run: e1b_r2_local_t8_ef64_G2 G2 local ef=64 t=8 mode=fifo cycles=3.4e+10 mlp=nan stall=0.569
+[2026-12-01 23:49:37] perf_run: e1b_r2_remote_t8_ef64_G2 G2 remote ef=64 t=8 mode=fifo cycles=4.92e+10 mlp=nan stall=0.698
+[2026-12-01 23:49:37] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:49:40] perf_run: e1b_r2_local_t8_ef64_G4 G4 local ef=64 t=8 mode=fifo cycles=3.45e+10 mlp=nan stall=nan
+[2026-12-01 23:49:40] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:49:44] perf_run: e1b_r2_remote_t8_ef64_G4 G4 remote ef=64 t=8 mode=fifo cycles=4.97e+10 mlp=nan stall=nan
+[2026-12-01 23:49:47] perf_run: e1b_r2_local_t16_ef64_G1 G1 local ef=64 t=16 mode=fifo cycles=3.67e+10 mlp=4.56 stall=nan
+[2026-12-01 23:49:50] perf_run: e1b_r2_remote_t16_ef64_G1 G1 remote ef=64 t=16 mode=fifo cycles=5.73e+10 mlp=4.95 stall=nan
+[2026-12-01 23:49:52] perf_run: e1b_r2_local_t16_ef64_G2 G2 local ef=64 t=16 mode=fifo cycles=3.67e+10 mlp=nan stall=0.538
+[2026-12-01 23:49:56] perf_run: e1b_r2_remote_t16_ef64_G2 G2 remote ef=64 t=16 mode=fifo cycles=5.72e+10 mlp=nan stall=0.695
+[2026-12-01 23:49:56] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:49:58] perf_run: e1b_r2_local_t16_ef64_G4 G4 local ef=64 t=16 mode=fifo cycles=3.75e+10 mlp=nan stall=nan
+[2026-12-01 23:49:58] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:50:01] perf_run: e1b_r2_remote_t16_ef64_G4 G4 remote ef=64 t=16 mode=fifo cycles=5.8e+10 mlp=nan stall=nan
+[2026-12-01 23:50:19] perf_run: e1b_r3_remote_t1_ef64_G1 G1 remote ef=64 t=1 mode=fifo cycles=4.48e+10 mlp=5.06 stall=nan
+[2026-12-01 23:50:32] perf_run: e1b_r3_local_t1_ef64_G1 G1 local ef=64 t=1 mode=fifo cycles=3.2e+10 mlp=4.59 stall=nan
+[2026-12-01 23:50:50] perf_run: e1b_r3_remote_t1_ef64_G2 G2 remote ef=64 t=1 mode=fifo cycles=4.48e+10 mlp=nan stall=0.679
+[2026-12-01 23:51:03] perf_run: e1b_r3_local_t1_ef64_G2 G2 local ef=64 t=1 mode=fifo cycles=3.2e+10 mlp=nan stall=0.554
+[2026-12-01 23:51:03] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:51:21] perf_run: e1b_r3_remote_t1_ef64_G4 G4 remote ef=64 t=1 mode=fifo cycles=4.53e+10 mlp=nan stall=nan
+[2026-12-01 23:51:21] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:51:33] perf_run: e1b_r3_local_t1_ef64_G4 G4 local ef=64 t=1 mode=fifo cycles=3.25e+10 mlp=nan stall=nan
+[2026-12-01 23:51:38] perf_run: e1b_r3_remote_t8_ef64_G1 G1 remote ef=64 t=8 mode=fifo cycles=4.92e+10 mlp=5.01 stall=nan
+[2026-12-01 23:51:41] perf_run: e1b_r3_local_t8_ef64_G1 G1 local ef=64 t=8 mode=fifo cycles=3.4e+10 mlp=4.57 stall=nan
+[2026-12-01 23:51:45] perf_run: e1b_r3_remote_t8_ef64_G2 G2 remote ef=64 t=8 mode=fifo cycles=4.91e+10 mlp=nan stall=0.699
+[2026-12-01 23:51:48] perf_run: e1b_r3_local_t8_ef64_G2 G2 local ef=64 t=8 mode=fifo cycles=3.41e+10 mlp=nan stall=0.568
+[2026-12-01 23:51:48] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:51:52] perf_run: e1b_r3_remote_t8_ef64_G4 G4 remote ef=64 t=8 mode=fifo cycles=4.97e+10 mlp=nan stall=nan
+[2026-12-01 23:51:52] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:51:55] perf_run: e1b_r3_local_t8_ef64_G4 G4 local ef=64 t=8 mode=fifo cycles=3.46e+10 mlp=nan stall=nan
+[2026-12-01 23:51:59] perf_run: e1b_r3_remote_t16_ef64_G1 G1 remote ef=64 t=16 mode=fifo cycles=5.76e+10 mlp=4.96 stall=nan
+[2026-12-01 23:52:01] perf_run: e1b_r3_local_t16_ef64_G1 G1 local ef=64 t=16 mode=fifo cycles=3.67e+10 mlp=4.56 stall=nan
+[2026-12-01 23:52:04] perf_run: e1b_r3_remote_t16_ef64_G2 G2 remote ef=64 t=16 mode=fifo cycles=5.71e+10 mlp=nan stall=0.693
+[2026-12-01 23:52:07] perf_run: e1b_r3_local_t16_ef64_G2 G2 local ef=64 t=16 mode=fifo cycles=3.67e+10 mlp=nan stall=0.537
+[2026-12-01 23:52:07] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:52:10] perf_run: e1b_r3_remote_t16_ef64_G4 G4 remote ef=64 t=16 mode=fifo cycles=5.79e+10 mlp=nan stall=nan
+[2026-12-01 23:52:10] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:52:12] perf_run: e1b_r3_local_t16_ef64_G4 G4 local ef=64 t=16 mode=fifo cycles=3.75e+10 mlp=nan stall=nan
+[2026-12-01 23:52:25] perf_run: e1b_r4_local_t1_ef64_G1 G1 local ef=64 t=1 mode=fifo cycles=3.2e+10 mlp=4.59 stall=nan
+[2026-12-01 23:52:43] perf_run: e1b_r4_remote_t1_ef64_G1 G1 remote ef=64 t=1 mode=fifo cycles=4.48e+10 mlp=5.06 stall=nan
+[2026-12-01 23:52:56] perf_run: e1b_r4_local_t1_ef64_G2 G2 local ef=64 t=1 mode=fifo cycles=3.2e+10 mlp=nan stall=0.555
+[2026-12-01 23:53:14] perf_run: e1b_r4_remote_t1_ef64_G2 G2 remote ef=64 t=1 mode=fifo cycles=4.47e+10 mlp=nan stall=0.679
+[2026-12-01 23:53:14] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:53:26] perf_run: e1b_r4_local_t1_ef64_G4 G4 local ef=64 t=1 mode=fifo cycles=3.24e+10 mlp=nan stall=nan
+[2026-12-01 23:53:27] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:53:44] perf_run: e1b_r4_remote_t1_ef64_G4 G4 remote ef=64 t=1 mode=fifo cycles=4.54e+10 mlp=nan stall=nan
+[2026-12-01 23:53:47] perf_run: e1b_r4_local_t8_ef64_G1 G1 local ef=64 t=8 mode=fifo cycles=3.4e+10 mlp=4.57 stall=nan
+[2026-12-01 23:53:52] perf_run: e1b_r4_remote_t8_ef64_G1 G1 remote ef=64 t=8 mode=fifo cycles=4.92e+10 mlp=5.01 stall=nan
+[2026-12-01 23:53:54] perf_run: e1b_r4_local_t8_ef64_G2 G2 local ef=64 t=8 mode=fifo cycles=3.41e+10 mlp=nan stall=0.567
+[2026-12-01 23:53:59] perf_run: e1b_r4_remote_t8_ef64_G2 G2 remote ef=64 t=8 mode=fifo cycles=4.92e+10 mlp=nan stall=0.698
+[2026-12-01 23:53:59] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:54:02] perf_run: e1b_r4_local_t8_ef64_G4 G4 local ef=64 t=8 mode=fifo cycles=3.46e+10 mlp=nan stall=nan
+[2026-12-01 23:54:02] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:54:06] perf_run: e1b_r4_remote_t8_ef64_G4 G4 remote ef=64 t=8 mode=fifo cycles=4.98e+10 mlp=nan stall=nan
+[2026-12-01 23:54:08] perf_run: e1b_r4_local_t16_ef64_G1 G1 local ef=64 t=16 mode=fifo cycles=3.67e+10 mlp=4.56 stall=nan
+[2026-12-01 23:54:12] perf_run: e1b_r4_remote_t16_ef64_G1 G1 remote ef=64 t=16 mode=fifo cycles=5.71e+10 mlp=4.95 stall=nan
+[2026-12-01 23:54:14] perf_run: e1b_r4_local_t16_ef64_G2 G2 local ef=64 t=16 mode=fifo cycles=3.67e+10 mlp=nan stall=0.543
+[2026-12-01 23:54:17] perf_run: e1b_r4_remote_t16_ef64_G2 G2 remote ef=64 t=16 mode=fifo cycles=5.71e+10 mlp=nan stall=0.695
+[2026-12-01 23:54:18] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:54:20] perf_run: e1b_r4_local_t16_ef64_G4 G4 local ef=64 t=16 mode=fifo cycles=3.75e+10 mlp=nan stall=nan
+[2026-12-01 23:54:20] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data', 'unc_m_cas_count.rd']
+[2026-12-01 23:54:23] perf_run: e1b_r4_remote_t16_ef64_G4 G4 remote ef=64 t=16 mode=fifo cycles=5.8e+10 mlp=nan stall=nan
