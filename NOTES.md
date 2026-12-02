@@ -9,7 +9,7 @@ This file is the source of truth for the server-side instance. Read **Current st
 - All code is written and tested locally in an Ubuntu 22.04 ARM container: `FAISS_OPT_LEVEL=generic`, one NUMA node, no PMU.
 - `tests/run_all.sh` locally: **T0 to T4, T9, T10 PASS. T5, T6, T7, T8, T11 SKIP** with their local plumbing halves passing (they need 2 NUMA nodes or a PMU).
 - **Next step (server, Dec 1 22:00 window):** follow the **Server runbook** below, verbatim.
-- **Server (c6420, 2026-12-01 20:20 MST):** hardware confirmed (2x Xeon Gold 6142, 2 NUMA nodes). Step 0(a) done: deploy key `~/.ssh/github_deploy` via `~/.ssh/config`, github.com host keys verified, `ssh -T` OK. Now: step 0(b) disk, then step 2 setup.
+- **Server (c6420, 2026-12-01):** hardware confirmed (2x Xeon Gold 6142, 2 NUMA nodes). Step 0: deploy key `~/.ssh/github_deploy` via `~/.ssh/config`; `~` has 55 GB free on local ext3, so no /mydata (DATA_ROOT=~). Step 2 setup done 20:35 MST (EXIT 0, AVX2 build OK, no dd fallback): both trees `libfaiss_avx2.a` at 0c269acd, simd_level=AVX2; index built 1 thread in 601 s, recall@10 0.8075/0.9675/0.9974 at ef 16/64/256. Now: step 3 `tests/run_all.sh`.
 - Open questions for A are listed under **Open questions** (none block the run).
 
 ## Server runbook
