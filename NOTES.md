@@ -9,6 +9,7 @@ This file is the source of truth for the server-side instance. Read **Current st
 - All code is written and tested locally in an Ubuntu 22.04 ARM container: `FAISS_OPT_LEVEL=generic`, one NUMA node, no PMU.
 - `tests/run_all.sh` locally: **T0 to T4, T9, T10 PASS. T5, T6, T7, T8, T11 SKIP** with their local plumbing halves passing (they need 2 NUMA nodes or a PMU).
 - **Next step (server, Dec 1 22:00 window):** follow the **Server runbook** below, verbatim.
+- **Server (c6420, 2026-12-01 20:20 MST):** hardware confirmed (2x Xeon Gold 6142, 2 NUMA nodes). Step 0(a) done: deploy key `~/.ssh/github_deploy` via `~/.ssh/config`, github.com host keys verified, `ssh -T` OK. Now: step 0(b) disk, then step 2 setup.
 - Open questions for A are listed under **Open questions** (none block the run).
 
 ## Server runbook
@@ -17,7 +18,7 @@ Run everything from a tmux session (`tmux new -s hnsw`). The server instance may
 
 | # | Command | Expected duration | On failure |
 |---|---|---|---|
-| 0 | **Before cloning.** (a) Deploy key with write access (A adds it under the GitHub repo's Settings → Deploy keys): put it at `~/.ssh/hnsw_deploy`, then add `Host github.com` / `IdentityFile ~/.ssh/hnsw_deploy` / `IdentitiesOnly yes` to `~/.ssh/config`, and run `ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts`. Check with `ssh -T git@github.com`. (b) Disk: `df -h ~`. If less than 40 GB is free there (or `~` is NFS), use the node's spare disk: `sudo /usr/local/etc/emulab/mkextrafs.pl /mydata && sudo chown $USER /mydata`, then `echo 'export DATA_ROOT=/mydata' >> ~/.bashrc` and open a new shell, so every later command sees it. | 5 min | No deploy key: clone over HTTPS (public repo); `tools/git_push.sh` then fails fast without prompting, and results stay committed locally. Report to A. |
+| 0 | **Before cloning.** (a) Deploy key with write access (A adds it under the GitHub repo's Settings → Deploy keys): put it at `~/.ssh/github_deploy` (on the c6420 A set this up as `~/.ssh/github_deploy`), then add `Host github.com` / `IdentityFile ~/.ssh/github_deploy` / `IdentitiesOnly yes` to `~/.ssh/config`, and run `ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts`. Check with `ssh -T git@github.com`. (b) Disk: `df -h ~`. If less than 40 GB is free there (or `~` is NFS), use the node's spare disk: `sudo /usr/local/etc/emulab/mkextrafs.pl /mydata && sudo chown $USER /mydata`, then `echo 'export DATA_ROOT=/mydata' >> ~/.bashrc` and open a new shell, so every later command sees it. | 5 min | No deploy key: clone over HTTPS (public repo); `tools/git_push.sh` then fails fast without prompting, and results stay committed locally. Report to A. |
 | 1 | `git clone git@github.com:AnuptaA/criticality-based-memory-placement.git ~/repo && cd ~/repo` | 1 min | check SSH key / network |
 | 2 | `FAISS_OPT_LEVEL=avx2 tools/setup.sh 2>&1 \| tee ~/setup.log` | ~45 min (apt 5, FAISS 2 builds ~15, SIFT download 2, single-threaded index build 15–20, recall check 3) | Re-run: setup is idempotent and skips finished steps. If FAISS fails to build, read `~/faiss/make-*.log`. |
 | 3 | `tests/run_all.sh 2>&1 \| tee ~/tests.log` | ~20 min | **Must show 0 failed and 0 skipped** on the server (T5–T8 and T11 run their server halves). Any FAIL → gate **G4**: stop and report. |
