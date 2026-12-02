@@ -33,7 +33,7 @@ def main(argv=None):
     if os.path.exists(cache):
         os.remove(cache)  # always check against a fresh listing
     report = {"groups": {}, "pebs": {}, "missing": []}
-    for g in sorted(perf_run.GROUPS):
+    for g in sorted(set(perf_run.GROUPS) - perf_run.OPTIONAL):
         chosen, missing = perf_run.resolve_events(g, a.perf)
         report["groups"][g] = {"chosen": chosen, "missing": missing}
         report["missing"] += [f"{g}:{m}" for m in missing]

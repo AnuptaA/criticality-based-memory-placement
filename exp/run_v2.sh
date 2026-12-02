@@ -28,10 +28,11 @@ shuffle() { python3 -c "import random,sys; x=sys.argv[2:]; random.Random(int(sys
 case "$step" in
   zipf)
     # generate the simZipf workload (ZIPF_S) and exact top-100 ground truth of its evaluation sequence
-    python3 "$REPO/tools/make_zipf.py" --sift-dir "$DATA_ROOT/data/sift" --s "${ZIPF_S:?set ZIPF_S}" --out-dir "$DATA" \
+    case "$W" in gist*) ZSRC="$DATA_ROOT/data/gist" ;; *) ZSRC="$DATA_ROOT/data/sift" ;; esac  # groups from that set's queries
+    python3 "$REPO/tools/make_zipf.py" --sift-dir "$ZSRC" --s "${ZIPF_S:?set ZIPF_S}" --out-dir "$DATA" \
       || exit 1
     G="$DATA/gt"; mkdir -p "$G"
-    ln -sfn "$DATA/sift_base.fvecs" "$G/sift_base.fvecs"; ln -sfn "$DATA/sift_query.fvecs" "$G/sift_learn.fvecs"
+    ln -sfn "$(readlink -f "$DATA/sift_base.fvecs")" "$G/sift_base.fvecs"; ln -sfn "$DATA/sift_query.fvecs" "$G/sift_learn.fvecs"
     N0=$(node0_cores)
     [ -f "$G/knn_eval.npy" ] || "${NUMACTL[@]}" "$BIN/knn_exact" --data "$G" --nq 10000 --k 100 --threads "$N0" \
       --out "$G/knn_eval.npy" || exit 1

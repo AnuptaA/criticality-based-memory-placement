@@ -44,7 +44,12 @@ GROUPS = {
            ["dtlb_load_misses.walk_active", "dtlb_load_misses.miss_causes_a_walk"]],
     # uncore, system-wide; UPI data flits and DRAM CAS reads
     "G4": [["unc_upi_txl_flits.all_data"], ["unc_upi_rxl_flits.all_data"], ["unc_m_cas_count.rd"]],
+    # optional step 7 (A, 2026-12-02 morning): load-latency event counted (not sampled) next to retired loads,
+    # to test X1 (PEBS ldlat samples x N ~ 1.1% of counted loads)
+    "G5": [["cpu/mem-loads,ldlat=30/"], ["mem_inst_retired.all_loads"], ["mem_load_retired.l1_miss"],
+           ["mem_load_retired.l3_miss"]],
 }
+OPTIONAL = {"G5"}  # not required by perf_events_check (G1 gate); run only on request
 FIXED = ["cycles", "instructions"]
 
 
@@ -72,7 +77,8 @@ def resolve_events(group, perf):
     listing = set(perf_list(perf).split())
     chosen, missing = [], []
     for alts in GROUPS[group]:
-        ok = next((e for e in alts if e.lower() in listing), None)
+        # raw PMU syntax (cpu/...) is not in `perf list`; perf itself rejects it if unsupported
+        ok = next((e for e in alts if e.lower() in listing or e.startswith("cpu/")), None)
         (chosen.append(ok) if ok else missing.append("|".join(alts)))
     return chosen, missing
 
