@@ -1,0 +1,28 @@
+{
+ "workload": "sift",
+ "T_local_us": 15.898257863676019,
+ "T_remote_us": 25.503677559335372,
+ "additivity": 1.0306455162591306,
+ "w": {
+  "codes": {
+   "w16": 0.00239083828886616,
+   "w16_se": 6.87267307298783e-06,
+   "w1": 0.020531938454898268
+  },
+  "neighbors": {
+   "w16": 0.003751906594986762,
+   "w16_se": 0.00041383726036683195,
+   "w1": 0.03545986312412188
+  },
+  "offsets": {
+   "w16": 0.002863526645482529,
+   "w16_se": 0.0005863943096938889,
+   "w1": 0.05538961362722911
+  }
+ },
+ "offsets_over_codes_16": 1.1977082092158304,
+ "offsets_over_codes_1": 2.697729381417219,
+ "neighbors_over_codes_16": 1.5692849710743424,
+ "neighbors_over_codes_1": 1.7270587091430856,
+ "note": "operator diagnostic for X14; 16 threads batched; w16 uses the 1-thread M_long misses per query"
+}
