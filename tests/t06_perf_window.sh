@@ -29,6 +29,9 @@ evca() { env PERF_ALLOW_MISSING=1 PERF_DIR="$O/perfdir" python3 "$REPO/exp/perf_
 mkfake ev_ok '^$' 0;          evc ev_ok;  [ $? = 0 ] || fail "event check with all events should pass: $(cat "$O/ev_ok.log")"
 mkfake ev_nounc unc_m_cas 0;  evc ev_nounc; [ $? = 11 ] && grep -q 'unc_m_cas_count.rd' "$O/ev_nounc.log" || fail "missing uncore event must stop at G1 and be named"
 evca ev_nounc || fail "PERF_ALLOW_MISSING=1 should continue"
+# perf 5.15 lists only longer names containing the event (unc_m_cas_count.rd_reg, "Derived from unc_m_cas_count.rd.")
+mkfake ev_prefix '^unc_m_cas_count.rd$' 0; printf '  unc_m_cas_count.rd_reg\n       [Derived from unc_m_cas_count.rd.]\n' >>"$O/ev_prefix.list"
+rm -f "$O/perfdir/.perf_list.txt"; evc ev_prefix; [ $? = 11 ] && grep -q 'unc_m_cas_count.rd' "$O/ev_prefix.log" || fail "an event listed only as a prefix of other names must count as missing"
 mkfake ev_nocore cycle_activity.stalls_l3_miss 0; evca ev_nocore
 [ $? = 11 ] && grep -q 'uncore events only' "$O/ev_nocore.log" || fail "PERF_ALLOW_MISSING=1 must not skip a missing core event"
 mkfake ev_nopebs '^$' 1;      evc ev_nopebs; [ $? = 11 ] && grep -q 'PEBS:mem_load_l3_miss_retired.remote_dram:pp' "$O/ev_nopebs.log" || fail "unopenable PEBS event must stop at G1"

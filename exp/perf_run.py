@@ -64,8 +64,12 @@ def perf_list(perf):
 
 
 def resolve_events(group, perf):
-    """Pick available events (first available alternative); report missing ones."""
-    listing = perf_list(perf)
+    """Pick available events (first available alternative); report missing ones.
+
+    An event counts as listed only as a whole whitespace-separated token of the
+    listing: a substring test wrongly accepted unc_m_cas_count.rd on perf 5.15,
+    which lists only unc_m_cas_count.rd_reg and "Derived from unc_m_cas_count.rd."."""
+    listing = set(perf_list(perf).split())
     chosen, missing = [], []
     for alts in GROUPS[group]:
         ok = next((e for e in alts if e.lower() in listing), None)
