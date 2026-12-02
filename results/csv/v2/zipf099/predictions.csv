@@ -1,0 +1,37 @@
+a,b,budget_pct,diff_headroom,se,rounds,verdict,prediction
+M_long,H,1,-0.00126579,0.00223276,5,inconclusive,(a) M_long / C_hw_long close the gap to H (a >= H)
+M_long,H,2,-0.00220494,0.00273881,5,inconclusive,(a) M_long / C_hw_long close the gap to H (a >= H)
+M_long,H,5,-0.0100571,0.00220295,5,refuted,(a) M_long / C_hw_long close the gap to H (a >= H)
+M_long,H,10,-0.0137035,0.00523215,5,refuted,(a) M_long / C_hw_long close the gap to H (a >= H)
+M_long,H,25,-0.0279396,0.00126115,5,refuted,(a) M_long / C_hw_long close the gap to H (a >= H)
+C_hw_long,H,1,0.0136973,0.0014646,5,confirmed,(a) M_long / C_hw_long close the gap to H (a >= H)
+C_hw_long,H,2,0.0136571,0.00337053,5,confirmed,(a) M_long / C_hw_long close the gap to H (a >= H)
+C_hw_long,H,5,0.00443048,0.00207262,5,confirmed,(a) M_long / C_hw_long close the gap to H (a >= H)
+C_hw_long,H,10,-0.00548667,0.00134112,5,refuted,(a) M_long / C_hw_long close the gap to H (a >= H)
+C_hw_long,H,25,-0.00833056,0.0124532,5,inconclusive,(a) M_long / C_hw_long close the gap to H (a >= H)
+M_long,H_thin_s1,1,0.00444076,0.0025695,5,inconclusive,(b) M_long >= H_thin
+M_long,H_thin_s1,2,0.0023397,0.000843837,5,confirmed,(b) M_long >= H_thin
+M_long,H_thin_s1,5,-0.00402128,0.00115626,5,refuted,(b) M_long >= H_thin
+M_long,H_thin_s1,10,-0.0125382,0.00476174,5,refuted,(b) M_long >= H_thin
+M_long,H_thin_s1,25,-0.0177928,0.00337567,5,refuted,(b) M_long >= H_thin
+C_cal,M_long,1,0.0310387,0.00892379,5,confirmed,(c) C_cal >= M_long
+C_cal,M_long,2,0.00932621,0.00398263,5,confirmed,(c) C_cal >= M_long
+C_cal,M_long,5,0.0112072,0.00450928,5,confirmed,(c) C_cal >= M_long
+C_cal,M_long,10,0.00844309,0.0069097,5,inconclusive,(c) C_cal >= M_long
+C_cal,M_long,25,0.0272282,0.0122989,5,confirmed,(c) C_cal >= M_long
+M_long,H,1,-0.00126579,0.00223276,5,inconclusive,(c) M_long >= H
+M_long,H,2,-0.00220494,0.00273881,5,inconclusive,(c) M_long >= H
+M_long,H,5,-0.0100571,0.00220295,5,refuted,(c) M_long >= H
+M_long,H,10,-0.0137035,0.00523215,5,refuted,(c) M_long >= H
+M_long,H,25,-0.0279396,0.00126115,5,refuted,(c) M_long >= H
+H_cache,H,1,-0.00719691,0.000778897,5,refuted,(d) H_cache > H mainly at 1-2%
+H_cache,H,2,-0.0150487,0.00559011,5,refuted,(d) H_cache > H mainly at 1-2%
+H_cache,H,5,-0.0221318,0.00317057,5,refuted,(d) H_cache > H mainly at 1-2%
+H_cache,H,10,-0.0230655,0.0033314,5,refuted,(d) H_cache > H mainly at 1-2%
+H_cache,H,25,-0.0168663,0.00289752,5,refuted,(d) H_cache > H mainly at 1-2%
+C_cal,H,1,0.0297729,0.00953706,5,confirmed,(e) criticality beats H at 1-2%
+C_cal,H,2,0.00712126,0.00375167,5,inconclusive,(e) criticality beats H at 1-2%
+M_long,H,1,-0.00126579,0.00223276,5,inconclusive,(e) criticality beats H at 1-2%
+M_long,H,2,-0.00220494,0.00273881,5,inconclusive,(e) criticality beats H at 1-2%
+C_hw_long,H,1,0.0136973,0.0014646,5,confirmed,(e) criticality beats H at 1-2%
+C_hw_long,H,2,0.0136571,0.00337053,5,confirmed,(e) criticality beats H at 1-2%
