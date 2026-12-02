@@ -1,0 +1,28 @@
+ef,x,y,kind,split,samples_half_a,samples_half_b,pebs_run,spearman,overlap_top1,overlap_top5,overlap_top10,spearman_brown_full,reliability_y_full,spearman_disattenuated
+16,M half A,M half B,split-half (pass),alternating passes (9 passes),3.31719e+06,2.65641e+06,remote_miss,0.843121,0.330402,0.465587,0.539186,0.914884,,
+16,C_hw half A,C_hw half B,split-half (pass),alternating passes (9 passes),3.31719e+06,2.65641e+06,remote_miss,0.753495,0.866206,0.571967,0.579691,0.859421,,
+16,W half A,W half B,split-half (pass),alternating passes (16 passes),3.59785e+06,3.58608e+06,ldlat_remote,0.809252,0.46294,0.474002,0.523801,0.894571,,
+16,M half A,M half B,split-half (sample),even/odd samples,2.9868e+06,2.9868e+06,remote_miss,0.842793,0.315955,0.460688,0.544838,0.914691,,
+16,C_hw half A,C_hw half B,split-half (sample),even/odd samples,2.9868e+06,2.9868e+06,remote_miss,0.753943,0.86809,0.575107,0.580884,0.859712,,
+16,W half A,W half B,split-half (sample),even/odd samples,3.59196e+06,3.59196e+06,ldlat_remote,0.808447,0.469221,0.472871,0.519467,0.894079,,
+16,H,M,"H vs metric (rank_compare.csv, full run)",,,,,0.919612,0.0584171,0.415725,0.612723,,0.914691,0.96154
+16,H,C_hw,"H vs metric (rank_compare.csv, full run)",,,,,0.901911,0.278894,0.603617,0.69053,,0.859712,0.972719
+16,H,W,"H vs metric (rank_compare.csv, full run)",,,,,0.868064,0.398869,0.505149,0.632944,,0.894079,0.918045
+64,M half A,M half B,split-half (pass),alternating passes (4 passes),3.73181e+06,3.73892e+06,remote_miss,0.857115,0.319095,0.472871,0.553881,0.923061,,
+64,C_hw half A,C_hw half B,split-half (pass),alternating passes (4 passes),3.73181e+06,3.73892e+06,remote_miss,0.756673,0.885678,0.572218,0.581261,0.861484,,
+64,W half A,W half B,split-half (pass),alternating passes (6 passes),3.50738e+06,3.50947e+06,ldlat_remote,0.797051,0.31407,0.41045,0.489073,0.887065,,
+64,M half A,M half B,split-half (sample),even/odd samples,3.73537e+06,3.73536e+06,remote_miss,0.856052,0.319095,0.469857,0.544022,0.922444,,
+64,C_hw half A,C_hw half B,split-half (sample),even/odd samples,3.73537e+06,3.73536e+06,remote_miss,0.754751,0.89196,0.57046,0.576174,0.860237,,
+64,W half A,W half B,split-half (sample),even/odd samples,3.50842e+06,3.50842e+06,ldlat_remote,0.795184,0.317211,0.416353,0.487754,0.885908,,
+64,H,M,"H vs metric (rank_compare.csv, full run)",,,,,0.937056,0.106784,0.525873,0.666918,,0.922444,0.975653
+64,H,C_hw,"H vs metric (rank_compare.csv, full run)",,,,,0.904228,0.690955,0.670686,0.721804,,0.860237,0.97492
+64,H,W,"H vs metric (rank_compare.csv, full run)",,,,,0.867523,0.170226,0.49887,0.632316,,0.885908,0.921694
+256,M half A,M half B,split-half (pass),first vs second half by time (1 pass: different queries),3.08767e+06,3.05085e+06,remote_miss,0.806815,0.227387,0.384577,0.474002,0.89308,,
+256,C_hw half A,C_hw half B,split-half (pass),first vs second half by time (1 pass: different queries),3.08767e+06,3.05085e+06,remote_miss,0.624914,0.863693,0.47061,0.482982,0.769166,,
+256,W half A,W half B,split-half (pass),alternating passes (3 passes),5.20703e+06,2.60405e+06,ldlat_remote,0.787163,0.248744,0.390354,0.480972,0.880908,,
+256,M half A,M half B,split-half (sample),even/odd samples,3.06926e+06,3.06926e+06,remote_miss,0.834632,0.302136,0.434815,0.518086,0.909863,,
+256,C_hw half A,C_hw half B,split-half (sample),even/odd samples,3.06926e+06,3.06926e+06,remote_miss,0.670723,0.880025,0.517709,0.518902,0.802914,,
+256,W half A,W half B,split-half (sample),even/odd samples,3.90554e+06,3.90554e+06,ldlat_remote,0.802094,0.265075,0.404798,0.49573,0.89018,,
+256,H,M,"H vs metric (rank_compare.csv, full run)",,,,,0.935034,0.258794,0.586662,0.681613,,0.909863,0.980256
+256,H,C_hw,"H vs metric (rank_compare.csv, full run)",,,,,0.853827,0.872487,0.672946,0.700327,,0.802914,0.952874
+256,H,W,"H vs metric (rank_compare.csv, full run)",,,,,0.875126,0.044598,0.514695,0.643996,,0.89018,0.927538
