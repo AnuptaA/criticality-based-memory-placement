@@ -28,3 +28,7 @@
 [2026-12-01 22:10:45] E3: ldlat_remote short of target or throttled ({"boundary_samples": 23.0, "target": 50, "throttle_or_lost": 0, "period": 22, "nq": 600000, "est_seconds": 209.72444676, "status": "rerun"}); rerunning with N=22 nq=600000
 [2026-12-01 22:17:47] parse_perf: 7016847 lines, 7016847 parsed, 7016847 for pid 63078, 6203895 mapped ({'<unmapped>': 812952, 'codes': 5782764, 'neighbors': 396312, 'offsets': 24819})
 [2026-12-01 22:17:50] {"boundary_samples": 65.0, "target": 50, "throttle_or_lost": 0, "period": 22, "nq": 600000, "status": "ok"}
+[2026-12-01 22:23:54] parse_perf: 6947458 lines, 6947458 parsed, 6947458 for pid 63483, 6181372 mapped ({'<unmapped>': 766086, 'codes': 5762838, 'neighbors': 393787, 'offsets': 24747})
+[2026-12-01 22:24:19] page_metrics: 159245 pages -> /users/Anupta/repo/results/csv/page_metrics_ef64.csv (H total 143496692)
+[2026-12-01 22:24:19] page_metrics: H4: 0/15924 top-10%-by-H pages with 0 remote-miss samples (0.0%), 0 with < 5 (0.0%)
+[2026-12-01 22:24:20] {"frac_lt5": 0.0, "frac_zero": 0.0, "lt5_samples": 0, "top10_by_H_pages": 15924, "zero_samples": 0}
