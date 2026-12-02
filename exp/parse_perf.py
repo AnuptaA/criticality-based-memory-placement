@@ -126,6 +126,7 @@ def main(argv=None):
     starts = np.array([a["base"] for _, a in arrays], dtype=np.uint64)
     ends = np.array([a["base"] + a["bytes"] for _, a in arrays], dtype=np.uint64)
     names = [n for n, _ in arrays]
+    csize = al.code_size(lay)  # bytes per vector (512 for SIFT, 3840 for GIST)
 
     fields_used = None
     proc = None
@@ -186,7 +187,7 @@ def main(argv=None):
         rec[1] += weight or 0
         rec[2][al.classify_data_src(data_src) if data_src is not None else "other"] += 1
         if name == "codes":
-            nd = (addr - base) // al.CODE_SIZE
+            nd = (addr - base) // csize
             nodes[(nd, p)][0] += 1
             nodes[(nd, p)][1] += weight or 0
 

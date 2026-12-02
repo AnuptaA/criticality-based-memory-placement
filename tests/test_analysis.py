@@ -76,6 +76,129 @@ def run_tiny(fix, work, name="tiny"):
     return r, pm
 
 
+# ---------------------------------------------------------------- T10 (v2, A 2026-12-02 morning)
+def t10_v2(work):
+    """metrics_v2 (M_long, C_hw_long, H_thin, H_cache, C_cal + w(a)), make_pagelists v2 options,
+    collect_runs v2 names, code_size, make_zipf: hand-computed synthetic cases."""
+    import collect_runs
+    import metrics_v2 as mv
+    d = os.path.join(work, "v2")
+    os.makedirs(os.path.join(d, "trace"), exist_ok=True)
+    rows = [("codes", 0, 100), ("codes", 1, 50), ("codes", 2, 10), ("codes", 3, 0), ("neighbors", 0, 20),
+            ("neighbors", 1, 5), ("offsets", 0, 30)]
+    pm = pd.DataFrame([{"array": a, "page_index": p, "H": h, "C_proxy": h / 2, "B": h * 8} for a, p, h in rows])
+    pmp = os.path.join(d, "pm.csv")
+    pm.to_csv(pmp, index=False)
+    json.dump({"query_set": "learn", "universe": 7, "ef": 64, "nq_trace": 10, "index_sha256": "x",
+               "ref_base_mod_page": {"codes": 0, "neighbors": 0, "offsets": 0},
+               "ref_bytes": {"codes": 4 * 4096, "neighbors": 2 * 4096, "offsets": 4096}}, open(pmp + ".manifest.json", "w"))
+    vb = np.zeros((32, 4))
+    vb[:, 3] = 2          # b̄ = 4 -> weight 1/4
+    vb[0] = [2, 0, 0, 0]  # node 0: b̄ = 1 -> weight 1
+    np.save(os.path.join(d, "trace", "vec_batch.npy"), vb)
+    ml = os.path.join(d, "mlong")
+    pd.DataFrame([{"array": "codes", "page_index": 0, "samples": 4}, {"array": "neighbors", "page_index": 0, "samples": 3},
+                  {"array": "offsets", "page_index": 0, "samples": 1}]).to_csv(ml + ".pages.csv", index=False)
+    pd.DataFrame([{"node": 0, "page_index": 0, "samples": 2}, {"node": 1, "page_index": 0, "samples": 2}]).to_csv(
+        ml + ".nodes.csv", index=False)
+    json.dump({"period": 10, "nq": 20}, open(ml + ".summary.json", "w"))
+    cal = os.path.join(d, "calib.csv")
+    pd.DataFrame([{"round": r, "policy": p, "mean_us": v + 2 * r} for r in (0, 1) for p, v in
+                  (("remote", 100), ("local", 50), ("only_codes", 70), ("only_neighbors", 90), ("only_offsets", 95))]
+                 ).to_csv(cal, index=False)
+    out = os.path.join(d, "metrics_v2.csv")
+    r = py(os.path.join(EXP, "metrics_v2.py"), "--page-metrics", pmp, "--trace-dir", os.path.join(d, "trace"),
+           "--mlong", ml, "--calib", cal, "--thin-target", "50", "--out", out)
+    check(r.returncode == 0, f"metrics_v2 failed: {r.stderr[-400:]}")
+    if r.returncode != 0:
+        return
+    m = pd.read_csv(out).set_index(["array", "page_index"])
+    man = json.load(open(out + ".manifest.json"))
+    check(m.loc[("codes", 0), "M_long"] == 40 and m.loc[("neighbors", 0), "M_long"] == 30
+          and m.loc[("offsets", 0), "M_long"] == 10 and m.loc[("codes", 1), "M_long"] == 0, "metrics_v2 M_long")
+    check(close(m.loc[("codes", 0), "C_hw_long"], 25.0) and close(m.loc[("neighbors", 0), "C_hw_long"], 30.0),
+          "metrics_v2 C_hw_long (10 x (2 x 1 + 2 x 1/4) = 25)")
+    w = man["calibration"]["w"]
+    check(close(w["codes"]["w_us_per_miss"], 15.0) and close(w["neighbors"]["w_us_per_miss"], 10 / 1.5)
+          and close(w["offsets"]["w_us_per_miss"], 10.0), f"metrics_v2 w(a) (15, 6.667, 10): {w}")
+    check(close(man["calibration"]["additivity_ratio"], 0.9) and close(w["codes"]["saving_se_us"], 0.0),
+          "metrics_v2 calibration additivity 45/50 and zero spread of paired savings")
+    check(close(m.loc[("codes", 0), "C_cal"], 600.0) and close(m.loc[("neighbors", 0), "C_cal"], 200.0),
+          "metrics_v2 C_cal = M_long x w(array)")
+    check(m.loc[("codes", 0), "bucket"] == "10-25%" and close(m.loc[("codes", 0), "H_cache"], 20.0)
+          and m.loc[("codes", 1), "H_cache"] == 0, "metrics_v2 H_cache (r = (40/20)/(100/10) = 0.2)")
+    th1 = m["H_thin_s1"].to_numpy()
+    r2 = py(os.path.join(EXP, "metrics_v2.py"), "--page-metrics", pmp, "--trace-dir", os.path.join(d, "trace"),
+            "--mlong", ml, "--calib", cal, "--thin-target", "50", "--out", out + ".2.csv")
+    check(r2.returncode == 0 and np.array_equal(pd.read_csv(out + ".2.csv")["H_thin_s1"].to_numpy(), th1)
+          and (th1 <= m["H"].to_numpy()).all() and close(man["thin_q"]["1"], 50 / 215),
+          "metrics_v2 H_thin: seeded (reproducible), thinned (<= H), q = target / sum(H)")
+    # make_pagelists v2 options on metrics_v2 output
+    L = os.path.join(d, "lists")
+    r = py(os.path.join(EXP, "make_pagelists.py"), "--metrics", out, "--out-dir", L, "--policies", "H,M_long,C_cal",
+           "--budgets", "1,50", "--seeds", "0", "--require", "H,M_long,C_cal")
+    names = sorted(os.listdir(L)) if os.path.isdir(L) else []
+    check(r.returncode == 0 and "M_long_50.txt" in names and "random_1_seed0.txt" in names and "C_cal_1.txt" in names
+          and not any(n.startswith("random_50_seed1") for n in names), f"make_pagelists --policies/--budgets/--seeds: {names}")
+    if r.returncode == 0:
+        sel = [ln.split()[0] + ":" + ln.split()[3] for ln in open(os.path.join(L, "M_long_50.txt"))
+               if not ln.startswith("#") and not ln.startswith("array")]
+        check(sel == ["codes:0", "codes:1", "neighbors:0", "offsets:0"], f"M_long top 4 (ties by array, page): {sel}")
+    r = py(os.path.join(EXP, "make_pagelists.py"), "--metrics", out, "--out-dir", L, "--whole-array", "codes")
+    n = sum(1 for ln in open(os.path.join(L, "only_codes.txt")) if ln.startswith("codes")) if r.returncode == 0 else -1
+    check(n == 4, "make_pagelists --whole-array codes: all 4 codes pages")
+    for nm, pol, bud in (("r0_H_thin_s1_5_ef64.jsonl", "H_thin_s1", "5"), ("r1_only_codes_ef64.jsonl", "only_codes", None),
+                         ("r0_C_hw_long_25_ef64.jsonl", "C_hw_long", "25"), ("r0_C_hw_5_ef64.jsonl", "C_hw", "5"),
+                         ("r2_M_long_1_ef64.jsonl", "M_long", "1"), ("r0_random_2_seed0_ef64.jsonl", "random", "2")):
+        mm = collect_runs.E4_RE.search(nm)
+        check(mm is not None and mm["policy"] == pol and mm["budget"] == bud, f"collect_runs E4_RE on {nm}")
+    check(al.code_size({"arrays": {"codes": {"elem_size": 3840}}}) == 3840 and al.code_size({}) == 512, "code_size")
+    # make_zipf: small synthetic query set
+    sd = os.path.join(d, "sift")
+    os.makedirs(sd, exist_ok=True)
+    rng = np.random.default_rng(0)
+    q = rng.integers(0, 255, size=(20, 4)).astype(np.float32)
+    for f, x in (("sift_query.fvecs", q), ("sift_base.fvecs", q)):
+        a = np.empty((len(x), 5), np.int32); a[:, 0] = 4; a[:, 1:] = x.view(np.int32); a.tofile(os.path.join(sd, f))
+    outs = []
+    for k in ("z1", "z2"):
+        r = py(os.path.join(HERE, "..", "tools", "make_zipf.py"), "--sift-dir", sd, "--s", "0.99",
+               "--out-dir", os.path.join(d, k), "--n-train", "200", "--n-eval", "50")
+        check(r.returncode == 0, f"make_zipf failed: {r.stderr[-300:]}")
+        outs.append(json.load(open(os.path.join(d, k, "manifest.json"))) if r.returncode == 0 else {})
+    if outs[0] and outs[1]:
+        check(outs[0]["sha256"] == outs[1]["sha256"], "make_zipf not deterministic for fixed seeds")
+        z = np.load(os.path.join(d, "z1", "zipf_params.npz"))
+        check((z["partner"] != np.arange(20)[:, None]).all() and (z["lam"] >= 0).all() and (z["lam"] < 0.5).all(),
+              "make_zipf partner != self and lam in [0, 0.5)")
+        tr = np.fromfile(os.path.join(d, "z1", "sift_learn.fvecs"), np.int32).reshape(-1, 5)[:, 1:].view(np.float32)
+        g, mm_, lam = z["train_group"], z["train_member"], z["lam"]
+        exp_ = (1 - lam[g, mm_])[:, None] * q[g] + lam[g, mm_][:, None] * q[z["partner"][g, mm_]]
+        check(tr.shape == (200, 4) and np.allclose(tr, exp_, atol=1e-3), "make_zipf q' = (1 - lam) q + lam p")
+        check(outs[0]["train"]["requests"] == 200 and outs[0]["eval"]["requests"] == 50, "make_zipf request counts")
+    # analysis_v2: per-round headroom from that round's bounds, paired verdicts
+    import analysis_v2 as av
+    rows = []
+    for r in range(4):
+        rows += [{"round": r, "policy": "local", "budget_pct": np.nan, "seed": np.nan, "mean_us": 100 + r, "p99_us": 200,
+                  "recall10": 0.9},
+                 {"round": r, "policy": "remote", "budget_pct": np.nan, "seed": np.nan, "mean_us": 200 + r, "p99_us": 400,
+                  "recall10": 0.9},
+                 {"round": r, "policy": "H", "budget_pct": 1, "seed": np.nan, "mean_us": 150 + r, "p99_us": 300,
+                  "recall10": 0.9},
+                 {"round": r, "policy": "M_long", "budget_pct": 1, "seed": np.nan, "mean_us": 140 + r + 0.5 * (r % 2),
+                  "p99_us": 300, "recall10": 0.9}]
+    e4 = pd.DataFrame(rows)
+    s, m, bnd = av.summarize_e4(e4)
+    hh = s[(s.policy == "H") & (s.budget_pct == 1)]
+    check(len(hh) == 1 and close(float(hh.headroom.iloc[0]), 0.5) and close(float(hh.headroom_p99.iloc[0]), 0.5),
+          "analysis_v2.summarize_e4: headroom (200-150)/(200-100) = 0.5 per round")
+    pr = av.paired(m, "M_long", "H", [1])
+    check(len(pr) == 1 and pr[0]["verdict"] == "confirmed" and abs(pr[0]["diff_headroom"] - 0.0975) < 1e-9,
+          f"analysis_v2.paired: M_long beats H by ~0.0975: {pr}")
+    check(av.paired(m, "H", "M_long", [1])[0]["verdict"] == "refuted", "analysis_v2.paired: reverse is refuted")
+
+
 # ---------------------------------------------------------------- T10
 def t10(fix, work):
     # (a) known-answer ranking comparisons
@@ -297,6 +420,7 @@ def t10(fix, work):
     r = py(os.path.join(EXP, "plots.py"), "--csv-dir", os.path.join(work, "nonexistent"),
            "--derived-dir", os.path.join(work, "nonexistent"), "--out-dir", os.path.join(work, "figs_empty"))
     check(r.returncode == 0 and "skip" in r.stdout, "plots should skip missing inputs gracefully")
+    t10_v2(work)  # morning plan v2 (A, 2026-12-02 morning)
     # (validation) validate_pebs pure helpers: perf 5.15 line parse, pass split, Spearman-Brown
     import io
     import validate_pebs as vp
