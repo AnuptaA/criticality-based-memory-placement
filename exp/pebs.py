@@ -55,7 +55,7 @@ NQ_LEARN = 100000
 # Keep the expected sample rate at or below this fraction of the kernel's
 # perf_event_max_sample_rate: above it the kernel throttles the event every
 # tick, the run silently delivers fewer samples than planned, and M = N x
-# samples no longer estimates the miss count (E3 ef 64 v1, Dec 2 00:00 ET).
+# samples no longer estimates the miss count (E3 ef 64 v1, Dec 1 23:50 ET).
 RATE_FRAC = 0.5
 RERUN_MARGIN = 1.25
 

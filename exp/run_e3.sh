@@ -26,7 +26,7 @@ fi
 Nr=$(jq -r .events.remote_miss.main.period "$TUNE"); Qr=$(jq -r .events.remote_miss.main.nq "$TUNE")
 Nl=$(jq -r .events.ldlat.main.period "$TUNE"); Ql=$(jq -r .events.ldlat.main.nq "$TUNE")
 run() { [ -f "$P/$1.summary.json" ] || python3 "$REPO/exp/pebs.py" record --event "$2" --period "$3" --placement "$4" --nq "$5" --ef "$EF" --out "$P/$1" || exit 1; }
-# Main runs under remote are verified (Dec 2 00:00 ET fix): top 10% of pages by the run's own sample
+# Main runs under remote are verified (Dec 1 23:50 ET fix): top 10% of pages by the run's own sample
 # count >= 50 samples each, and perf throttled/lost nothing. Otherwise one corrective run with more
 # queries (larger period if throttled), the first attempt kept as $P/try1/; still short -> G2.
 checked() {  # name event period nq -> sets FINAL_N FINAL_Q
