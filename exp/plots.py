@@ -238,9 +238,11 @@ def F12(ctx, st):
     fig, axes = plt.subplots(1, 3, figsize=STYLES[st]["wide"], constrained_layout=True)
     ax = axes[0]
     for q, col in ((1, BLUE), (10, ORANGE)):
-        ax.plot(efs, conc[q], color=col, marker="o", label=f"top {q}% of nodes")
-    ax.set_ylabel("% of vector reads")
-    ax.legend(loc="upper right")  # inside the panel; upper right is empty (both lines fall with ef)
+        ax.plot(efs, conc[q], color=col, marker="o", label=f"top {q}%")
+    ax.set_ylabel("% of vector reads\nto the top nodes")
+    top = np.nanmax(conc[1] + conc[10])
+    ax.set_ylim(0, top * 1.4)  # clear band above the data for the legend (talk-style legend is panel-wide)
+    ax.legend(loc="upper right", handlelength=1.2)  # inside the panel: small multiples
     ax = axes[1]
     fcols = {10: AQUA, 20: BLUE, 30: VIOLET}
     for f in fs:
