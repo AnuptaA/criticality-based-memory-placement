@@ -1,0 +1,7 @@
+x,scope,n,slope,intercept,r2
+captured_M_long,all budgets,60,0.853126,0.0169535,0.986044
+captured_M_long,budget <= 2%,24,1.21981,0.00949612,0.486114
+captured_C_cal,all budgets,60,0.870848,0.00465539,0.998018
+captured_C_cal,budget <= 2%,24,0.977076,0.00232653,0.97946
+captured_H,all budgets,60,0.834815,-0.0102614,0.979246
+captured_H,budget <= 2%,24,0.46666,0.0111542,0.73631
