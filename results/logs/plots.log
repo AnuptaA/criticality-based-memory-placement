@@ -1,0 +1,6 @@
+[2026-12-01 23:35:42] plots: wrote 24 files; skipped []
+[2026-12-01 23:35:42] plots: skip F7_ef16: missing /users/Anupta/repo/exp/../results/csv/e4_placement_ef16.csv
+[2026-12-01 23:35:42] plots: wrote 6 files; skipped ['F7_ef16']
+[2026-12-01 23:35:42] plots: skip F7_ef256: missing /users/Anupta/repo/exp/../results/csv/e4_placement_ef256.csv
+[2026-12-01 23:35:42] plots: wrote 6 files; skipped ['F7_ef256']
+[2026-12-01 23:35:42] rank_compare: 45 metric pairs -> /users/Anupta/repo/exp/../results/csv/rank_compare.csv
