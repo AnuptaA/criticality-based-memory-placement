@@ -1,0 +1,87 @@
+{
+ "cap_s": 2700,
+ "criterion": "top 10% of pages by the pilot's own sample count for the event",
+ "ef": 16,
+ "events": {
+  "ldlat": {
+   "main": {
+    "est_boundary_samples": 51.66666666666667,
+    "est_seconds": 127.91179596666667,
+    "nq": 700000,
+    "period": 21
+   },
+   "pilot_attempts": [
+    {
+     "boundary_samples": 0.0,
+     "event_rate_per_s": 885497.2386629969,
+     "max_sample_rate": 77000,
+     "min_period_rate": 23,
+     "nq": 20000,
+     "pages_with_samples": 3430,
+     "period": 500,
+     "pilot_throttle_or_lost": 0,
+     "status": "sparse_pilot",
+     "time_per_query_us": 113.91904525
+    },
+    {
+     "boundary_samples": 0.0,
+     "event_rate_per_s": 863911.5470831163,
+     "max_sample_rate": 77000,
+     "min_period_rate": 23,
+     "nq": 20000,
+     "pages_with_samples": 12702,
+     "period": 125,
+     "pilot_throttle_or_lost": 0,
+     "status": "sparse_pilot",
+     "time_per_query_us": 115.8828127
+    },
+    {
+     "boundary_samples": 1.0,
+     "event_rate_per_s": 794461.0911919494,
+     "max_sample_rate": 77000,
+     "min_period_rate": 21,
+     "nq": 20000,
+     "pages_with_samples": 42831,
+     "period": 31,
+     "pilot_throttle_or_lost": 0,
+     "status": "ok",
+     "time_per_query_us": 123.785609
+    }
+   ],
+   "status": "ok"
+  },
+  "remote_miss": {
+   "h4_pilot": {
+    "frac_lt5": 0.9628234112032152,
+    "frac_zero": 0.19523988947500628,
+    "lt5_samples": 15332,
+    "top10_by_H_pages": 15924,
+    "zero_samples": 3109
+   },
+   "main": {
+    "est_boundary_samples": 56.074766355140184,
+    "est_seconds": 82.85306502,
+    "nq": 600000,
+    "period": 214
+   },
+   "pilot_attempts": [
+    {
+     "boundary_samples": 2.0,
+     "event_rate_per_s": 10670407.905689329,
+     "max_sample_rate": 100000,
+     "min_period_rate": 214,
+     "nq": 20000,
+     "pages_with_samples": 86377,
+     "period": 200,
+     "pilot_throttle_or_lost": 0,
+     "status": "ok",
+     "time_per_query_us": 138.0884417
+    }
+   ],
+   "status": "ok"
+  }
+ },
+ "ldlat_threshold": 30,
+ "target": 50,
+ "top_frac": 0.1
+}
