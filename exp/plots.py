@@ -240,7 +240,7 @@ def F12(ctx, st):
     for q, col in ((1, BLUE), (10, ORANGE)):
         ax.plot(efs, conc[q], color=col, marker="o", label=f"top {q}% of nodes")
     ax.set_ylabel("% of vector reads")
-    ax.legend(loc="best")  # inside the panel: small multiples
+    ax.legend(loc="upper right")  # inside the panel; upper right is empty (both lines fall with ef)
     ax = axes[1]
     fcols = {10: AQUA, 20: BLUE, 30: VIOLET}
     for f in fs:
