@@ -7,6 +7,7 @@
   V4_captured_<W>       headroom vs captured share of M_long remote misses, per list
   V5_cache_filter       codes misses per visit by H bucket, across workloads
   V6_contention         16-thread batched: headroom (time per query from qps) at 1/5/25%
+  V7_value_per_access   value per access v = r x w by H-rank bucket and array, relative to the mean (item 1)
 
 Inputs: results/csv/v2/<W>/{e4v2_summary,a1_a2_lists,metrics_v2.csv(.manifest.json),a3_cache,e4c_summary}.csv
 Usage: plots_v2.py [--workloads sift,zipf099,...] [--out-dir figures]
@@ -26,9 +27,9 @@ sys.path.insert(0, os.path.dirname(__file__))
 import analysis_lib as al  # noqa: E402
 import plots as P  # noqa: E402
 
-REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+REPO = os.environ.get("VPA_REPO") or os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 WL_LABEL = {"sift": "SIFT uniform", "zipf099": "SIFT Zipf 0.99", "zipf06": "SIFT Zipf 0.6", "gist": "GIST uniform",
-            "gist_zipf099": "GIST Zipf 0.99"}
+            "gist_zipf099": "GIST Zipf 0.99", "zipf08": "SIFT Zipf 0.8"}
 PCOL = {"H": P.BLUE, "C_proxy": P.ORANGE, "M_long": P.AQUA, "H_cache": P.YELLOW, "C_hw_long": P.MAGENTA, "B": P.GREEN,
         "C_cal": P.VIOLET, "H_thin_s1": P.RED, "random": P.NEUTRAL}
 PLAB = {"H": "Hotness H", "C_proxy": "Proxy C_proxy", "M_long": "Miss count M_long", "H_cache": "Cache-aware H_cache",
@@ -206,6 +207,40 @@ def V6(ws, st):
     return fig
 
 
+def V7(ws, st):
+    f = os.path.join(REPO, "results", "csv", "v2", "value_per_access.csv")
+    c = pd.read_csv(P.need(f))
+    sp = pd.read_csv(P.need(os.path.join(REPO, "results", "csv", "v2", "value_spread.csv")))
+    sp = sp[sp.workload.isin(ws)]
+    if sp.empty:
+        raise P.Skip("no value_per_access rows")
+    n = len(sp)
+    nc = min(n, 3)
+    nr = -(-n // nc)
+    fs = P.STYLES[st]["figsize"]
+    fig, axes = plt.subplots(nr, nc, figsize=(fs[0] * 1.6, fs[1] * 0.9 * nr), sharey=True, sharex=True,
+                             constrained_layout=True, squeeze=False)
+    for ax in axes.flat[n:]:
+        ax.set_visible(False)
+    B = ["top 0.1%", "0.1-1%", "1-5%", "5-10%", "10-25%", "rest"]
+    acol = {"codes": P.BLUE, "neighbors": P.ORANGE, "offsets": P.AQUA}
+    for ax, (_, r) in zip(axes.flat, sp.iterrows()):
+        g = c[(c.workload == r.workload) & (c.weights == r.weights)]
+        for a in al.RANKED_ARRAYS:
+            e = g[g.array == a].set_index("bucket").reindex(B)
+            ax.plot(range(len(B)), e.v / r.mean_v, marker="o", color=acol[a], label=a if ax is axes.flat[0] else None)
+        ax.set_yscale("log")
+        ax.axhline(1, color=P.NEUTRAL, lw=1, ls=":")
+        ax.set_xticks(range(len(B)), ["0.1", "1", "5", "10", "25", "rest"])
+        th = "1 thread" if r.weights == "w1" else "16 threads"
+        ax.set_title(f"{WL_LABEL.get(r.workload, r.workload)}, {th}\narrays {r.array_ratio:.1f}x, codes tail {r.codes_tail_ratio:.1f}x",
+                     loc="left", fontsize="small")
+    fig.supylabel("Value per access / workload mean (log)")
+    fig.supxlabel("H-rank bucket within array (bucket upper edge, top %)")
+    fig.legend(loc="outside upper center", ncol=3, frameon=False)
+    return fig
+
+
 def save(fig, st, name, out):
     cfg = P.STYLES[st]
     if st == "talk":
@@ -225,7 +260,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     ws = [w for w in a.workloads.split(",") if os.path.isdir(cw(w))]
     jobs = [(f"V1_budget_sweep_{w}", V1, w) for w in ws] + [(f"V4_captured_{w}", V4, w) for w in ws]
-    jobs += [("V2_calibration", V2, ws), ("V3_workloads", V3, ws), ("V5_cache_filter", V5, ws), ("V6_contention", V6, ws)]
+    jobs += [("V2_calibration", V2, ws), ("V3_workloads", V3, ws), ("V5_cache_filter", V5, ws), ("V6_contention", V6, ws),
+             ("V7_value_per_access", V7, ws)]
     made, skipped = [], []
     for name, fn, arg in jobs:
         for st in ("paper", "talk"):
