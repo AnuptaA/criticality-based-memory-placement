@@ -297,6 +297,26 @@ def t10(fix, work):
     r = py(os.path.join(EXP, "plots.py"), "--csv-dir", os.path.join(work, "nonexistent"),
            "--derived-dir", os.path.join(work, "nonexistent"), "--out-dir", os.path.join(work, "figs_empty"))
     check(r.returncode == 0 and "skip" in r.stdout, "plots should skip missing inputs gracefully")
+    # (validation) validate_pebs pure helpers: perf 5.15 line parse, pass split, Spearman-Brown
+    import io
+    import validate_pebs as vp
+    txt = ("63078  7684.858006: cpu/mem-loads,ldlat=30/P: 7f1e8b179c40     10268100142 L1 or L1 hit|SNP None|"
+           "TLB L1 or L2 hit|LCK No|BLK  N/A              46\n"
+           "62413  7164.659521: mem_load_l3_miss_retired.remote_dram:pp:     7f65dbb2a3f0         5080022 "
+           "N/A|SNP N/A|TLB N/A|LCK N/A|BLK  N/A               0\n# comment\n")
+    pid, t, addr, ds, w, bad = vp.parse_lines(io.StringIO(txt))
+    check(pid.tolist() == [63078, 62413] and w.tolist() == [46, 0] and bad == 1 and int(addr[1]) == 0x7f65dbb2a3f0
+          and int(ds[0]) == 0x10268100142 and abs(t[0] - 7684.858006) < 1e-9, "validate_pebs.parse_lines")
+    pi, P = vp.pass_index(np.linspace(0.0, 4.0, 400), 400_000)
+    check(P == 4 and np.bincount(pi).tolist() == [100] * 4, "validate_pebs.pass_index: 4 equal passes")
+    s = pd.DataFrame({"t": np.linspace(0.0, 4.0, 400)})
+    m, _ = vp.split_masks(s, 400_000, "pass")
+    check(m.sum() == 200 and m[:100].all() and not m[100:200].any(), "validate_pebs.split_masks pass")
+    m, _ = vp.split_masks(s, 100_000, "pass")
+    check(m.sum() == 200 and m[:200].all(), "validate_pebs.split_masks one pass = time halves")
+    m, _ = vp.split_masks(s, 400_000, "sample")
+    check(m.sum() == 200 and m[0] and not m[1], "validate_pebs.split_masks even/odd")
+    check(close(vp.sb(0.5), 2 / 3) and close(vp.sb(1.0), 1.0), "validate_pebs.sb (Spearman-Brown)")
     return f"rankings, tiny page_metrics ({sum(len(v) for v in fx.EXPECT.values())} values + H4 + ldlat=30), " \
            f"R1 and ldlat mismatch fatal, PEBS tuning (ok/sparse/G2) and H4 counts, counters, G0, E4 headroom, " \
            f"{len(pdfs)} PDF + {len(pngs)} PNG figures"
