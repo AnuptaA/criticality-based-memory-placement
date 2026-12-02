@@ -36,6 +36,7 @@ This file is the source of truth for the server-side instance. Read **Current st
 - **RQ4:** At an equal fast-tier budget, what is the performance difference between placing by each?
 
 ## Current state / next step
+- **Reservation change (A, Dec 2 09:2x ET): reservation ends 21:02 ET (19:02 machine), not 22:00.** New cutoffs: last timed step must end by 19:45 ET; final figures, NOTES and push by 20:30 ET (18:30 machine); 30 min margin before the end. Queued chain2 (`~/follow_v2.sh`, tmux `chain2`) starts only after chain1 prints CHAIN DONE: Zipf 0.99 (zipf, e2, mlong, calib, metrics, e4) → Zipf 0.6 (same) → e4c sift, zipf099 → gist e2. GIST mlong needs the pilot (N/nq rule), so it is not queued. Watchdog: log-stall and no-chain alerts plus a self-check every 20 min.
 
 **Time zone (A, Dec 1):** A's times are US Eastern (ET). This machine's clock is MST (UTC−7), so **ET = machine time + 2 h**. Deadlines: check whether E4 will finish at **14:00 ET (12:00 machine)**; E4 must finish by **21:00 ET (19:00 machine)**; everything pushed with final plots by **21:30 ET (19:30 machine)**; reservation ends **Dec 2 22:00 ET (20:00 machine)**. Timestamps written by scripts (logs, "Run status") are machine time (MST); entries written by the operator say ET or MST explicitly.
 
@@ -202,6 +203,7 @@ Exit codes used by the scripts: G0=10, G1=11, G2=12, G3=13, G4=14, SKIP=77.
 - **X3. Cache filtering exists only for the hottest ~1% of pages.** Evidence: `validation_cache_filter.csv` (codes top 0.1%: 0.02–0.25 misses per read vs ~3.2 rest). Status: tested-confirmed (SIFT-uniform).
 - **X4. LFB samples are loads waiting on in-flight lines.** Evidence: `validation_lfb_lines.csv` (first 32 B load of a vector 78–83% DRAM; later loads mostly LFB with DRAM-like latency). Status: tested-confirmed (analysis).
 - **X5. Remote slowdown is all L3-miss stall time.** Evidence: `validation_stall.csv` (non-stalled cycles ratio 1.005–1.020; 97.5–99.4% of extra cycles are stalls). Status: tested-confirmed.
+- **X6. A remote miss on graph structure costs 2–3x more than one on vector codes (SIFT-uniform, ef 64, 1 thread).** w(a) from C_cal calibration (5 rounds, 100k training queries): codes 0.0205 ± 0.00004 µs/miss, neighbors 0.035 ± 0.002, offsets 0.055 ± 0.002; per-query savings 78.9 / 4.5 / 4.5 µs of 86.6 total (additivity 1.015). Explanation: neighbor-list and offset loads are on the dependent pointer chase (the next vector address depends on them) and are few per hop, so their latency is exposed; code misses within a distance computation overlap (memory-level parallelism, cf. X4: later loads wait in the LFB on lines already in flight). Evidence: `results/csv/v2/sift/calib_runs.csv`, `metrics_v2.csv.manifest.json` (calibration). Status: result tested; explanation hypothesis.
 
 ## Validation (A, 2026-12-02 morning; analysis-only, no new runs, no Definition or existing result changed)
 
