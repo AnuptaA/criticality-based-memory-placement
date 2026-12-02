@@ -1,0 +1,6 @@
+[2026-12-01 21:00:38] PASS T5: local/remote/pages verified page by page (pages: 11 pages on node 0; failed moves 0)  [5s]
+[2026-12-01 21:00:56] PASS T6: cycles ratio 2x queries = 1.951, instructions 1.955, 1-query window / 5000 = 0.0002  [18s]
+[2026-12-01 21:01:14] PASS T7: 1.0000 of 392162 remote-DRAM samples mapped to the known page  [18s]
+[2026-12-01 21:01:56] PASS T8: local CV 0.09%, remote CV 0.04%  [42s]
+[2026-12-01 21:02:00] PASS T11: local half OK; server: all pages overlapping 8 vectors' codes and neighbor-list bytes on node 0 (pagelist_offset_match=true)  [4s]
+[2026-12-01 21:02:00] tests: 5 passed, 0 failed, 0 skipped
