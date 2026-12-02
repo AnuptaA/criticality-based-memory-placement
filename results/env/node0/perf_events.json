@@ -1,0 +1,52 @@
+{
+ "groups": {
+  "G1": {
+   "chosen": [
+    "offcore_requests_outstanding.cycles_with_demand_data_rd",
+    "offcore_requests_outstanding.demand_data_rd",
+    "offcore_requests.demand_data_rd"
+   ],
+   "missing": []
+  },
+  "G2": {
+   "chosen": [
+    "cycle_activity.stalls_l3_miss",
+    "mem_load_l3_miss_retired.local_dram",
+    "mem_load_l3_miss_retired.remote_dram"
+   ],
+   "missing": []
+  },
+  "G3": {
+   "chosen": [
+    "mem_load_retired.l3_hit",
+    "mem_load_retired.l3_miss",
+    "dtlb_load_misses.walk_active"
+   ],
+   "missing": []
+  },
+  "G4": {
+   "chosen": [
+    "unc_upi_rxl_flits.all_data",
+    "unc_m_cas_count.rd"
+   ],
+   "missing": [
+    "unc_upi_txl_flits.all_data"
+   ]
+  }
+ },
+ "pebs": {
+  "remote_miss": {
+   "event": "mem_load_l3_miss_retired.remote_dram:pp",
+   "opens": true,
+   "stderr_tail": ""
+  },
+  "ldlat": {
+   "event": "cpu/mem-loads,ldlat=30/P",
+   "opens": true,
+   "stderr_tail": ""
+  }
+ },
+ "missing": [
+  "G4:unc_upi_txl_flits.all_data"
+ ]
+}
