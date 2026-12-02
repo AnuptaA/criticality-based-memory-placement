@@ -303,9 +303,11 @@ def F5(ctx, st):
 
 
 def F6(ctx, st):
-    """Served-from profile, L3 vs local DRAM vs remote DRAM. Load-latency
-    sampling uses ldlat = 30 cycles, so L1/L2 hits are ~0 by construction; the
-    small remainder (LFB, remote cache, other) is shown in neutral gray."""
+    """Served-from profile: L3, line-fill buffer (LFB), local DRAM, remote DRAM.
+    Load-latency sampling uses ldlat = 30 cycles. On the c6420 most sampled
+    index loads hit the LFB (line already in flight, e.g. prefetched), so LFB
+    has its own segment (Dec 2 00:00 ET); the rest (L1, L2, remote cache) is
+    shown in neutral gray as Other."""
     pm = _pm(ctx)
     if "frac_l3" not in pm or pm["frac_l3"].isna().all():
         raise Skip("no served-from data")
@@ -315,13 +317,14 @@ def F6(ctx, st):
     edges = [(0, 1, "≤1"), (1, 5, "1–5"), (5, 10, "5–10"), (10, 25, "10–25"), (25, 100.01, ">25")]
     runs = [("", "remote")] + ([("_local", "local")] if "frac_l3_local" in pm and pm["frac_l3_local"].notna().any()
                                else [])
-    srcs = [("l3", "L3", YELLOW), ("local_dram", "Local DRAM", ORANGE), ("remote_dram", "Remote DRAM", RED)]
+    srcs = [("l3", "L3", YELLOW), ("lfb", "Line-fill buffer", VIOLET), ("local_dram", "Local DRAM", ORANGE),
+            ("remote_dram", "Remote DRAM", RED)]
     fig, axes = plt.subplots(1, len(runs), figsize=STYLES[st]["wide"], constrained_layout=True, squeeze=False,
                              sharey=True)
     for ax, (suf, name) in zip(axes[0], runs):
         sc = "samples_ldlat" + suf
         bottom = np.zeros(len(edges))
-        other = "Other (L1/L2 ≈ 0 by construction)" if st == "paper" else "Other"
+        other = "Other (L1, L2, remote cache)" if st == "paper" else "Other"
         for src, lab, col_ in srcs + [("other", other, NEUTRAL)]:
             vals = []
             for lo, hi, _ in edges:

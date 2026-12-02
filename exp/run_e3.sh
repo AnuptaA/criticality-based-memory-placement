@@ -26,11 +26,33 @@ fi
 Nr=$(jq -r .events.remote_miss.main.period "$TUNE"); Qr=$(jq -r .events.remote_miss.main.nq "$TUNE")
 Nl=$(jq -r .events.ldlat.main.period "$TUNE"); Ql=$(jq -r .events.ldlat.main.nq "$TUNE")
 run() { [ -f "$P/$1.summary.json" ] || python3 "$REPO/exp/pebs.py" record --event "$2" --period "$3" --placement "$4" --nq "$5" --ef "$EF" --out "$P/$1" || exit 1; }
-run remote_miss remote_miss "$Nr" remote "$Qr"
-run ldlat_remote ldlat "$Nl" remote "$Ql"
+# Main runs under remote are verified (Dec 2 00:00 ET fix): top 10% of pages by the run's own sample
+# count >= 50 samples each, and perf throttled/lost nothing. Otherwise one corrective run with more
+# queries (larger period if throttled), the first attempt kept as $P/try1/; still short -> G2.
+checked() {  # name event period nq -> sets FINAL_N FINAL_Q
+  local name=$1 ev=$2 N=$3 Q=$4 info rc
+  run "$name" "$ev" "$N" remote "$Q"
+  info=$(python3 "$REPO/exp/pebs.py" verify --prefix "$P/$name" --metrics "$TRACE_PM" | tail -1); rc=$?
+  rc=$(jq -r '.status' "$P/$name.verify.json")
+  if [ "$rc" = rerun ]; then
+    N=$(jq -r .period "$P/$name.verify.json"); Q=$(jq -r .nq "$P/$name.verify.json")
+    echo "E3: $name short of target or throttled ($info); rerunning with N=$N nq=$Q"
+    mkdir -p "$P/try1"; for f in "$P/$name".*; do mv "$f" "$P/try1/"; done
+    run "$name" "$ev" "$N" remote "$Q"
+    python3 "$REPO/exp/pebs.py" verify --prefix "$P/$name" --metrics "$TRACE_PM" | tail -1
+    rc=$(jq -r '.status' "$P/$name.verify.json")
+  fi
+  if [ "$rc" != ok ]; then
+    gate $EXIT_G2 "G2$SUF" "ef $EF: main run $name did not reach 50 samples per top-10% page without throttling within the cap: $(cat "$P/$name.verify.json")"
+  fi
+  FINAL_N=$N; FINAL_Q=$Q
+}
+checked remote_miss remote_miss "$Nr" "$Qr"; Nr=$FINAL_N; Qr=$FINAL_Q
+checked ldlat_remote ldlat "$Nl" "$Ql"; Nl=$FINAL_N; Ql=$FINAL_Q
 run ldlat_local ldlat "$Nl" local "$Ql"
 for x in remote_miss ldlat_remote ldlat_local; do
   for s in pages.csv nodes.csv summary.json run.jsonl layout.json; do cp "$P/$x.$s" "$DP/$x.$s"; done
+  [ -f "$P/$x.verify.json" ] && cp "$P/$x.verify.json" "$DP/$x.verify.json"
   gzip -f "$DP/$x.nodes.csv"
 done
 # valid neighbors per (node, level) for metric B (A, 2026-12-02); checked against graph_dump

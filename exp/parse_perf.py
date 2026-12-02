@@ -66,9 +66,22 @@ def parse_line(line):
     data_src = None
     weight = None
     middle = rest[1:]
-    if bar >= 0 and middle and HEX.match(middle[-1]):
-        data_src = int(middle[-1], 16)
-        middle = middle[:-1]
+    if bar >= 0:
+        # data_src: raw hex printed right after the address, then perf's decoded
+        # text. perf 5.15.223 (c6420) drops the leading "|OP LOAD|LVL " so the
+        # decoded text starts with words ("LFB or LFB hit|SNP ...|BLK  N/A");
+        # older output starts with "|OP LOAD|...". weight is the last number on
+        # the line (after the decoded block), else a number before data_src.
+        if middle and HEX.match(middle[0]):
+            data_src = int(middle[0], 16)
+            middle = middle[1:]
+        post_nums = [t for t in post.split() if DEC.match(t)]
+        if post_nums:
+            weight = int(post_nums[-1])
+        else:
+            nums = [t for t in middle if DEC.match(t)]
+            weight = int(nums[0]) if nums else None
+        return pid, event, addr, weight, data_src, decoded
     nums = [t for t in middle + post.split() if DEC.match(t)]
     if nums:
         weight = int(nums[0])

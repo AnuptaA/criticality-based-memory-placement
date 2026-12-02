@@ -52,6 +52,71 @@ TOP_FRAC = 0.10      # top 10% of the page universe
 CAP_S = 45 * 60      # per-configuration cap on the main run
 EXIT_G2, EXIT_G1 = 12, 11
 NQ_LEARN = 100000
+# Keep the expected sample rate at or below this fraction of the kernel's
+# perf_event_max_sample_rate: above it the kernel throttles the event every
+# tick, the run silently delivers fewer samples than planned, and M = N x
+# samples no longer estimates the miss count (E3 ef 64 v1, Dec 2 00:00 ET).
+RATE_FRAC = 0.5
+RERUN_MARGIN = 1.25
+
+
+def max_sample_rate():
+    try:
+        return int(open("/proc/sys/kernel/perf_event_max_sample_rate").read().strip())
+    except (OSError, ValueError):
+        return 100000
+
+
+def perf_stats(perf, data):
+    """THROTTLE and LOST record counts from `perf report --stats` (0 if absent)."""
+    out = {"throttle_events": 0, "lost_events": 0, "lost_samples": 0}
+    p = subprocess.run([perf, "report", "--stats", "-i", data], capture_output=True, text=True)
+    for line in p.stdout.splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and parts[1] == "events:" and parts[2].isdigit():
+            key = {"THROTTLE": "throttle_events", "LOST": "lost_events", "LOST_SAMPLES": "lost_samples"}.get(parts[0])
+            if key:
+                out[key] = int(parts[2])
+    out["stats_ok"] = p.returncode == 0
+    return out
+
+
+def boundary_samples(pages, universe, frac=TOP_FRAC):
+    """Samples of the boundary page of the top `frac` of the universe by sample count."""
+    n_top = max(1, int(round(frac * universe)))
+    s = np.sort(np.asarray(pages, dtype=np.float64))[::-1]
+    s = np.r_[s, np.zeros(max(0, n_top - len(s)))][:n_top]
+    return float(s[-1])
+
+
+def verify_main(summary, pages, universe, target=TARGET, cap_s=CAP_S, max_rate=None):
+    """Check a main PEBS run: the top 10% of pages by its own sample count each got
+    >= target samples, and perf throttled/lost nothing. Returns (status, info):
+    "ok"; "rerun" with info["period"]/info["nq"] for one corrective run (more
+    queries, and a larger period if throttled); or "unreachable" (G2)."""
+    b = boundary_samples(pages, universe)
+    thr = int(summary.get("throttle_events", 0)) + int(summary.get("lost_events", 0)) + \
+        int(summary.get("lost_samples", 0))
+    info = {"boundary_samples": b, "target": target, "throttle_or_lost": thr,
+            "period": int(summary["period"]), "nq": int(summary["nq"])}
+    if b >= target and thr == 0:
+        return "ok", info
+    period, nq = int(summary["period"]), int(summary["nq"])
+    tq = float(summary["timed_s"]) / nq
+    if thr > 0:
+        # throttled: observed rate is the cap, true rate unknown -> at least double the period
+        rate = float(summary["samples_pid"]) / float(summary["timed_s"])
+        lim = RATE_FRAC * (max_rate or max_sample_rate())
+        period = int(math.ceil(period * max(2.0, rate / lim)))
+        b_eff = b * int(summary["period"]) / period
+    else:
+        b_eff = b
+    scale = target / max(b_eff, 1e-9) * RERUN_MARGIN
+    new_nq = max(nq, int(math.ceil(nq * scale / NQ_LEARN)) * NQ_LEARN)
+    info.update({"period": period, "nq": new_nq, "est_seconds": new_nq * tq})
+    if b_eff <= 0 or new_nq * tq > cap_s:
+        return "unreachable", info
+    return "rerun", info
 
 
 def env(k, d):
@@ -99,6 +164,7 @@ def record(event, period, placement, nq, out, ef=64, dry=False):
         al.die("parse_perf failed")
     summ = al.load_json(out + ".summary.json")
     run = json.loads(open(jsonl).read().splitlines()[-1])
+    summ.update(perf_stats(perf, data))
     summ.update({"event": event, "period": period, "placement": placement, "nq": nq, "ef": int(ef),
                  "ldlat_threshold": LDLAT if event == "ldlat" else None,
                  "timed_s": run["timed_s"], "throttle_or_lost_in_log": throttled, "perf_data": data})
@@ -164,10 +230,22 @@ def tune(a):
             pages = pd.read_csv(pre + ".pages.csv")
             pages = pages[pages["array"].isin(al.RANKED_ARRAYS)]
             tq = summ["timed_s"] / a.pilot_nq
-            status, best, boundary = decide(pages["samples"].to_numpy(), universe, a.pilot_nq, period_p, tq)
+            pilot_thr = summ.get("throttle_events", 0) + summ.get("lost_events", 0)
+            # true event rate from the pilot (valid when it was not throttled) -> period floor
+            ev_rate = summ["samples_pid"] * period_p / summ["timed_s"]
+            msr = max_sample_rate()
+            floor = max(20, int(math.ceil(ev_rate / (RATE_FRAC * msr))))
+            status, best, boundary = decide(pages["samples"].to_numpy(), universe, a.pilot_nq, period_p, tq,
+                                            min_period=floor)
+            if pilot_thr > 0:
+                status, best = "throttled_pilot", None
             attempts.append({"period": period_p, "nq": a.pilot_nq, "status": status, "boundary_samples": boundary,
                              "pages_with_samples": int((pages["samples"] > 0).sum()),
-                             "time_per_query_us": tq * 1e6})
+                             "time_per_query_us": tq * 1e6, "pilot_throttle_or_lost": int(pilot_thr),
+                             "event_rate_per_s": ev_rate, "max_sample_rate": msr, "min_period_rate": floor})
+            if status == "throttled_pilot":
+                period_p = period_p * 4  # pilot itself throttled: sample sparser (counts as an attempt)
+                continue
             if status != "sparse_pilot":
                 break
             period_p = max(1, period_p // 4)
@@ -206,7 +284,7 @@ def summarize(a):
     out = {"ef": man.get("ef"), "ldlat_threshold": man.get("ldlat_threshold"), "period_remote_miss": man.get("period_remote_miss"),
            "period_ldlat": man.get("period_ldlat"), "h4_main": man.get("h4"), "tune": tune_,
            "served_from_note": "L1/L2 fractions are ~0 by construction (ldlat threshold 30 cycles)"}
-    for c in ("frac_l3", "frac_local_dram", "frac_remote_dram"):
+    for c in ("frac_l1", "frac_l2", "frac_lfb", "frac_l3", "frac_local_dram", "frac_remote_dram", "frac_remote_cache"):
         for suf in ("", "_local"):
             col = c + suf
             if col in pm and "samples_ldlat" + suf in pm:
@@ -215,6 +293,18 @@ def summarize(a):
     al.write_json(a.out, out)
     print(json.dumps(out.get("h4_main")))
     return 0
+
+
+def verify(a):
+    trace_pm, universe = trace_metrics(a.metrics)
+    summ = al.load_json(a.prefix + ".summary.json")
+    pages = pd.read_csv(a.prefix + ".pages.csv")
+    pages = pages[pages["array"].isin(al.RANKED_ARRAYS)]
+    status, info = verify_main(summ, pages["samples"].to_numpy(), universe)
+    info["status"] = status
+    al.write_json(a.prefix + ".verify.json", info)
+    print(json.dumps(info))
+    return {"ok": 0, "rerun": 3}.get(status, EXIT_G2)
 
 
 def main(argv=None):
@@ -237,6 +327,9 @@ def main(argv=None):
     t.add_argument("--pilot-period-remote", type=int, default=200)
     t.add_argument("--pilot-period-ldlat", type=int, default=500)
     t.add_argument("--dry-run", action="store_true")
+    v = sub.add_parser("verify")
+    v.add_argument("--prefix", required=True)
+    v.add_argument("--metrics", required=True)
     u = sub.add_parser("summarize")
     u.add_argument("--metrics", required=True)
     u.add_argument("--tune")
@@ -244,6 +337,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.cmd == "summarize":
         return summarize(a)
+    if a.cmd == "verify":
+        return verify(a)
     if a.cmd == "record":
         record(a.event, a.period, a.placement, a.nq, a.out, a.ef, a.dry_run)
         return 0

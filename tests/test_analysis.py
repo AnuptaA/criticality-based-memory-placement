@@ -181,6 +181,37 @@ def t10(fix, work):
     # Unreachable: boundary page has 1 sample per 20k queries at N=200 and queries are slow.
     st_, best, b = pebs.decide(np.full(150, 1.0), 1000, 20000, 200, 5e-3)
     check(st_ == "unreachable" and best is None, f"unreachable case should trigger G2: {st_} {best}")
+    # Rate floor (Dec 2 00:00 ET): the chosen period never goes below min_period.
+    _, best_f, _ = pebs.decide(np.full(150, 100.0), 1000, 20000, 200, 400e-6, min_period=330)
+    check(best_f and best_f["period"] >= 330, f"decide ignored the rate floor: {best_f}")
+    # verify_main: main-run check (boundary >= 50, no throttling) and one corrective run.
+    base = {"period": 100, "nq": 100000, "timed_s": 40.0, "samples_pid": 2.6e6}
+    st_, inf = pebs.verify_main(dict(base), np.full(150, 60.0), 1000)
+    check(st_ == "ok", f"verify ok case: {st_} {inf}")
+    st_, inf = pebs.verify_main(dict(base), np.full(150, 25.0), 1000)
+    check(st_ == "rerun" and inf["period"] == 100 and inf["nq"] >= 100000 * 50 / 25, f"verify short: {st_} {inf}")
+    st_, inf = pebs.verify_main(dict(base, throttle_events=9875), np.full(150, 60.0), 1000, max_rate=65750)
+    check(st_ == "rerun" and inf["period"] >= 200 and inf["nq"] > 100000, f"verify throttled: {st_} {inf}")
+    st_, inf = pebs.verify_main(dict(base, timed_s=2000.0), np.full(150, 5.0), 1000)
+    check(st_ == "unreachable", f"verify infeasible -> G2: {st_} {inf}")
+    # perf 5.15.223 on the c6420 prints data_src raw hex, then decoded text WITHOUT the leading
+    # "|OP LOAD|LVL ", then weight (Dec 2 00:00 ET; v1 parsed the hex as weight and every source as other).
+    import parse_perf
+    real = ["  54270 cpu/mem-loads,ldlat=30/P: fffff41e859a2c74     11868100242 LFB or LFB hit|SNP None|TLB L1 or L2 "
+            "hit|LCK No|BLK  N/A              68",
+            "  54270 cpu/mem-loads,ldlat=30/P: fffff41e89963740     10268100142 L1 or L1 hit|SNP None|TLB L1 or L2 "
+            "hit|LCK No|BLK  N/A                45"]
+    got = [parse_perf.parse_line(l) for l in real]
+    check([g[3] for g in got] == [68, 45] and [g[4] for g in got] == [0x11868100242, 0x10268100142]
+          and [al.classify_data_src(g[4]) for g in got] == ["lfb", "l1"], f"perf 5.15.223 lines: {got}")
+    # perf_stats parses perf report --stats
+    fk = os.path.join(work, "perfstats")
+    with open(fk, "w") as f:
+        f.write("#!/bin/sh\necho '            LOST events:          2  ( 0.0%)'\n"
+                "echo '        THROTTLE events:       9875  ( 0.4%)'\necho '          SAMPLE events:    2599314  (99.2%)'\n")
+    os.chmod(fk, 0o755)
+    ps_ = pebs.perf_stats(fk, "x")
+    check(ps_["throttle_events"] == 9875 and ps_["lost_events"] == 2, f"perf_stats: {ps_}")
     # H4 counts: top 10% by H with zero / < 5 remote-miss samples (a result, not a gate).
     Hh = np.arange(20, 0, -1).astype(float)
     smp = np.r_[0, 3, np.full(18, 9.0)]                   # top-2 by H: one zero, one with 3 samples
