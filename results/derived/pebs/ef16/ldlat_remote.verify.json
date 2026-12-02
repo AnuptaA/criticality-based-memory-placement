@@ -1,0 +1,8 @@
+{
+ "boundary_samples": 65.0,
+ "nq": 1600000,
+ "period": 21,
+ "status": "ok",
+ "target": 50,
+ "throttle_or_lost": 0
+}
