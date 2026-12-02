@@ -1,0 +1,35 @@
+{
+ "ef": 256,
+ "event": "ldlat",
+ "events": {
+  "cpu/mem-loads,ldlat=30/P": 7727743
+ },
+ "layout": "/users/Anupta/perfdata/e3_ef256/ldlat_local.layout.json",
+ "ldlat_threshold": 30,
+ "lines": 7727743,
+ "lost_events": 0,
+ "lost_samples": 0,
+ "mapped_frac": 0.8902352213317654,
+ "nq": 300000,
+ "other_event_skipped": 0,
+ "parsed": 7727743,
+ "parsed_frac": 1.0,
+ "per_array": {
+  "<unmapped>": 848234,
+  "codes": 6303156,
+  "neighbors": 542658,
+  "offsets": 33695
+ },
+ "perf_data": "/users/Anupta/perfdata/pebs/ldlat_local_ef256.perf.data",
+ "perf_script_fields": "event,pid,addr,weight,data_src",
+ "period": 31,
+ "pid": 80838,
+ "placement": "local",
+ "samples_mapped": 6879509,
+ "samples_pid": 7727743,
+ "stats_ok": true,
+ "throttle_events": 0,
+ "throttle_or_lost_in_log": false,
+ "timed_s": 246.310973,
+ "unparsed_examples": []
+}
