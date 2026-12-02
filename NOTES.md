@@ -262,3 +262,4 @@ Implementation notes on the definitions:
 - 2026-12-01 21:11:42 run_all: all steps complete
 - 2026-12-01 21:17:44 run_all: STOPPED at step e2: failure (exit 1) after 0 min. Log: results/logs/e2.log (last lines below). Gate reports: results/gates/.
 - 2026-12-01 21:38:46 run_all: step e2 OK in 17 min
+- 2026-12-01 21:39:01 run_all: all steps complete
