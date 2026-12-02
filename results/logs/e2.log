@@ -1,0 +1,2 @@
+[2026-12-01 21:17:44] graph_dump: n=1000000 max_level=5 entry=118295
+[2026-12-01 21:17:44] FATAL: need 64 physical cores on node 0, have 16
