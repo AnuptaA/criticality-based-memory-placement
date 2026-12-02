@@ -1,0 +1,38 @@
+[2026-12-01 20:58:47] repeat 0: mean 80.2 us  qps 12460  recall@10 0.8075
+[2026-12-01 20:58:50] repeat 0: mean 110.5 us  qps 9048  recall@10 0.8075
+[2026-12-01 20:58:53] repeat 0: mean 224.6 us  qps 4452  recall@10 0.9675
+[2026-12-01 20:58:58] repeat 0: mean 312.3 us  qps 3201  recall@10 0.9675
+[2026-12-01 20:59:07] repeat 0: mean 745.3 us  qps 1342  recall@10 0.9974
+[2026-12-01 20:59:20] repeat 0: mean 1029.2 us  qps 972  recall@10 0.9974
+[2026-12-01 20:59:22] repeat 0: mean 110.8 us  qps 9024  recall@10 0.8075
+[2026-12-01 20:59:24] repeat 0: mean 80.3 us  qps 12449  recall@10 0.8075
+[2026-12-01 20:59:29] repeat 0: mean 312.4 us  qps 3200  recall@10 0.9675
+[2026-12-01 20:59:32] repeat 0: mean 224.8 us  qps 4447  recall@10 0.9675
+[2026-12-01 20:59:45] repeat 0: mean 1030.0 us  qps 971  recall@10 0.9974
+[2026-12-01 20:59:54] repeat 0: mean 746.2 us  qps 1340  recall@10 0.9974
+[2026-12-01 20:59:56] repeat 0: mean 80.4 us  qps 12439  recall@10 0.8075
+[2026-12-01 20:59:58] repeat 0: mean 110.6 us  qps 9040  recall@10 0.8075
+[2026-12-01 21:00:02] repeat 0: mean 224.6 us  qps 4452  recall@10 0.9675
+[2026-12-01 21:00:07] repeat 0: mean 312.3 us  qps 3202  recall@10 0.9675
+[2026-12-01 21:00:16] repeat 0: mean 747.2 us  qps 1338  recall@10 0.9974
+[2026-12-01 21:00:29] repeat 0: mean 1029.2 us  qps 972  recall@10 0.9974
+[2026-12-01 21:00:29] collect_runs: 18 rows -> /users/Anupta/repo/results/csv/a2_baseline.csv
+[2026-12-01 21:00:30] G0 check (pass). remote/local ratio at ef 64: 1.390
+[2026-12-01 21:00:30] New runs: faiss_lib=/users/Anupta/faiss/install-clean/lib/libfaiss_avx2.a, simd_level=AVX2
+[2026-12-01 21:00:30] 
+[2026-12-01 21:00:30] Per (placement, ef): mean latency (us), CV:
+[2026-12-01 21:00:30] - local ef=16: 80.3 us, CV 0.09% (n=3)
+[2026-12-01 21:00:30] - local ef=64: 224.6 us, CV 0.07% (n=3)
+[2026-12-01 21:00:30] - local ef=256: 746.2 us, CV 0.13% (n=3)
+[2026-12-01 21:00:30] - remote ef=16: 110.6 us, CV 0.13% (n=3)
+[2026-12-01 21:00:30] - remote ef=64: 312.3 us, CV 0.02% (n=3)
+[2026-12-01 21:00:30] - remote ef=256: 1029.5 us, CV 0.05% (n=3)
+[2026-12-01 21:00:30] 
+[2026-12-01 21:00:30] Old c6420 baseline vs new (information only, not a gate; old runs linked libfaiss.a, probably without AVX2 kernels, and bound all process memory):
+[2026-12-01 21:00:30] - local ef=16: old 86.6 us, new 80.3 us (0.93x)
+[2026-12-01 21:00:30] - local ef=64: old 247.4 us, new 224.6 us (0.91x)
+[2026-12-01 21:00:30] - local ef=256: old 860.8 us, new 746.2 us (0.87x)
+[2026-12-01 21:00:30] - remote ef=16: old 121.9 us, new 110.6 us (0.91x)
+[2026-12-01 21:00:30] - remote ef=64: old 353.9 us, new 312.3 us (0.88x)
+[2026-12-01 21:00:30] - remote ef=256: old 1200.8 us, new 1029.5 us (0.86x)
+[2026-12-01 21:00:30] 

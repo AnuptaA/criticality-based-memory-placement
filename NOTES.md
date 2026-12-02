@@ -207,3 +207,4 @@ Implementation notes on the definitions:
 ## Run status (appended by exp/run_all.sh)
 - 2026-12-01 20:58:43 run_all: step settings OK in 0 min
 - 2026-12-01 20:58:44 run_all: all steps complete
+- 2026-12-01 21:00:30 run_all: step a2 OK in 1 min
