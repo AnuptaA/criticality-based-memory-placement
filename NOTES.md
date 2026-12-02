@@ -4,7 +4,7 @@ This file is the source of truth for the server-side instance. Read **Current st
 
 ## Current state / next step
 
-*Updated 2026-12-01: local development complete, plus two A-requested changes: the PEBS tuning criterion and load-latency threshold ldlat = 30.*
+*Updated 2026-12-01 (pre-launch audit): local development complete, including A's PEBS tuning criterion and ldlat = 30. A clean clone of origin/main ran `tools/setup.sh` + `tests/run_all.sh` in the container with the same result as below. Audit fixes: SKX data_src decoding, perf event detection gate, non-blocking pushes, disk check (see Log).*
 
 - All code is written and tested locally in an Ubuntu 22.04 ARM container: `FAISS_OPT_LEVEL=generic`, one NUMA node, no PMU.
 - `tests/run_all.sh` locally: **T0 to T4, T9, T10 PASS. T5, T6, T7, T8, T11 SKIP** with their local plumbing halves passing (they need 2 NUMA nodes or a PMU).
@@ -17,6 +17,7 @@ Run everything from a tmux session (`tmux new -s hnsw`). The server instance may
 
 | # | Command | Expected duration | On failure |
 |---|---|---|---|
+| 0 | **Before cloning.** (a) Deploy key with write access (A adds it under the GitHub repo's Settings → Deploy keys): put it at `~/.ssh/hnsw_deploy`, then add `Host github.com` / `IdentityFile ~/.ssh/hnsw_deploy` / `IdentitiesOnly yes` to `~/.ssh/config`, and run `ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts`. Check with `ssh -T git@github.com`. (b) Disk: `df -h ~`. If less than 40 GB is free there (or `~` is NFS), use the node's spare disk: `sudo /usr/local/etc/emulab/mkextrafs.pl /mydata && sudo chown $USER /mydata`, then `echo 'export DATA_ROOT=/mydata' >> ~/.bashrc` and open a new shell, so every later command sees it. | 5 min | No deploy key: clone over HTTPS (public repo); `tools/git_push.sh` then fails fast without prompting, and results stay committed locally. Report to A. |
 | 1 | `git clone git@github.com:AnuptaA/criticality-based-memory-placement.git ~/repo && cd ~/repo` | 1 min | check SSH key / network |
 | 2 | `FAISS_OPT_LEVEL=avx2 tools/setup.sh 2>&1 \| tee ~/setup.log` | ~45 min (apt 5, FAISS 2 builds ~15, SIFT download 2, single-threaded index build 15–20, recall check 3) | Re-run: setup is idempotent and skips finished steps. If FAISS fails to build, read `~/faiss/make-*.log`. |
 | 3 | `tests/run_all.sh 2>&1 \| tee ~/tests.log` | ~20 min | **Must show 0 failed and 0 skipped** on the server (T5–T8 and T11 run their server halves). Any FAIL → gate **G4**: stop and report. |
@@ -29,7 +30,8 @@ Run everything from a tmux session (`tmux new -s hnsw`). The server instance may
   - Index: `~/indexes/sift_hnsw_M16.index` plus `.manifest.json`
   - Traces: `~/traces`; perf data: `~/perfdata`; raw runs: `~/runs`
   - Derived and committed results: `results/`; figures: `figures/`
-- **Pushes:** after every step, plus every 20 min in the background (`tools/git_push.sh`, which refuses files over 50 MB).
+- **Pushes:** after every step, plus every 20 min in the background, pinned to node 1's CPUs (`tools/git_push.sh`, which refuses files over 50 MB). Pushes never prompt (SSH BatchMode, `GIT_TERMINAL_PROMPT=0`). A failed push only warns, and commits stay local. `HNSW_DEPLOY_KEY=/path` is an alternative to `~/.ssh/config`.
+- **SIFT1M download** is `ftp://ftp.irisa.fr/local/texmex/corpus/sift.tar.gz` (reachable 2026-12-01). If FTP is blocked, copy the four `.fvecs`/`.ivecs` files into `$DATA_ROOT/data/sift/` by another route (e.g. scp from A's laptop, `~/hnsw-data/data/sift/`). `setup.sh` only checks their sizes.
 
 ### Plan printed by `exp/run_all.sh --dry-run` (local container; on the server the opt level reads avx2)
 
@@ -62,7 +64,7 @@ run_all.sh plan (host hnswdev, FAISS_OPT_LEVEL=generic, data /data)
   3. the coefficient of variation across repeats exceeds 3% for any (placement, ef).
 
   Comparing absolute latencies with the old baseline is **not** a gate. The old binary linked `libfaiss.a` (probably no AVX2 kernels) and bound all process memory remote. The comparison goes to `results/gates/G0_info.md` and `results/csv/g0_comparison.csv` as information, alongside the new runs' `faiss_lib` and `simd_level`. On a stop, report the A2 CSV, `results/env/<host>/`, and which condition fired.
-- **G1 (revised, R3).** Before E1a, `exp/perf_probe.sh` checks that perf 5.15 can start counters disabled (`-D -1`) and toggle them through `--control fifo:ctl,ack`, with acks, and that counts outside the window are excluded. If any check fails: **stop the first time and report to A.** Do not fall back on your own. Once A approves, rerun with `PERF_MODE` set to the approved fallback, in this order of preference:
+- **G1 (revised, R3).** Before E1a, `exp/perf_probe.sh` checks that perf 5.15 can start counters disabled (`-D -1`) and toggle them through `--control fifo:ctl,ack`, with acks, and that counts outside the window are excluded. The probe then runs `exp/perf_events_check.py`: every G1–G4 counter event (Skylake-SP names, including the uncore UPI/IMC events) must be in `perf list`, and both PEBS events (`mem_load_l3_miss_retired.remote_dram:pp`, `cpu/mem-loads,ldlat=30/P`) must open under `perf record -d -W`. Results go to `results/env/<host>/perf_events.json`. A missing event is a G1 stop that names the event; with A's approval, `PERF_ALLOW_MISSING=1` continues with missing events skipped and recorded per row (`missing_events`). The probe runs at the start of both E1a and E3. If any check fails: **stop the first time and report to A.** Do not fall back on your own. Once A approves, rerun with `PERF_MODE` set to the approved fallback, in this order of preference:
   1. `amortized`: repeat the query set until load + setup is < 2% of counted cycles. `setup_frac` = cycles of a `--load-only` run with the same binary and placement ÷ the run's counted cycles, measured and recorded per run. Rows above 2% are flagged (`setup_flag`).
   2. `subtracted`: measure a `--load-only` run per (binary, placement, group, repeat) and subtract its counts. Raw and load counts are kept (`raw_*`, `load_*` columns).
 
@@ -145,6 +147,13 @@ Exit codes used by the scripts: G0=10, G1=11, G2=12, G3=13, G4=14, SKIP=77.
 
 - 2026-12-01 01:30 UTC: environment set up (Colima, `hnswdev` container). FAISS clean and trace built (generic, about 3 min each). SIFT1M downloaded; index built (141 s, 6 threads).
 - 2026-12-01 ~02:30 UTC: all C++ and Python components written. `tests/run_all.sh`: 7 PASS, 0 FAIL, 5 SKIP (server-only).
+- 2026-12-01 ~03:30 UTC, pre-launch audit: a clean clone of origin/main in the container (`tools/setup.sh` against the existing /data, then `tests/run_all.sh`) gave 7 PASS, 0 FAIL, 5 SKIP, the same as the working copy. FAISS configures with `FAISS_OPT_LEVEL=avx2` (target `faiss_avx2`), but an x86 build cannot be tried on ARM. Fixes:
+  - `classify_data_src` now handles the SKL/SKX kernel encoding (level only in `mem_lvl_num` + `remote`). Before the fix, remote DRAM samples would have been classified as "other". T10 has the kernel-table cases.
+  - `perf_probe.sh` checks that every event is available (G1 if not). T6 plumbing covers it.
+  - `git_push.sh` never prompts and autostashes on rebase.
+  - The background pusher is pinned to node 1.
+  - `setup.sh` warns when DATA_ROOT has < 40 GB free.
+  - The runbook gains step 0 (deploy key, disk).
 - 2026-12-01: A's changes applied: PEBS tuning on the top 10% by pilot sample count, H4 zero / < 5 counts reported, G2 narrowed, ldlat 30 everywhere with the threshold in manifests, F6 shows L3/local/remote. T10 extended. Suite: 7 PASS, 0 FAIL, 5 SKIP.
 
 ## Definitions (Section 3 of the project prompt, verbatim)

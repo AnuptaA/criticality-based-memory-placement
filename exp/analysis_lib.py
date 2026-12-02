@@ -145,6 +145,7 @@ def budget_count(universe, pct):
 # Linux perf_mem_data_src bitfields (include/uapi/linux/perf_event.h).
 LVL_NA, LVL_HIT, LVL_MISS, LVL_L1, LVL_LFB, LVL_L2, LVL_L3 = 0x1, 0x2, 0x4, 0x8, 0x10, 0x20, 0x40
 LVL_LOC_RAM, LVL_REM_RAM1, LVL_REM_RAM2, LVL_REM_CCE1, LVL_REM_CCE2 = 0x80, 0x100, 0x200, 0x400, 0x800
+LVLNUM_ANY_CACHE, LVLNUM_LFB, LVLNUM_RAM, LVLNUM_PMEM = 0xB, 0xC, 0xD, 0xE
 SOURCES = ("l1", "lfb", "l2", "l3", "local_dram", "remote_dram", "remote_cache", "other")
 
 
@@ -169,9 +170,15 @@ def classify_data_src(ds):
             return "l2"
         if lvl & LVL_L3:
             return "l3"
-    if lvl in (0, LVL_NA) and lvl_num:
-        return {1: "l1", 2: "l2", 3: "l3", 0xC: "lfb", 0xD: "remote_dram" if remote else "local_dram"}.get(
-            lvl_num, "other")
+    # Kernels >= 5.x on SKL/SKX (intel_pmu_pebs_data_source_skl) encode some L3
+    # misses only through mem_lvl_num + remote, with mem_lvl = HIT (no level
+    # bit): e.g. remote DRAM = LVLNUM_RAM | REM, remote cache = LVLNUM_ANY_CACHE | REM.
+    if lvl_num and not (lvl & LVL_MISS):
+        if lvl_num == LVLNUM_RAM:
+            return "remote_dram" if remote else "local_dram"
+        if lvl_num in (LVLNUM_ANY_CACHE, 3) and remote:
+            return "remote_cache"
+        return {1: "l1", 2: "l2", 3: "l3", LVLNUM_LFB: "lfb"}.get(lvl_num, "other")
     return "other"
 
 

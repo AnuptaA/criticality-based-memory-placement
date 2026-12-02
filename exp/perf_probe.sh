@@ -2,6 +2,8 @@
 # Gate G1 probe: can perf start counters disabled (-D -1) and toggle them via
 # --control fifo:CTL,ACK with acks, so that counts outside the window are
 # excluded? Uses build/pebs_synth probe (known spin outside and inside).
+#   Then exp/perf_events_check.py: every G1-G4 counter event is in `perf list`
+#   and both PEBS events open; otherwise G1 (PERF_ALLOW_MISSING=1 after A approves).
 #   pass  -> writes $PERF_DIR/.perf_probe_ok and results/env/<host>/perf_probe.json
 #   fail  -> writes results/gates/G1.md and exits 11 (stop and report to A;
 #            never fall back on our own)
@@ -41,8 +43,15 @@ if [ "$ok" != 1 ]; then
   gate $EXIT_G1 G1 "perf control FIFO accepted but counts are not restricted to the window. $detail.
 Approved fallbacks (only after A says so): PERF_MODE=amortized, then PERF_MODE=subtracted."
 fi
-touch "$PERF_DIR/.perf_probe_ok"
 d="$REPO/results/env/$(hostname -s)"; mkdir -p "$d"
+# Every counter (G1-G4) and PEBS event must exist / open on this machine.
+if ! evmsg=$(python3 "$REPO/exp/perf_events_check.py" --perf "$PERF" --out "$d/perf_events.json" 2>&1); then
+  gate $EXIT_G1 G1 "perf events missing on this machine (details: results/env/$(hostname -s)/perf_events.json).
+$evmsg
+Options for A: approve PERF_ALLOW_MISSING=1 (missing events are skipped and recorded per row in missing_events), or substitute event names."
+fi
+echo "$evmsg"
+touch "$PERF_DIR/.perf_probe_ok"
 printf '{"perf_version": "%s", "inside_X": %s, "inside_2X": %s, "inside_0": %s, "X": %s, "result": "pass"}\n' \
   "$ver" "$c1" "$c2" "$c0" "$X" >"$d/perf_probe.json"
 echo "perf_probe: PASS ($detail)"

@@ -38,7 +38,7 @@ Units: latencies in µs, counters in raw event counts, cycles in core cycles.
 ## Other
 
 - `index/index_manifest_<host>.json`: the index's sha256, recall@10 at ef 16/64/256, build parameters, and FAISS library and SIMD level.
-- `env/<host>/`: environment record (`uname`, `perf --version`, `lscpu`, `numactl --hardware`, `perf list`, kernel settings, gcc, FAISS stamps, index sha256, `perf_probe.json`).
+- `env/<host>/`: environment record (`uname`, `perf --version`, `lscpu`, `numactl --hardware`, `perf list`, kernel settings, gcc, FAISS stamps, index sha256, `perf_probe.json`, `perf_events.json` (per-group chosen/missing counter events, PEBS events open or not)).
 - `gates/`: decision-gate reports (`G0_info.md` is informational; `G*.md` means the run stopped there).
 - `logs/<step>.log`: timestamped logs of `exp/run_all.sh` steps. `.checkpoints/<step>.done`: completed steps.
 - Older text results (`chase_*.txt`, `hnsw_all_*.txt`, `*_hotness_vs_proxy.txt`) are kept as is.

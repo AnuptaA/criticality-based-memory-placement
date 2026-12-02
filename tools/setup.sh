@@ -54,6 +54,12 @@ step_programs() {
 step_data() {
   log "step data"
   mkdir -p "$SIFT_DIR"
+  # E3 keeps PEBS perf.data (several GB per main run); warn early if DATA_ROOT is small.
+  local free_gb; free_gb=$(df -P -BG "$DATA_ROOT" | awk 'NR==2 {gsub("G","",$4); print $4}')
+  log "free space at DATA_ROOT=$DATA_ROOT: ${free_gb} GB ($(df -P "$DATA_ROOT" | awk 'NR==2 {print $1}'))"
+  if [ "${free_gb:-0}" -lt 40 ]; then
+    log "WARN: < 40 GB free at $DATA_ROOT. See NOTES.md runbook step 0 (export DATA_ROOT=/mydata); E3 may run out of disk."
+  fi
   declare -A SIZES=([sift_base.fvecs]=516000000 [sift_query.fvecs]=5160000
                     [sift_groundtruth.ivecs]=4040000 [sift_learn.fvecs]=51600000)
   local ok=1

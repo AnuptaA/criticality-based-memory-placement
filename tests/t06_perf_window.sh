@@ -16,8 +16,20 @@ PERF_DIR="$O/perfdir" python3 "$REPO/exp/perf_run.py" --group G1 --csv "$O/x.csv
 PERF_MODE=bogus PERF_DIR="$O/perfdir" python3 "$REPO/exp/perf_run.py" --group G1 --csv "$O/x.csv" --run-id t6 --placement local --ef 16 >/dev/null 2>&1
 [ $? = 2 ] || fail "unknown PERF_MODE must be rejected"
 python3 "$REPO/exp/perf_run.py" --group G2 --csv "$O/x.csv" --run-id t6 --placement remote --ef 64 --dry-run | grep -q 'mode=fifo' || fail "dry-run"
+# event detection: fake perf whose listing lacks one event, or whose PEBS record fails
+all_ev=$(cd "$REPO/exp" && python3 -c 'import perf_run; print("\n".join(e for g in perf_run.GROUPS.values() for s in g for e in s))')
+mkfake() {  # name listing_filter record_rc
+  printf '%s\n' "$all_ev" | grep -v "$2" >"$O/$1.list"
+  printf '#!/bin/sh\n[ "$1" = list ] && cat "%s" && exit 0\n[ "$1" = record ] && exit %s\nexit 1\n' "$O/$1.list" "$3" >"$O/$1"
+  chmod +x "$O/$1"
+}
+evc() { PERF_DIR="$O/perfdir" python3 "$REPO/exp/perf_events_check.py" --perf "$O/$1" --out "$O/$1.json" >"$O/$1.log" 2>&1; }
+mkfake ev_ok '^$' 0;          evc ev_ok;  [ $? = 0 ] || fail "event check with all events should pass: $(cat "$O/ev_ok.log")"
+mkfake ev_nounc unc_m_cas 0;  evc ev_nounc; [ $? = 11 ] && grep -q 'unc_m_cas_count.rd' "$O/ev_nounc.log" || fail "missing uncore event must stop at G1 and be named"
+PERF_ALLOW_MISSING=1 evc ev_nounc || fail "PERF_ALLOW_MISSING=1 should continue"
+mkfake ev_nopebs '^$' 1;      evc ev_nopebs; [ $? = 11 ] && grep -q 'PEBS:mem_load_l3_miss_retired.remote_dram:pp' "$O/ev_nopebs.log" || fail "unopenable PEBS event must stop at G1"
 if ! have_pmu || [ "$(numa_nodes)" -lt 2 ]; then
-  skip "plumbing OK (G1 stop on broken/old perf, no fallback without probe, mode validation); server half needs perf + PMU"
+  skip "plumbing OK (G1 stop on broken/old perf, no fallback without probe, mode validation, event detection); server half needs perf + PMU"
 fi
 # --- server half
 GATES="$O/gates" "$REPO/exp/perf_probe.sh" >"$O/probe.log" 2>&1 || fail "perf probe failed: $(tail -3 "$O/probe.log")"

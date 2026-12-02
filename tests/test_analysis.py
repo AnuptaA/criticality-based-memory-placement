@@ -81,6 +81,25 @@ def t10(fix, work):
     check((int(s), int(e)) == (28656, 32752), "page_byte_range(7, 16)")
     for src in al.SOURCES:
         check(al.classify_data_src(al.encode_data_src(src)) == src, f"data_src round trip {src}")
+    # Kernel pebs_data_source encodings (arch/x86/events/intel/ds.c): default table
+    # and the SKL/SKX overrides (intel_pmu_pebs_data_source_skl), which set no level bit.
+    def ds(lvl, num=0, rem=0, op=0x2):
+        return op | (lvl << 5) | (num << 33) | (rem << 37)
+    H = al.LVL_HIT
+    kernel_cases = [
+        (ds(H | al.LVL_L1, 1), "l1"), (ds(H | al.LVL_L3, 3), "l3"),
+        (ds(H | al.LVL_LOC_RAM, al.LVLNUM_RAM), "local_dram"),                 # 0x0a/0x0c default
+        (ds(H | al.LVL_REM_RAM1, al.LVLNUM_RAM, 1), "remote_dram"),            # 0x0d default
+        (ds(H | al.LVL_REM_RAM1, 3, 1), "remote_dram"),                        # 0x0b default
+        (ds(H | al.LVL_REM_CCE1, 3, 1), "remote_cache"),                       # 0x08 default
+        (ds(H, al.LVLNUM_RAM, 1), "remote_dram"),                              # 0x0b SKL/SKX
+        (ds(H, al.LVLNUM_ANY_CACHE, 1), "remote_cache"),                       # 0x0c/0x0d SKL/SKX
+        (ds(H, 4), "other"), (ds(H, al.LVLNUM_PMEM, 1), "other"),              # 0x08/0x09 SKL/SKX (L4/PMEM)
+        (ds(al.LVL_MISS, 3, op=0x2), "other"),                                 # 0x00 unknown L3
+        (ds(al.LVL_NA), "other"),
+    ]
+    for v, want in kernel_cases:
+        check(al.classify_data_src(v) == want, f"data_src kernel encoding {v:#x} -> {want} (got {al.classify_data_src(v)})")
 
     # (b) tiny fixture end to end: parse_perf + page_metrics vs hand-computed values
     r, pm = run_tiny(fix, work)

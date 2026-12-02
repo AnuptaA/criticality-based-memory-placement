@@ -78,7 +78,9 @@ make -q -C "$REPO" FAISS_ROOT="$FAISS_ROOT" FAISS_OPT_LEVEL="$FAISS_OPT_LEVEL" a
   || { echo "run_all: binaries out of date; run tools/setup.sh --only programs first" >&2; exit 1; }
 
 notes() { printf -- '- %s %s\n' "$(date '+%F %T')" "$*" >>"$REPO/NOTES.md"; }
-( while sleep 1200; do "$REPO/tools/git_push.sh" "auto: progress push ($(date +%T))" >/dev/null 2>&1; done ) &
+# Background pusher runs on node 1's CPUs so it never competes with timed runs (pinned to node 0).
+PIN=(); [ "$(numa_nodes)" -ge 2 ] && command -v numactl >/dev/null && PIN=(numactl --cpunodebind=1)
+( while sleep 1200; do "${PIN[@]}" "$REPO/tools/git_push.sh" "auto: progress push ($(date +%T))" >/dev/null 2>&1; done ) &
 PUSHER=$!
 trap 'kill $PUSHER 2>/dev/null' EXIT
 
