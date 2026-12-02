@@ -51,12 +51,19 @@ PEBS_BASES = {a: b + 0x5000000 for a, b in TRACE_BASES.items()}  # different pro
 # Expected values (hand-computed; see tests/test_analysis.py)
 EXPECT = {
     ("codes", 0): {"H": 7, "C_proxy": 2.0, "M": 300, "C_hw": 75.0, "W": 4000, "n_nodes": 8,
-                   "approach_share_f10": 4 / 7, "frac_l3": 0.5, "frac_remote_dram": 0.5},
-    ("codes", 1): {"H": 2, "C_proxy": 2.0, "M": 200, "C_hw": 200 / 3, "n_nodes": 8},
-    ("codes", 2): {"H": 0, "C_proxy": 0.0, "M": 0, "n_nodes": 0},
-    ("neighbors", 0): {"H": 8, "C_proxy": 8.0, "M": 500, "C_hw": 500.0, "n_nodes": 16},
-    ("offsets", 0): {"H": 8, "C_proxy": 8.0, "n_nodes": 16},
+                   "approach_share_f10": 4 / 7, "frac_l3": 0.5, "frac_remote_dram": 0.5, "B": 7 * 512},
+    ("codes", 1): {"H": 2, "C_proxy": 2.0, "M": 200, "C_hw": 200 / 3, "n_nodes": 8, "B": 2 * 512},
+    ("codes", 2): {"H": 0, "C_proxy": 0.0, "M": 0, "n_nodes": 0, "B": 0},
+    # B: level-0 list reads node 0 x5 (3 valid) + node 3 x2 (4 valid, full); level-1 read node 0 x1 (1 valid)
+    ("neighbors", 0): {"H": 8, "C_proxy": 8.0, "M": 500, "C_hw": 500.0, "n_nodes": 16,
+                       "B": 4 * (5 * 3 + 2 * 4) + 4 * (1 * 1)},
+    ("offsets", 0): {"H": 8, "C_proxy": 8.0, "n_nodes": 16, "B": 8 * 8},
 }
+# valid neighbors per (node, level) for B; node 0 has 2 levels (slots 4, 2), others 1 (slots 4)
+NVALID = np.zeros((N_NODES, 2), np.uint8)
+NVALID[:, 0] = 2
+NVALID[0] = (3, 1)
+NVALID[3, 0] = 4
 # H4 on the tiny universe (5 pages): top 10% by H = 1 page = neighbors page 0
 # (H=8, ties with offsets page 0 broken by array order), which has 5 remote-miss
 # samples -> no zero / < 5 pages.
@@ -93,6 +100,7 @@ def write_tiny(d, pebs_bases):
     with open(os.path.join(tr, "upper_lists.csv"), "w") as f:
         f.write("node,level,count\n0,1,1\n")
     wjson(os.path.join(tr, "layout.json"), layout(111, TRACE_BASES, SIZES))
+    write_tiny_index(d)
     wjson(os.path.join(tr, "manifest.json"), {"query_set": "learn", "nq": 10, "ef": 64, "f_values": [10, 20, 30],
                                               "cum_nneighbor_per_level": CUM, "index_sha256": "tiny"})
     # PEBS runs (pid 222): remote-miss and load-latency under remote.
@@ -121,6 +129,38 @@ def write_tiny(d, pebs_bases):
                                               "ldlat_threshold": thr}}
         with open(os.path.join(pb, name + ".run.jsonl"), "w") as f:
             f.write(json.dumps(run) + "\n")
+
+
+def write_tiny_index(d):
+    """Minimal IndexHNSWFlat file (header + HNSW arrays; no storage) whose lists
+    have NVALID valid entries, plus graph_dump-style offsets/levels/indegree0."""
+    import struct
+    levels = np.ones(N_NODES, np.int32)
+    levels[0] = 2
+    nb = np.full(int(OFFSETS[-1]), -1, np.int32)
+    indeg = np.zeros(N_NODES, np.uint32)
+    for v in range(N_NODES):
+        for lvl in range(int(levels[v])):
+            for k in range(int(NVALID[v, lvl])):
+                u = (v + 3 * k + 1) % N_NODES
+                nb[int(OFFSETS[v]) + CUM[lvl] + k] = u
+                if lvl == 0:
+                    indeg[u] += 1
+
+    def vec(a, fmt):
+        a = np.asarray(a)
+        return struct.pack("<Q", len(a)) + a.astype(fmt).tobytes()
+    blob = (b"IHNf" + struct.pack("<iqqq", 4, N_NODES, 1 << 20, 1 << 20) + b"\x01" + struct.pack("<i", 1)
+            + vec(np.array([0.5, 0.5]), "<f8") + vec(CUM, "<i4") + vec(levels, "<i4") + vec(OFFSETS, "<u8")
+            + vec(nb, "<i4") + struct.pack("<iiiii", 0, 1, 40, 16, 1))
+    with open(os.path.join(d, "tiny.index"), "wb") as f:
+        f.write(blob)
+    g = os.path.join(d, "graph")
+    os.makedirs(g, exist_ok=True)
+    np.save(os.path.join(g, "offsets.npy"), OFFSETS)
+    np.save(os.path.join(g, "levels.npy"), levels)
+    np.save(os.path.join(g, "indegree0.npy"), indeg)
+    np.save(os.path.join(d, "nvalid_expected.npy"), NVALID)
 
 
 # ---------------------------------------------------------------- t7
@@ -168,6 +208,7 @@ def write_plots(d, chase_csv):
     cols = {"array": arr, "page_index": np.concatenate([np.arange(2400), np.arange(500), np.arange(100)]),
             "n_nodes": 8, "H": H, "C_proxy": H * rng.uniform(0.25, 1, P), "M": H * rng.uniform(0.1, 1, P) * 100,
             "W": H * rng.uniform(0.1, 1, P) * 2000, "C_hw": H * rng.uniform(0.05, 1, P) * 50,
+            "B": H * np.where(arr == "codes", 512, np.where(arr == "neighbors", 4 * rng.integers(8, 33, P), 8)),
             "samples_remote_miss": rng.poisson(50, P), "samples_ldlat": rng.poisson(80, P) + 1}
     hot = H / H.max()
     l3 = np.clip(0.2 + 0.6 * hot, 0, 0.8)
@@ -186,9 +227,17 @@ def write_plots(d, chase_csv):
     import pandas as pd
     pdf = pd.DataFrame(cols)
     pdf.to_csv(os.path.join(c, "page_metrics_ef64.csv"), index=False)
+    # other ef (Change 2): perturbed copies so F11/F12 and per-ef F4-F7 have inputs
+    for ef, k in ((16, 0.6), (256, 1.3)):
+        q = pdf.copy()
+        for m in ("C_proxy", "M", "W", "C_hw"):
+            q[m] = q[m] * rng.uniform(1 - 0.5 * k, 1, P)
+        q["frac_l3"] = np.clip(q["frac_l3"] * k, 0, 0.98)
+        q.to_csv(os.path.join(c, f"page_metrics_ef{ef}.csv"), index=False)
+        np.savez_compressed(os.path.join(dv, f"nodes_ef{ef}.npz"), vec_reads=visits ** k)
     rows = ["round,policy,budget_pct,seed,ef,repeat,mean_us,p50_us,p99_us,recall10,pages_on_node0,pages_failed,"
             "headroom_frac"]
-    eff = {"random": 0.05, "H": 0.6, "C_proxy": 0.58, "M": 0.62, "W": 0.61, "C_hw": 0.63}
+    eff = {"random": 0.05, "H": 0.6, "C_proxy": 0.58, "B": 0.59, "M": 0.62, "W": 0.61, "C_hw": 0.63}
     for b in (5, 10, 25):
         for pol, e in eff.items():
             for s in ((0, 1, 2) if pol == "random" else ("",)):
@@ -196,6 +245,9 @@ def write_plots(d, chase_csv):
                     h = min(1, e * (b / 25) ** 0.5 + (b / 100 if pol == "random" else 0)) + rng.normal(0, 0.02)
                     rows.append(f"{r},{pol},{b},{s},64,{r},300,290,600,0.9675,100,0,{h:.4f}")
     open(os.path.join(c, "e4_placement.csv"), "w").write("\n".join(rows) + "\n")
+    for ef in (16, 256):
+        open(os.path.join(c, f"e4_placement_ef{ef}.csv"), "w").write("\n".join(
+            [rows[0]] + [r.replace(",64,", f",{ef},", 1) for r in rows[1:]]) + "\n")
     rows = ["run_id,placement,ef,threads,group,repeat,nq,cycles,instructions,unc_upi_txl_flits.all_data,mlp,"
             "latency_cycles,aol_cycles,stall_frac,remote_miss_frac,perf_mode,setup_frac"]
     for ef in (16, 64, 256):
@@ -213,6 +265,10 @@ def write_plots(d, chase_csv):
             for b, cnt in enumerate(dist, 1):
                 rows.append(f"{f},{ph},{b},{cnt * 1000}")
     open(os.path.join(c, "phase_hist_ef64.csv"), "w").write("\n".join(rows) + "\n")
+    for ef, sh in ((16, 1.4), (256, 0.7)):
+        out = [rows[0]] + [r if ",approach," not in r else
+                           ",".join(r.split(",")[:3] + [str(int(int(r.split(",")[3]) * sh))]) for r in rows[1:]]
+        open(os.path.join(c, f"phase_hist_ef{ef}.csv"), "w").write("\n".join(out) + "\n")
 
 
 def main():

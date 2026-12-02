@@ -2,6 +2,13 @@
 
 This file is the source of truth for the server-side instance. Read **Current state** and **Server runbook** first.
 
+## Research questions (A, 2026-12-02)
+
+- **RQ1:** Do hotness and criticality rank HNSW index pages differently on disaggregated memory?
+- **RQ2:** What do hardware counters reveal about the gap between them, from cache filtering and from memory-level parallelism?
+- **RQ3:** How do graph structure (hubs) and the search-time setting efSearch shape the relationship between hotness and criticality?
+- **RQ4:** At an equal fast-tier budget, what is the performance difference between placing by each?
+
 ## Current state / next step
 
 *Updated 2026-12-01 (pre-launch audit): local development complete, including A's PEBS tuning criterion and ldlat = 30. A clean clone of origin/main ran `tools/setup.sh` + `tests/run_all.sh` in the container with the same result as below. Audit fixes: SKX data_src decoding, perf event detection gate, non-blocking pushes, disk check (see Log).*
@@ -138,6 +145,15 @@ Exit codes used by the scripts: G0=10, G1=11, G2=12, G3=13, G4=14, SKIP=77.
   - `page_metrics.py` refuses (exit 3, G4) any load-latency run whose manifest threshold is not 30.
 - **Single-node machines:** `hnsw_run --placement local` skips migration and verification (status `single-node`), because the container blocks `move_pages`. `remote` and `pages:` exit 77 (SKIP).
 
+- **Scope additions (A, 2026-12-02).**
+  - **Change 1, bytes-moved metric B** (a third baseline, after the SHINE paper's reasoning). Definition under Definitions. B is in `page_metrics` (column `B`), all rank comparisons (F4 Spearman matrix, `results/csv/rank_compare.csv` with Spearman and top-1/5/10% overlap for every metric pair and ef, F5 capture curves), `make_pagelists` (policy `B` at 5/10/25%), E4 and the policy figures (F7, F11). T10 has hand-computed B values.
+  - **B's neighbor-list size (A, 2026-12-02):** the actual neighbors, i.e. the entries before the first −1, not the allocated slots and not counting the −1 sentinel read. `tools/nbr_counts.py` parses the FAISS index file (`IHNf` layout at the pinned commit) and must match `graph_dump`'s `offsets`, `levels` and level-0 in-degree exactly (else exit 3, G4). Output: `$TRACE_DIR/graph/nvalid.npy` (uint8, node × level).
+  - **E4 at ef 64 includes B in the same interleaved session.** E3 at ef 64 ran before Change 1 was merged, so step `e3_b64` recomputes `page_metrics_ef64` with B from E3's saved PEBS runs (tuning and sampling are skipped because their outputs exist; no new samples). E4 at ef 64 then runs once, with B.
+  - **Change 2, hardware criticality across efSearch (RQ3).** E3 also runs at ef 16 and ef 256 (`E3_EF`), each with its own pilot and tuning under the same G2 rules. ef 64 keeps its original paths. Other ef use `$PERF_DIR/e3_ef{ef}`, `results/derived/pebs/ef{ef}/` (tune.json, e3_summary.json, PEBS tables), `page_metrics_ef{ef}.csv` and `results/gates/G2_ef{ef}.md`. Raw perf.data for ef ≠ 64 carries `_ef{ef}` in its name. Then, if time allows, E4 at ef 16 and 256 (`E4_EF`), with all policies including B and local/remote bounds per session: `exp/pagelists/ef{ef}/`, `runs/e4_ef{ef}`, `e4_placement_ef{ef}.csv`.
+  - **New figures:** F11 = Spearman(H, X) vs efSearch for each other metric X. F12 = small multiples vs efSearch: top-1% and top-10% visit share; approach-phase share of vector reads (f = 10/20/30 in the paper version, 20 in the talk version); fraction of top-10%-by-H pages served mostly from L3. F4–F7 are also produced per ef (`_ef16`, `_ef256` suffixes; ef 64 keeps the original names) where data exists.
+  - **Operator choice, to confirm with A:** "served mostly from L3" (F12) = more than 50% of the page's sampled ≥ 30-cycle loads under `remote` come from L3, among top-10%-by-H pages with ≥ 1 load-latency sample.
+  - **Order after the core run reaches E4:** e4 (ef 64, with B) → e3_ef16 → e3_ef256 → plots → e1b → e4_ef16 → e4_ef256 → plots_final. Drop from the end if time runs short. Everything pushed with final plots by Dec 2 21:30.
+
 ## Local results (container, informational only)
 
 - Index: recall@10 = 0.80754 / 0.96746 / 0.99737 at ef 16 / 64 / 256, matching the c6420 numbers.
@@ -195,6 +211,7 @@ Exit codes used by the scripts: G0=10, G1=11, G2=12, G3=13, G4=14, SKIP=77.
   - level-0 in-degree;
   - N₁₀: number of training queries whose *exact* 10 nearest neighbors include the node.
 - **Phase:** within one query, steps are numbered in order: upper-level expansions first, then level-0 expansions. Approach = upper-level steps plus the first f% of level-0 expansions; converge = the rest. Compute for f ∈ {10, 20, 30}; A picks the headline value later.
+- **Bytes moved (A, 2026-12-02):** B(p) = Σ_{r ∈ R(p)} bytes(r), where bytes(r) = 512 for a vector read (code_size), 4 × (number of neighbor entries in the list read at that level) for a neighbor-list read, and 8 for an offsets read. Computed from the same training traces as H and C_proxy. "Number of neighbor entries" = the list's valid entries before the first −1 (A, 2026-12-02).
 - **Headroom fraction recovered** by placement P: (T_remote − T_P) / (T_remote − T_local), where T is mean latency over evaluation queries.
 
 Implementation notes on the definitions:

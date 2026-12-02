@@ -7,6 +7,10 @@ run's layout), including pages with zero reads.
 Metrics (NOTES.md "Definitions"):
   H        = number of reads attributed to the page
   C_proxy  = sum over reads of 1/b(r)
+  B        = sum over reads of bytes(r) (A, 2026-12-02): 512 per vector read,
+             4 x nvalid[v, L] per level-L neighbor-list read of v (valid
+             entries before the first -1; tools/nbr_counts.py), 8 per offsets
+             read. Same training traces as H and C_proxy.
   M        = N  x remote-DRAM-miss samples on the page        (under remote)
   W        = N_l x summed sampled load latency on the page    (under remote)
   C_hw     = N  x sum over remote-miss samples on p of 1/b̄(node(i)); 1 for
@@ -51,7 +55,7 @@ LDLAT = 30  # must match exp/pebs.py
 SCHEMA = ["array", "page_index", "n_nodes", "H", "C_proxy", "M", "W", "C_hw", "samples_remote_miss",
           "samples_ldlat", "frac_l1", "frac_l2", "frac_l3", "frac_local_dram", "frac_remote_dram",
           "approach_share_f10", "approach_share_f20", "approach_share_f30", "contains_hub_top1",
-          "contains_hub_top5", "indegree_max", "n10_max"]
+          "contains_hub_top5", "indegree_max", "n10_max", "B"]
 EXTRA = ["frac_lfb", "frac_remote_cache", "frac_other", "samples_ldlat_local", "frac_l1_local", "frac_l2_local",
          "frac_l3_local", "frac_local_dram_local", "frac_remote_dram_local", "frac_lfb_local", "H_vec", "H_nbr",
          "H_off"]
@@ -142,6 +146,19 @@ def build(args):
     out["H"] = {"codes": H_vec, "neighbors": H_nb, "offsets": H_off}
     out["C_proxy"] = {"codes": bincount(pg_codes, vec_proxy, npg["codes"]), "neighbors": H_nb.copy(),
                       "offsets": H_off.copy()}
+    if args.nvalid:
+        nv = np.load(args.nvalid)
+        if nv.ndim != 2 or nv.shape[0] != n:
+            raise al.AnalysisError(f"nvalid {args.nvalid}: shape {nv.shape}, expected ({n}, levels)")
+        up_lvl = up["level"].to_numpy(np.int64)
+        if len(up_lvl) and up_lvl.max() >= nv.shape[1]:
+            raise al.AnalysisError(f"nvalid has {nv.shape[1]} levels; trace reads level {up_lvl.max()}")
+        nb0_bytes = nbr0 * 4.0 * nv[:n, 0]
+        up_bytes = up_cnt * 4.0 * (nv[up_nodes, up_lvl].astype(np.float64) if len(up_lvl) else np.zeros(0))
+        out["B"] = {"codes": float(al.CODE_SIZE) * H_vec,
+                    "neighbors": bincount(pg_nb0, nb0_bytes, npg["neighbors"]) + bincount(up_pg, up_bytes,
+                                                                                         npg["neighbors"]),
+                    "offsets": 8.0 * H_off}
     out["n_nodes"] = {"codes": bincount(pg_codes, np.ones(n), npg["codes"]),
                       "neighbors": bincount(pg_nb0, np.ones(n), npg["neighbors"]),
                       "offsets": bincount(pg_off, np.ones(n), npg["offsets"])}
@@ -239,7 +256,11 @@ def build(args):
         "has_pebs": bool(pebs),
         "ldlat_threshold": LDLAT if any(k.startswith("ldlat") for k in pebs) else None,
         "served_from_note": "L1/L2 fractions ~0 by construction (ldlat 30 cycles); report L3 vs local vs remote DRAM", "hubness": bool(args.hubness),
-        "trace_totals": {"H": float(df["H"].sum()), "C_proxy": float(df["C_proxy"].sum())},
+        "trace_totals": {"H": float(df["H"].sum()), "C_proxy": float(df["C_proxy"].sum()),
+                         "B": float(df["B"].sum()) if df["B"].notna().any() else None},
+        "nvalid": os.path.abspath(args.nvalid) if args.nvalid else None,
+        "nvalid_sha256": al.sha256_file(args.nvalid) if args.nvalid else None,
+        "B_definition": "512 B per vector read; 4 x valid neighbors (before first -1) per list read; 8 B per offsets read",
     }
     meta.update(extras)
     return df, meta
@@ -250,6 +271,7 @@ def main(argv=None):
     ap.add_argument("--trace-dir", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--hubness")
+    ap.add_argument("--nvalid", help="tools/nbr_counts.py output (valid neighbors per node and level); enables B")
     ap.add_argument("--remote-miss", dest="remote_miss")
     ap.add_argument("--period-remote-miss", type=float, default=None)
     ap.add_argument("--ldlat-remote", dest="ldlat_remote")

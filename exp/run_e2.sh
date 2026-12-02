@@ -16,11 +16,13 @@ K="$TRACE_DIR/knn10_learn.npy"
 if [ ! -f "$K.manifest.json" ] || [ "$(jq -r .nq "$K.manifest.json")" != "$KNN_NQ" ]; then
   "${NUMACTL[@]}" "$BIN/knn_exact" --data "$SIFT_DIR" --nq "$KNN_NQ" --threads "$NPROC" --out "$K" || exit 1
 fi
+NV="$G/nvalid.npy"  # valid neighbors per (node, level), for metric B (A, 2026-12-02)
+[ -f "$NV" ] || python3 "$REPO/tools/nbr_counts.py" --index "$INDEX" --graph-dir "$G" --out "$NV" || exit $EXIT_G4
 python3 "$REPO/tools/hubness.py" --graph-dir "$G" --knn "$K" --out "$TRACE_DIR/hubness.npz" || exit 1
 cp "$TRACE_DIR/hubness.npz" "$DERIVED/hubness.npz"; cp "$TRACE_DIR/hubness.manifest.json" "$DERIVED/"
 for ef in "${EFS[@]}"; do
   python3 "$REPO/exp/e2_summarize.py" --trace-dir "$TRACE_DIR/ef$ef" --ef "$ef" --hubness "$TRACE_DIR/hubness.npz" || exit 1
   # trace-only page metrics (PEBS columns empty); E3 overwrites ef64 with the full version
-  python3 "$REPO/exp/page_metrics.py" --trace-dir "$TRACE_DIR/ef$ef" --hubness "$TRACE_DIR/hubness.npz" \
+  python3 "$REPO/exp/page_metrics.py" --trace-dir "$TRACE_DIR/ef$ef" --hubness "$TRACE_DIR/hubness.npz" --nvalid "$NV" \
     --out "$CSV/page_metrics_ef${ef}.csv" || exit $EXIT_G4
 done

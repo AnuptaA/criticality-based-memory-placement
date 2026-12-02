@@ -2,9 +2,9 @@
 """Build fast-memory page lists from per-page metrics.
 
 Budgets: {5, 10, 25}% of the page universe (codes + neighbors + offsets pages).
-Policies: random (seeds 0, 1, 2) and H, C_proxy, M, W, C_hw (descending,
+Policies: random (seeds 0, 1, 2) and H, C_proxy, B, M, W, C_hw (descending,
 ties by (array, page_index)). Policies whose metric column is empty (e.g. no
-PEBS data) are skipped with a message.
+PEBS data) are skipped with a message, unless named in --require (then fatal).
 
 Output format (R1): one line per page,
     array byte_start byte_end page_index_ref
@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import analysis_lib as al  # noqa: E402
 
 BUDGETS = (5, 10, 25)
-METRIC_POLICIES = ("H", "C_proxy", "M", "W", "C_hw")
+METRIC_POLICIES = ("H", "C_proxy", "B", "M", "W", "C_hw")
 SEEDS = (0, 1, 2)
 
 
@@ -83,6 +83,12 @@ def from_metrics(args):
                      "ref_bytes": ref_bytes, "universe": universe, "ef": pm.get("ef"),
                      "index_sha256": pm.get("index_sha256"), "ldlat_threshold": pm.get("ldlat_threshold"),
                      "period_remote_miss": pm.get("period_remote_miss"), "period_ldlat": pm.get("period_ldlat")}
+    required = [x for x in (args.require or "").split(",") if x]
+    for r in required:
+        if r not in METRIC_POLICIES:
+            al.die(f"--require: unknown policy {r}")
+        if r not in df or df[r].isna().all():
+            al.die(f"required policy {r} has no data in {args.metrics}")
     written = []
     for b in BUDGETS:
         count = al.budget_count(universe, b)
@@ -132,6 +138,7 @@ def main(argv=None):
     ap.add_argument("--offsets")
     ap.add_argument("--cum")
     ap.add_argument("--out")
+    ap.add_argument("--require", help="comma-separated metric policies that must have data (else fatal)")
     a = ap.parse_args(argv)
     if a.vectors:
         from_vectors(a)

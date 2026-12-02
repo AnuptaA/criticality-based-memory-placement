@@ -28,11 +28,14 @@ import analysis_lib as al  # noqa: E402
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
     "#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")
 INK, INK2, GRID, NEUTRAL = "#191919", "#666666", "#e7e7e7", "#9c9c9c"
-POLICY_COLOR = {"H": BLUE, "C_proxy": ORANGE, "M": AQUA, "W": YELLOW, "C_hw": MAGENTA, "random": NEUTRAL}
+POLICY_COLOR = {"H": BLUE, "C_proxy": ORANGE, "M": AQUA, "W": YELLOW, "C_hw": MAGENTA, "B": GREEN,
+                "random": NEUTRAL}
 POLICY_LABEL = {"H": "Hotness H", "C_proxy": "Proxy C_proxy", "M": "Miss count M", "W": "Latency-weighted W",
-                "C_hw": "HW criticality C_hw", "random": "Random"}
+                "C_hw": "HW criticality C_hw", "B": "Bytes moved B", "random": "Random"}
 PLACEMENT_COLOR = {"local": BLUE, "remote": ORANGE}
-METRICS = ["H", "C_proxy", "M", "W", "C_hw"]
+METRICS = ["H", "C_proxy", "B", "M", "W", "C_hw"]
+EFS = (16, 64, 256)  # ef 64 figures keep their original names; other ef get a _ef{ef} suffix
+PER_EF = ("F4", "F5", "F6", "F7")
 
 STYLES = {
     "paper": {
@@ -163,8 +166,98 @@ def F3(ctx, st):
     return fig
 
 
-def _pm(ctx):
-    return pd.read_csv(need(os.path.join(ctx.csv, f"page_metrics_ef{ctx.ef}.csv")))
+def _pm(ctx, ef=None):
+    return pd.read_csv(need(os.path.join(ctx.csv, f"page_metrics_ef{ctx.ef if ef is None else ef}.csv")))
+
+
+def e4_csv_name(ef):
+    return "e4_placement.csv" if ef == 64 else f"e4_placement_ef{ef}.csv"
+
+
+def l3_mostly_frac(pm, frac=0.10):
+    """Fraction of the top-10%-by-H pages (with >= 1 load-latency sample under
+    remote) whose sampled loads come mostly (> 50%) from L3."""
+    if "frac_l3" not in pm or pm["frac_l3"].isna().all():
+        return np.nan, 0, 0
+    n = al.budget_count(len(pm), frac * 100)
+    top = al.top_n(pm["H"].fillna(0).to_numpy(np.float64), pm["array"].to_numpy(), pm["page_index"].to_numpy(), n)
+    t = pm.iloc[top]
+    has = t["samples_ldlat"].fillna(0) > 0
+    return float((t.loc[has, "frac_l3"] > 0.5).mean()) if has.any() else np.nan, int(has.sum()), len(t)
+
+
+def F11(ctx, st):
+    """Spearman(H, X) over pages vs efSearch, one line per other metric X."""
+    pms = {ef: _pm(ctx, ef) for ef in EFS if os.path.exists(os.path.join(ctx.csv, f"page_metrics_ef{ef}.csv"))}
+    if len(pms) < 2:
+        raise Skip("page metrics for fewer than two ef values")
+    fig, ax = plt.subplots(figsize=STYLES[st]["figsize"], constrained_layout=True)
+    efs = sorted(pms)
+    for m in METRICS[1:]:
+        ys = [al.spearman(pms[e]["H"].fillna(0), pms[e][m].fillna(0)) if m in pms[e] and pms[e][m].notna().any()
+              else np.nan for e in efs]
+        if np.all(np.isnan(ys)):
+            continue
+        ax.plot(efs, ys, color=POLICY_COLOR[m], marker="o", label=POLICY_LABEL[m])
+    ax.set_xscale("log", base=2)
+    ax.set_xticks(efs, [str(e) for e in efs])
+    ax.minorticks_off()
+    ax.set_xlabel("efSearch")
+    ax.set_ylabel("Spearman ρ with hotness H")
+    legend(ax, st, "lower left")
+    title(ax, st, "Hotness vs criticality across efSearch")
+    return fig
+
+
+def F12(ctx, st):
+    """Small multiples vs efSearch: visit concentration, approach-phase share,
+    and top-10%-by-H pages served mostly from L3 (under remote)."""
+    efs = [e for e in EFS if os.path.exists(os.path.join(ctx.derived, f"nodes_ef{e}.npz"))]
+    if len(efs) < 2:
+        raise Skip("trace summaries for fewer than two ef values")
+    conc = {1: [], 10: []}
+    for e in efs:
+        v = np.sort(np.load(os.path.join(ctx.derived, f"nodes_ef{e}.npz"))["vec_reads"].astype(float))[::-1]
+        for q in conc:
+            conc[q].append(v[: max(1, int(len(v) * q / 100))].sum() / max(v.sum(), 1) * 100)
+    fs = (10, 20, 30) if st == "paper" else (20,)
+    app = {f: [] for f in fs}
+    for e in efs:
+        p = os.path.join(ctx.csv, f"phase_hist_ef{e}.csv")
+        d = pd.read_csv(p) if os.path.exists(p) else None
+        for f in fs:
+            if d is None or f not in set(d.f):
+                app[f].append(np.nan)
+                continue
+            s = d[d.f == f]
+            app[f].append(s.loc[s.phase == "approach", "count"].sum() / max(s["count"].sum(), 1) * 100)
+    l3 = []
+    for e in efs:
+        p = os.path.join(ctx.csv, f"page_metrics_ef{e}.csv")
+        l3.append(l3_mostly_frac(pd.read_csv(p))[0] * 100 if os.path.exists(p) else np.nan)
+    fig, axes = plt.subplots(1, 3, figsize=STYLES[st]["wide"], constrained_layout=True)
+    ax = axes[0]
+    for q, col in ((1, BLUE), (10, ORANGE)):
+        ax.plot(efs, conc[q], color=col, marker="o", label=f"top {q}% of nodes")
+    ax.set_ylabel("% of vector reads")
+    ax.legend(loc="best")  # inside the panel: small multiples
+    ax = axes[1]
+    fcols = {10: AQUA, 20: BLUE, 30: VIOLET}
+    for f in fs:
+        ax.plot(efs, app[f], color=fcols[f], marker="o", label=f"f = {f}%")
+    ax.set_ylabel("Approach-phase share of\nvector reads (%)" + ("" if len(fs) > 1 else f", f = {fs[0]}%"))
+    if len(fs) > 1:
+        ax.legend(loc="best")
+    ax = axes[2]
+    ax.plot(efs, l3, color=YELLOW, marker="o")
+    ax.set_ylabel("Top-10%-by-H pages\nmostly served by L3 (%)")
+    for ax in axes:
+        ax.set_xscale("log", base=2)
+        ax.set_xticks(efs, [str(e) for e in efs])
+        ax.minorticks_off()
+        ax.set_xlabel("efSearch")
+    title(axes[0], st, "Search behaviour across efSearch")
+    return fig
 
 
 def F4(ctx, st):
@@ -184,7 +277,7 @@ def F4(ctx, st):
         for j in range(n):
             ax.text(j, i, f"{mat[i, j]:.2f}", ha="center", va="center", color="white" if mat[i, j] > vmin + 0.6 * (1 - vmin) else INK)
     fig.colorbar(im, ax=ax, label="Spearman ρ over pages")
-    title(ax, st, "Do the rankings agree?")
+    title(ax, st, "Do the rankings agree?" + ("" if ctx.ef == 64 else f" (ef {ctx.ef})"))
     return fig
 
 
@@ -258,7 +351,7 @@ def F6(ctx, st):
 
 
 def F7(ctx, st):
-    d = pd.read_csv(need(os.path.join(ctx.csv, "e4_placement.csv")))
+    d = pd.read_csv(need(os.path.join(ctx.csv, e4_csv_name(ctx.ef))))
     d = d[~d.policy.isin(["local", "remote"])]
     if d.empty:
         raise Skip("no policy rows")
@@ -359,10 +452,12 @@ def F10(ctx, st):
     return fig
 
 
-FIGURES = {"F1": F1, "F2": F2, "F3": F3, "F4": F4, "F5": F5, "F6": F6, "F7": F7, "F8": F8, "F9": F9, "F10": F10}
+FIGURES = {"F1": F1, "F2": F2, "F3": F3, "F4": F4, "F5": F5, "F6": F6, "F7": F7, "F8": F8, "F9": F9, "F10": F10,
+           "F11": F11, "F12": F12}
 NAMES = {"F1": "F1_chase", "F2": "F2_latency_vs_ef", "F3": "F3_hubness", "F4": "F4_spearman",
          "F5": "F5_capture", "F6": "F6_served_from", "F7": "F7_headroom", "F8": "F8_counters",
-         "F9": "F9_batch_by_phase", "F10": "F10_approach_vs_rank"}
+         "F9": "F9_batch_by_phase", "F10": "F10_approach_vs_rank", "F11": "F11_spearman_vs_ef",
+         "F12": "F12_behaviour_vs_ef"}
 
 
 class Ctx:
@@ -370,10 +465,12 @@ class Ctx:
         self.csv, self.derived, self.ef = a.csv_dir, a.derived_dir, a.ef
 
 
-def render(ctx, out_dir, only=None):
+def render(ctx, out_dir, only=None, keys=None, suffix=""):
     made, skipped = [], []
     for key, fn in FIGURES.items():
         if only and key not in only:
+            continue
+        if keys is not None and key not in keys:
             continue
         for st in ("paper", "talk"):
             cfg = STYLES[st]
@@ -382,14 +479,14 @@ def render(ctx, out_dir, only=None):
                     fig = fn(ctx, st)
                 except Skip as e:
                     if st == "paper":
-                        print(f"plots: skip {key}: {e}")
-                        skipped.append(key)
+                        print(f"plots: skip {key}{suffix}: {e}")
+                        skipped.append(key + suffix)
                     break
                 if st == "talk":
                     fig.set_size_inches(16, 9)
                 d = os.path.join(out_dir, st)
                 os.makedirs(d, exist_ok=True)
-                path = os.path.join(d, f"{NAMES[key]}.{cfg['ext']}")
+                path = os.path.join(d, f"{NAMES[key]}{suffix}.{cfg['ext']}")
                 fig.savefig(path, dpi=cfg["dpi"])
                 plt.close(fig)
                 made.append(path)
@@ -406,7 +503,19 @@ def main(argv=None):
     ap.add_argument("--ef", type=int, default=64)
     ap.add_argument("--only")
     a = ap.parse_args(argv)
-    render(Ctx(a), a.out_dir, set(a.only.split(",")) if a.only else None)
+    only = set(a.only.split(",")) if a.only else None
+    ctx = Ctx(a)
+    made, skipped = render(ctx, a.out_dir, only)
+    if a.ef == 64:  # per-ef versions of F4-F7 where that ef's data exists
+        for ef in EFS:
+            if ef == 64:
+                continue
+            ctx_e = Ctx(a)
+            ctx_e.ef = ef
+            m, _ = render(ctx_e, a.out_dir, only, keys=PER_EF, suffix=f"_ef{ef}")
+            made += m
+    import rank_compare
+    rank_compare.write_all(a.csv_dir)
     return 0
 
 

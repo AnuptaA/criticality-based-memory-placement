@@ -63,7 +63,8 @@ def record(event, period, placement, nq, out, ef=64, dry=False):
     pdir = os.path.join(env("PERF_DIR", "/tmp"), "pebs")
     os.makedirs(pdir, exist_ok=True)
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-    data = os.path.join(pdir, os.path.basename(out) + ".perf.data")
+    # raw perf.data name carries ef for ef != 64 (E3 at ef 16/256 must not overwrite ef 64's raw data)
+    data = os.path.join(pdir, os.path.basename(out) + ("" if int(ef) == 64 else f"_ef{int(ef)}") + ".perf.data")
     jsonl = out + ".run.jsonl"
     layout = out + ".layout.json"
     for p in (jsonl,):
@@ -98,7 +99,7 @@ def record(event, period, placement, nq, out, ef=64, dry=False):
         al.die("parse_perf failed")
     summ = al.load_json(out + ".summary.json")
     run = json.loads(open(jsonl).read().splitlines()[-1])
-    summ.update({"event": event, "period": period, "placement": placement, "nq": nq,
+    summ.update({"event": event, "period": period, "placement": placement, "nq": nq, "ef": int(ef),
                  "ldlat_threshold": LDLAT if event == "ldlat" else None,
                  "timed_s": run["timed_s"], "throttle_or_lost_in_log": throttled, "perf_data": data})
     al.write_json(out + ".summary.json", summ)
@@ -148,13 +149,16 @@ def h4_from_pages(trace_pm, pages):
 
 def tune(a):
     trace_pm, universe = trace_metrics(a.metrics)
+    pm_ef = al.load_json(a.metrics + ".manifest.json").get("ef") if os.path.exists(a.metrics + ".manifest.json") else None
+    if pm_ef is not None and int(pm_ef) != int(a.ef):
+        al.die(f"tune --ef {a.ef} but {a.metrics} is for ef {pm_ef}")
     os.makedirs(a.pilot_dir, exist_ok=True)
     res, report, failed = {}, [], False
     for event, period_p in (("remote_miss", a.pilot_period_remote), ("ldlat", a.pilot_period_ldlat)):
         attempts = []
         for attempt in range(3):
             pre = os.path.join(a.pilot_dir, f"pilot_{event}_{attempt}")
-            summ = record(event, period_p, "remote", a.pilot_nq, pre, dry=a.dry_run)
+            summ = record(event, period_p, "remote", a.pilot_nq, pre, ef=a.ef, dry=a.dry_run)
             if a.dry_run:
                 break
             pages = pd.read_csv(pre + ".pages.csv")
@@ -178,15 +182,16 @@ def tune(a):
         failed |= status != "ok"
     if a.dry_run:
         return 0
-    al.write_json(a.out, {"target": TARGET, "top_frac": TOP_FRAC, "cap_s": CAP_S, "ldlat_threshold": LDLAT,
+    al.write_json(a.out, {"ef": int(a.ef), "target": TARGET, "top_frac": TOP_FRAC, "cap_s": CAP_S, "ldlat_threshold": LDLAT,
                           "criterion": "top 10% of pages by the pilot's own sample count for the event",
                           "events": res})
     if failed:
-        msg = (f"PEBS sample target unreachable: even the top 10% of pages by pilot sample count cannot reach "
+        msg = (f"ef {a.ef}: PEBS sample target unreachable: even the top 10% of pages by pilot sample count cannot reach "
                f"{TARGET} samples each within ~{CAP_S // 60} min per configuration.\n\n" + "\n".join(report) +
                "\n\nOptions for A: coarser regions (e.g. 64 KB) or top-pages-only analysis.")
         os.makedirs(os.path.join(REPO, "results", "gates"), exist_ok=True)
-        with open(os.path.join(REPO, "results", "gates", "G2.md"), "w") as f:
+        gname = "G2.md" if int(a.ef) == 64 else f"G2_ef{int(a.ef)}.md"
+        with open(os.path.join(REPO, "results", "gates", gname), "w") as f:
             f.write("# Decision gate G2\n\n" + msg + "\n")
         print(msg, file=sys.stderr)
         return EXIT_G2
@@ -198,7 +203,7 @@ def summarize(a):
     pm = pd.read_csv(a.metrics)
     man = al.load_json(a.metrics + ".manifest.json")
     tune_ = al.load_json(a.tune) if a.tune and os.path.exists(a.tune) else {}
-    out = {"ldlat_threshold": man.get("ldlat_threshold"), "period_remote_miss": man.get("period_remote_miss"),
+    out = {"ef": man.get("ef"), "ldlat_threshold": man.get("ldlat_threshold"), "period_remote_miss": man.get("period_remote_miss"),
            "period_ldlat": man.get("period_ldlat"), "h4_main": man.get("h4"), "tune": tune_,
            "served_from_note": "L1/L2 fractions are ~0 by construction (ldlat threshold 30 cycles)"}
     for c in ("frac_l3", "frac_local_dram", "frac_remote_dram"):
@@ -228,6 +233,7 @@ def main(argv=None):
     t.add_argument("--pilot-dir", required=True)
     t.add_argument("--out", required=True)
     t.add_argument("--pilot-nq", type=int, default=20000)
+    t.add_argument("--ef", type=int, default=64)
     t.add_argument("--pilot-period-remote", type=int, default=200)
     t.add_argument("--pilot-period-ldlat", type=int, default=500)
     t.add_argument("--dry-run", action="store_true")
