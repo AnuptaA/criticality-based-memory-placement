@@ -1,0 +1,14 @@
+[2026-12-01 21:39:07] perf_events_check: missing or unopenable events: G4:unc_upi_txl_flits.all_data
+[2026-12-01 21:39:07] perf_events_check: PERF_ALLOW_MISSING=1, continuing (missing uncore events are skipped and recorded)
+[2026-12-01 21:39:07] perf_probe: PASS (instructions counted: inside=X -> 250000185, inside=2X -> 500000200, inside=0 -> 168 (outside spin = 10X, X=50000000); perf 5.15)
+[2026-12-01 21:39:33] parse_perf: 419977 lines, 419977 parsed, 419977 for pid 53558, 419971 mapped ({'codes': 399182, 'offsets': 8141, 'neighbors': 12648, '<unmapped>': 6})
+[2026-12-01 21:39:43] parse_perf: 10973 lines, 10973 parsed, 10973 for pid 53733, 9687 mapped ({'codes': 9011, '<unmapped>': 1286, 'neighbors': 640, 'offsets': 36})
+[2026-12-01 21:39:54] parse_perf: 43551 lines, 43551 parsed, 43551 for pid 53840, 38632 mapped ({'codes': 36013, 'neighbors': 2482, '<unmapped>': 4919, 'offsets': 137})
+[2026-12-01 21:39:54] - remote_miss: attempts [{'period': 200, 'nq': 20000, 'status': 'ok', 'boundary_samples': 6.0, 'pages_with_samples': 128882, 'time_per_query_us': 387.70776644999995}]; choice: {'period': 100, 'nq': 100000, 'est_seconds': 77.54155329, 'est_boundary_samples': 59.99999999999999}; H4 (pilot): {'top10_by_H_pages': 15924, 'zero_samples': 202, 'lt5_samples': 7424, 'frac_zero': 0.012685254961065059, 'frac_lt5': 0.46621451896508415}
+[2026-12-01 21:39:54] - ldlat: attempts [{'period': 500, 'nq': 20000, 'status': 'sparse_pilot', 'boundary_samples': 0.0, 'pages_with_samples': 9214, 'time_per_query_us': 320.75674119999996}, {'period': 125, 'nq': 20000, 'status': 'ok', 'boundary_samples': 1.0, 'pages_with_samples': 32803, 'time_per_query_us': 326.10079045000003}]; choice: {'period': 20, 'nq': 200000, 'est_seconds': 407.6259880625, 'est_boundary_samples': 62.5}
+[2026-12-01 21:41:53] parse_perf: 2599314 lines, 2599314 parsed, 2599314 for pid 54024, 2599313 mapped ({'neighbors': 82846, 'codes': 2463514, 'offsets': 52953, '<unmapped>': 1})
+[2026-12-01 21:44:25] parse_perf: 2564810 lines, 2564810 parsed, 2564810 for pid 54270, 2268661 mapped ({'<unmapped>': 296149, 'codes': 2115019, 'neighbors': 144711, 'offsets': 8931})
+[2026-12-01 21:46:37] parse_perf: 2525790 lines, 2525790 parsed, 2525790 for pid 54539, 2243688 mapped ({'<unmapped>': 282102, 'codes': 2092045, 'neighbors': 142861, 'offsets': 8782})
+[2026-12-01 21:46:59] page_metrics: 159245 pages -> /users/Anupta/repo/results/csv/page_metrics_ef64.csv (H total 143496692)
+[2026-12-01 21:46:59] page_metrics: H4: 0/15924 top-10%-by-H pages with 0 remote-miss samples (0.0%), 10 with < 5 (0.1%)
+[2026-12-01 21:47:00] {"frac_lt5": 0.0006279829188646069, "frac_zero": 0.0, "lt5_samples": 10, "top10_by_H_pages": 15924, "zero_samples": 0}
