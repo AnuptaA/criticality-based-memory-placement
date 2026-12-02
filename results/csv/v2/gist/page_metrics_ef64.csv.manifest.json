@@ -1,0 +1,39 @@
+{
+ "B_definition": "512 B per vector read; 4 x valid neighbors (before first -1) per list read; 8 B per offsets read",
+ "ef": 64,
+ "has_pebs": false,
+ "hubness": true,
+ "index_sha256": "f7f0f4c668075b191110555465f34b9dfd02ce6f144dcd213af9628e70e2c0be",
+ "ldlat_threshold": null,
+ "n_pages": {
+  "codes": 937501,
+  "neighbors": 32290,
+  "offsets": 1954
+ },
+ "nq_trace": 100000,
+ "nvalid": "/users/Anupta/traces/v2/gist/graph/nvalid.npy",
+ "nvalid_sha256": "3403fed49f1472d158e966b5842bd79bf1041965c10cc41814f1c4c037ade3e5",
+ "pebs_runs": {},
+ "period_ldlat": null,
+ "period_remote_miss": null,
+ "query_set": "learn",
+ "ref_base_mod_page": {
+  "codes": 16,
+  "neighbors": 16,
+  "offsets": 16
+ },
+ "ref_bytes": {
+  "codes": 3840000000,
+  "neighbors": 132258112,
+  "offsets": 8000008
+ },
+ "served_from_note": "L1/L2 fractions ~0 by construction (ldlat 30 cycles); report L3 vs local vs remote DRAM",
+ "sha256": "24506eac906b8af8d1c473f45ca30cb865dafe72612bd93c4153a35eecf3ad32",
+ "trace_dir": "/users/Anupta/traces/v2/gist/ef64",
+ "trace_totals": {
+  "B": 541692203676.0,
+  "C_proxy": 54148343.0,
+  "H": 156334733.0
+ },
+ "universe": 971745
+}

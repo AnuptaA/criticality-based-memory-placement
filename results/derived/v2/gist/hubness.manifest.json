@@ -1,0 +1,8 @@
+{
+ "graph": "f7f0f4c668075b191110555465f34b9dfd02ce6f144dcd213af9628e70e2c0be",
+ "k": 10,
+ "knn_sha256": "b6407d1ebc612b9631d58b15a7c5910d9c0c562ce92cfc6469758ba67d479ac9",
+ "n": 1000000,
+ "nq": 20000,
+ "query_set": "learn"
+}
