@@ -75,6 +75,24 @@ def parse_line(line):
     return pid, event, addr, weight, data_src, decoded
 
 
+def probe_fields(perf, perf_data, fields):
+    """True if `perf script -F fields` accepts this perf.data.
+
+    perf 5.15 has no `perf script --max-events`, so start perf script, read
+    one output line, and stop it. A rejected field set makes perf script exit
+    non-zero before printing any sample.
+    """
+    p = subprocess.Popen([perf, "script", "-F", fields, "-i", perf_data],
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    first = p.stdout.readline()
+    if first:
+        p.kill()
+        p.communicate()
+        return True, ""
+    _, err = p.communicate()
+    return p.returncode == 0, err
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     src = ap.add_mutually_exclusive_group(required=True)
@@ -100,14 +118,14 @@ def main(argv=None):
     proc = None
     if args.perf_data:
         # perf script refuses fields the samples lack; try smaller field sets.
+        err = ""
         for fields in ("event,pid,addr,weight,data_src", "event,pid,addr,data_src", "event,pid,addr"):
-            probe = subprocess.run([args.perf, "script", "-F", fields, "-i", args.perf_data, "--max-events", "1"],
-                                   capture_output=True, text=True)
-            if probe.returncode == 0:
+            ok, err = probe_fields(args.perf, args.perf_data, fields)
+            if ok:
                 fields_used = fields
                 break
         if fields_used is None:
-            al.die(f"perf script failed for all field sets: {probe.stderr[:500]}")
+            al.die(f"perf script failed for all field sets: {err[:500]}")
         proc = subprocess.Popen([args.perf, "script", "-F", fields_used, "-i", args.perf_data],
                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1 << 20)
         lines = proc.stdout

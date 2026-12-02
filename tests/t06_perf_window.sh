@@ -27,7 +27,10 @@ evc() { PERF_DIR="$O/perfdir" python3 "$REPO/exp/perf_events_check.py" --perf "$
 mkfake ev_ok '^$' 0;          evc ev_ok;  [ $? = 0 ] || fail "event check with all events should pass: $(cat "$O/ev_ok.log")"
 mkfake ev_nounc unc_m_cas 0;  evc ev_nounc; [ $? = 11 ] && grep -q 'unc_m_cas_count.rd' "$O/ev_nounc.log" || fail "missing uncore event must stop at G1 and be named"
 PERF_ALLOW_MISSING=1 evc ev_nounc || fail "PERF_ALLOW_MISSING=1 should continue"
+mkfake ev_nocore cycle_activity.stalls_l3_miss 0; PERF_ALLOW_MISSING=1 evc ev_nocore
+[ $? = 11 ] && grep -q 'uncore events only' "$O/ev_nocore.log" || fail "PERF_ALLOW_MISSING=1 must not skip a missing core event"
 mkfake ev_nopebs '^$' 1;      evc ev_nopebs; [ $? = 11 ] && grep -q 'PEBS:mem_load_l3_miss_retired.remote_dram:pp' "$O/ev_nopebs.log" || fail "unopenable PEBS event must stop at G1"
+PERF_ALLOW_MISSING=1 evc ev_nopebs; [ $? = 11 ] || fail "PERF_ALLOW_MISSING=1 must not skip an unopenable PEBS event"
 if ! have_pmu || [ "$(numa_nodes)" -lt 2 ]; then
   skip "plumbing OK (G1 stop on broken/old perf, no fallback without probe, mode validation, event detection); server half needs perf + PMU"
 fi

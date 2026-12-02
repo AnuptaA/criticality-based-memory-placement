@@ -252,7 +252,21 @@ def t7(fix, work):
     check(r.returncode == 0, f"parse_perf failed: {r.stderr[-300:]}")
     frac = target_fraction(os.path.join(d, "layout.json"), out)
     check(frac >= 0.95, f"only {frac:.3f} of samples on the target page")
-    return f"{frac:.3f} of synthetic samples mapped to the target page"
+    # --perf-data path against a perf 5.15-like binary: `perf script` has no
+    # --max-events (unknown option, exit 129). Must give identical pages.
+    fake = os.path.join(work, "perf515")
+    with open(fake, "w") as f:
+        f.write("#!/bin/sh\nfor a in \"$@\"; do [ \"$a\" = --max-events ] && "
+                "echo \"  Error: unknown option \\`max-events'\" >&2 && exit 129; done\n"
+                f"[ \"$1\" = script ] && exec cat '{os.path.join(d, 'script.txt')}'\nexit 1\n")
+    os.chmod(fake, 0o755)
+    out2 = os.path.join(work, "t7_perfdata")
+    r = py(os.path.join(EXP, "parse_perf.py"), "--perf-data", os.path.join(d, "script.txt"), "--perf", fake,
+           "--layout", os.path.join(d, "layout.json"), "--out", out2)
+    check(r.returncode == 0, f"parse_perf --perf-data with perf 5.15 (no --max-events) failed: {r.stderr[-300:]}")
+    check(r.returncode == 0 and open(out + ".pages.csv").read() == open(out2 + ".pages.csv").read(),
+          "parse_perf --perf-data and --script-text give different pages")
+    return f"{frac:.3f} of synthetic samples mapped to the target page; --perf-data OK without --max-events"
 
 
 def target_fraction(layout_path, prefix):

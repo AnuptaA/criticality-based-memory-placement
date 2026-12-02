@@ -7,8 +7,10 @@ Called by exp/perf_probe.sh (start of E1a and E3). Checks:
   - PEBS events (exp/pebs.py EVENTS): each must actually open under
     `perf record -e EV -c 1000003 -d -W -- true` (precise modifiers, ldlat).
 Writes a JSON report to --out. Exit 0 if all present, 11 (G1) otherwise;
-PERF_ALLOW_MISSING=1 (only after A approves) downgrades missing events to a
-warning (perf_run.py then skips them and records them in `missing_events`).
+PERF_ALLOW_MISSING=1 (only after A approves) downgrades missing *uncore*
+events (`unc_*`, group G4) to a warning (perf_run.py then skips them and
+records them in `missing_events`). A missing core or PEBS event still stops
+at G1 (A, 2026-12-01: pre-approved for uncore UPI/IMC events only).
 """
 import argparse
 import json
@@ -49,8 +51,13 @@ def main(argv=None):
         json.dump(report, f, indent=1)
     if report["missing"]:
         print("perf_events_check: missing or unopenable events: " + ", ".join(report["missing"]), file=sys.stderr)
+        non_uncore = [m for m in report["missing"] if not m.split(":", 1)[1].startswith("unc_")]
         if os.environ.get("PERF_ALLOW_MISSING") == "1":
-            print("perf_events_check: PERF_ALLOW_MISSING=1, continuing (missing events are skipped and recorded)",
+            if non_uncore:
+                print("perf_events_check: PERF_ALLOW_MISSING=1 covers uncore events only; still missing: "
+                      + ", ".join(non_uncore), file=sys.stderr)
+                return perf_run.EXIT_G1
+            print("perf_events_check: PERF_ALLOW_MISSING=1, continuing (missing uncore events are skipped and recorded)",
                   file=sys.stderr)
             return 0
         return perf_run.EXIT_G1
