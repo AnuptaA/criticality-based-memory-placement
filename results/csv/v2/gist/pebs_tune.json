@@ -1,0 +1,75 @@
+{
+ "cap_s": 2700,
+ "criterion": "top 10% of pages by the pilot's own sample count for the event",
+ "ef": 64,
+ "events": {
+  "ldlat": {
+   "main": {
+    "est_boundary_samples": 55.55555555555556,
+    "est_seconds": 1102.6691466666666,
+    "nq": 400000,
+    "period": 45
+   },
+   "pilot_attempts": [
+    {
+     "boundary_samples": 0.0,
+     "event_rate_per_s": 1175757.771849204,
+     "max_sample_rate": 52000,
+     "min_period_rate": 46,
+     "nq": 20000,
+     "pages_with_samples": 40365,
+     "period": 500,
+     "pilot_throttle_or_lost": 0,
+     "status": "sparse_pilot",
+     "time_per_query_us": 972.7981625
+    },
+    {
+     "boundary_samples": 1.0,
+     "event_rate_per_s": 1145119.0992484586,
+     "max_sample_rate": 52000,
+     "min_period_rate": 45,
+     "nq": 20000,
+     "pages_with_samples": 136851,
+     "period": 125,
+     "pilot_throttle_or_lost": 0,
+     "status": "ok",
+     "time_per_query_us": 992.402232
+    }
+   ],
+   "status": "ok"
+  },
+  "remote_miss": {
+   "h4_pilot": {
+    "frac_lt5": 0.6975940066272871,
+    "frac_zero": 0.08502274270895507,
+    "lt5_samples": 67788,
+    "top10_by_H_pages": 97174,
+    "zero_samples": 8262
+   },
+   "main": {
+    "est_boundary_samples": 52.49999999999999,
+    "est_seconds": 797.2667689,
+    "nq": 700000,
+    "period": 400
+   },
+   "pilot_attempts": [
+    {
+     "boundary_samples": 3.0,
+     "event_rate_per_s": 9564375.811776042,
+     "max_sample_rate": 52000,
+     "min_period_rate": 368,
+     "nq": 20000,
+     "pages_with_samples": 480008,
+     "period": 200,
+     "pilot_throttle_or_lost": 0,
+     "status": "ok",
+     "time_per_query_us": 1138.952527
+    }
+   ],
+   "status": "ok"
+  }
+ },
+ "ldlat_threshold": 30,
+ "target": 50,
+ "top_frac": 0.1
+}
