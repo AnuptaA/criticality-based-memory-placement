@@ -16,7 +16,15 @@ import numpy as np
 PAGE = 4096
 RANKED_ARRAYS = ("codes", "neighbors", "offsets")
 ARRAY_ORDER = {"codes": 0, "neighbors": 1, "offsets": 2, "levels": 3}
-CODE_SIZE = 512
+CODE_SIZE = 512  # SIFT (d = 128, float32); use code_size(layout) for other datasets
+
+
+def code_size(layout):
+    """Bytes per vector in `codes` from a layout (elem_size); 512 if absent (SIFT)."""
+    try:
+        return int(layout["arrays"]["codes"]["elem_size"])
+    except (KeyError, TypeError):
+        return CODE_SIZE
 
 
 class AnalysisError(Exception):

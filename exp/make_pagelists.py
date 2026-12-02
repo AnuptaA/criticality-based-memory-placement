@@ -18,8 +18,15 @@ Also: --vectors ID[,ID...] writes a list covering the given vectors' codes
 bytes and their level-0 neighbor lists (T11 server half; query_set
 "synthetic").
 
+Morning plan v2 (A, 2026-12-02 morning): --policies, --budgets, --seeds select other
+metric columns (e.g. H_thin_s1, H_cache, M_long, C_hw_long, C_cal), budgets
+(1,2,5,10,25) and random seeds; --whole-array A writes one list with every
+page of array A (C_cal calibration placements "only A local").
+
 Usage:
   make_pagelists.py --metrics results/csv/page_metrics_ef64.csv --out-dir exp/pagelists
+  make_pagelists.py --metrics M.csv --out-dir D --policies H,M_long --budgets 1,2,5 --seeds 0
+  make_pagelists.py --metrics M.csv --out-dir D --whole-array codes
   make_pagelists.py --vectors 5,77,1234 --layout L.json --offsets offsets.npy --cum 0,32,48 --out FILE
 """
 import argparse
@@ -83,16 +90,31 @@ def from_metrics(args):
                      "ref_bytes": ref_bytes, "universe": universe, "ef": pm.get("ef"),
                      "index_sha256": pm.get("index_sha256"), "ldlat_threshold": pm.get("ldlat_threshold"),
                      "period_remote_miss": pm.get("period_remote_miss"), "period_ldlat": pm.get("period_ldlat")}
+    policies = [x for x in args.policies.split(",") if x] if args.policies else list(METRIC_POLICIES)
+    budgets = [int(x) for x in args.budgets.split(",")] if args.budgets else list(BUDGETS)
+    seeds = [int(x) for x in args.seeds.split(",") if x != ""] if args.seeds is not None else list(SEEDS)
+    if args.whole_array:
+        a = args.whole_array
+        if a not in al.RANKED_ARRAYS:
+            al.die(f"--whole-array: unknown array {a}")
+        sel = df[df.array == a].sort_values("page_index")
+        name = f"only_{a}.txt"
+        rows = list(zip(sel["array"], sel["page_index"].astype(int)))
+        write_list(os.path.join(args.out_dir, name), rows, ref_mod, ref_bytes,
+                   [f"whole array {a}: {len(rows)} pages (C_cal calibration, A 2026-12-02 morning)"],
+                   dict(base_manifest, policy=f"only_{a}", budget_pct=None, seed=None, budget_pages=len(rows)))
+        print(f"make_pagelists: wrote {name} ({len(rows)} pages)")
+        return
     required = [x for x in (args.require or "").split(",") if x]
     for r in required:
-        if r not in METRIC_POLICIES:
+        if r not in policies:
             al.die(f"--require: unknown policy {r}")
         if r not in df or df[r].isna().all():
             al.die(f"required policy {r} has no data in {args.metrics}")
     written = []
-    for b in BUDGETS:
+    for b in budgets:
         count = al.budget_count(universe, b)
-        jobs = [("random", s) for s in SEEDS] + [(p, None) for p in METRIC_POLICIES]
+        jobs = [("random", s) for s in seeds] + [(p, None) for p in policies]
         for policy, seed in jobs:
             if policy != "random" and (policy not in df or df[policy].isna().all()):
                 print(f"make_pagelists: skip {policy} (no data)")
@@ -139,6 +161,10 @@ def main(argv=None):
     ap.add_argument("--cum")
     ap.add_argument("--out")
     ap.add_argument("--require", help="comma-separated metric policies that must have data (else fatal)")
+    ap.add_argument("--policies", help="comma-separated metric columns (default H,C_proxy,B,M,W,C_hw)")
+    ap.add_argument("--budgets", help="comma-separated budget percents (default 5,10,25)")
+    ap.add_argument("--seeds", help="comma-separated random seeds (default 0,1,2; '' = no random lists)")
+    ap.add_argument("--whole-array", help="write only_<array>.txt with every page of that array")
     a = ap.parse_args(argv)
     if a.vectors:
         from_vectors(a)

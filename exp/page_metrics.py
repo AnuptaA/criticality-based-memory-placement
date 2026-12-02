@@ -130,7 +130,8 @@ def build(args):
     nbr0 = tr["nbr0"].astype(np.float64)
     nbrU = tr["nbrU"].astype(np.float64)
 
-    pg_codes = al.page_of(nodes * al.CODE_SIZE, mods["codes"])
+    csize = al.code_size(lay)  # 512 B (SIFT) or 3840 B (GIST)
+    pg_codes = al.page_of(nodes * csize, mods["codes"])
     pg_nb0 = al.page_of((offs[:n] + cum[0]) * 4, mods["neighbors"])
     pg_off = al.page_of(nodes * 8, mods["offsets"])
 
@@ -155,7 +156,7 @@ def build(args):
             raise al.AnalysisError(f"nvalid has {nv.shape[1]} levels; trace reads level {up_lvl.max()}")
         nb0_bytes = nbr0 * 4.0 * nv[:n, 0]
         up_bytes = up_cnt * 4.0 * (nv[up_nodes, up_lvl].astype(np.float64) if len(up_lvl) else np.zeros(0))
-        out["B"] = {"codes": float(al.CODE_SIZE) * H_vec,
+        out["B"] = {"codes": float(csize) * H_vec,
                     "neighbors": bincount(pg_nb0, nb0_bytes, npg["neighbors"]) + bincount(up_pg, up_bytes,
                                                                                          npg["neighbors"]),
                     "offsets": 8.0 * H_off}
