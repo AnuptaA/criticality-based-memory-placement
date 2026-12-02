@@ -10,8 +10,9 @@ This file is the source of truth for the server-side instance. Read **Current st
 - `tests/run_all.sh` locally: **T0 to T4, T9, T10 PASS. T5, T6, T7, T8, T11 SKIP** with their local plumbing halves passing (they need 2 NUMA nodes or a PMU).
 - **Next step (server, Dec 1 22:00 window):** follow the **Server runbook** below, verbatim.
 - **Server (c6420, 2026-12-01):** hardware confirmed (2x Xeon Gold 6142, 2 NUMA nodes). Step 0: deploy key `~/.ssh/github_deploy` via `~/.ssh/config`; `~` has 55 GB free on local ext3, so no /mydata (DATA_ROOT=~). Step 2 setup done 20:35 MST (EXIT 0, AVX2 build OK, no dd fallback): both trees `libfaiss_avx2.a` at 0c269acd, simd_level=AVX2; index built 1 thread in 601 s, recall@10 0.8075/0.9675/0.9974 at ef 16/64/256. Step 3 tests ran 20:37-20:56.
-- **STOPPED at G4 (2026-12-01 20:56 MST):** step 3 tests 10 PASS / 2 FAIL / 0 SKIP. T6 = one uncore event missing (pre-approved PERF_ALLOW_MISSING for uncore). T7 = `perf script --max-events` unsupported by perf 5.15.223 (parse_perf field probe). See `results/gates/G4.md`. Waiting for A on the T7 fix. run_all.sh not started.
-- **G4 resolved by A (2026-12-01 ~21:10 MST):** T7 fix approved; PERF_ALLOW_MISSING scoped to uncore approved. Rerunning tests/run_all.sh with PERF_ALLOW_MISSING=1.
+- **Step 3 tests (re-run after G4 fixes, 21:40 MST): 12 PASS, 0 FAIL, 0 SKIP** with PERF_ALLOW_MISSING=1 (uncore-only, A pre-approved; `unc_upi_txl_flits.all_data` missing on this host).
+- **Step 4 running (since ~21:45 MST):** `~/run_steps.sh settings a2 tests e1a e2 e3` in tmux window `runall` (log `~/run_all.log`). The wrapper (outside the repo) runs `exp/run_all.sh --only STEP` per step, re-verifies machine settings before each step, and waits while `~/run_hold` exists so code can be merged between steps.
+- **Then (A, 2026-12-02 scope additions):** merge Change 1 (metric B) before E4; E4 at ef 64 with B; E3 at ef 16 and 256; plots (incl. F11/F12); E1b; E4 at ef 16 and 256. Changes are developed in `~/repo-dev` (worktree).
 - Open questions for A are listed under **Open questions** (none block the run).
 
 ## Server runbook
