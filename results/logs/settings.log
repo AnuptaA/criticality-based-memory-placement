@@ -1,0 +1,2 @@
+[2026-12-01 20:58:43] machine_settings: perf_event_max_sample_rate=100000
+[2026-12-01 20:58:43] machine_settings: governor=performance thp=always madvise [never] numa_balancing=0 paranoid=-1

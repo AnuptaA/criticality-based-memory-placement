@@ -205,3 +205,4 @@ Implementation notes on the definitions:
 - `pages:<file>` lists are byte ranges (R1). Each range is the reference page's byte span, so with matching base % 4096 it selects exactly that `(array, page_index)`.
 
 ## Run status (appended by exp/run_all.sh)
+- 2026-12-01 20:58:43 run_all: step settings OK in 0 min
