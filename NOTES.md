@@ -2,6 +2,17 @@
 
 This file is the source of truth for the server-side instance. Read **Current state** and **Server runbook** first.
 
+## Morning summary (for A; updated after each completed step; times ET)
+
+*Updated Dec 1 23:35 ET.* **Nothing is waiting on A.** run_all is in E2 (exact kNN); E3 at ef 64 next.
+
+- **Finished:** setup (AVX2, no dd fallback), tests 12/0/0, A2 (G0 pass), E1a.
+- **Key results:** recall@10 0.80754 / 0.96746 / 0.99737 (ef 16/64/256). A2 at ef 64: local 224.6 µs, remote 312.3 µs, ratio **1.39**, CV ≤ 0.13%. E1a, remote vs local (1 thread): MLP 5.03–5.06 vs 4.55–4.59; AOL 70–74 vs 46–48 cycles; L3-miss stall fraction 0.65–0.67 vs 0.53–0.55.
+- **For A to review (most important first):**
+  1. Index provenance (A's question): built on this server single-threaded at Dec 1 22:25–22:35 ET; byte-identical to the local ARM build because FAISS's add path at the pinned commit is deterministic and SIFT distances are exact in float32. Details in Overnight log, 23:35 ET.
+  2. Fixes made without A: E2 thread count (`afd39f6`). A-approved: T7 parse_perf and uncore-only PERF_ALLOW_MISSING (`0df02be`, `0c7aa67`).
+- **Remaining timeline (ET, static estimates):** E2 ~23:45; E3 ef 64 ~02:15; E4 ef 64 with B ~02:55; E3 ef 16 ~04:55; E3 ef 256 ~07:25; plots ~07:30; E1b ~07:55; E4 ef 16 ~08:25; E4 ef 256 ~09:25; final plots ~09:30. Check point 14:00 ET; E4 cutoff 21:00 ET; final push 21:30 ET; reservation ends 22:00 ET.
+
 ## Research questions (A, 2026-12-02)
 
 - **RQ1:** Do hotness and criticality rank HNSW index pages differently on disaggregated memory?
@@ -10,6 +21,8 @@ This file is the source of truth for the server-side instance. Read **Current st
 - **RQ4:** At an equal fast-tier budget, what is the performance difference between placing by each?
 
 ## Current state / next step
+
+**Time zone (A, Dec 1):** A's times are US Eastern (ET). This machine's clock is MST (UTC−7), so **ET = machine time + 2 h**. Deadlines: check whether E4 will finish at **14:00 ET (12:00 machine)**; E4 must finish by **21:00 ET (19:00 machine)**; everything pushed with final plots by **21:30 ET (19:30 machine)**; reservation ends **Dec 2 22:00 ET (20:00 machine)**. Timestamps written by scripts (logs, "Run status") are machine time (MST); entries written by the operator say ET or MST explicitly.
 
 *Updated 2026-12-01 (pre-launch audit): local development complete, including A's PEBS tuning criterion and ldlat = 30. A clean clone of origin/main ran `tools/setup.sh` + `tests/run_all.sh` in the container with the same result as below. Audit fixes: SKX data_src decoding, perf event detection gate, non-blocking pushes, disk check (see Log).*
 
@@ -23,7 +36,7 @@ This file is the source of truth for the server-side instance. Read **Current st
 - **Running (since 21:22 MST, after the E2 thread-count fix, tests 12/0/0):** `~/run_steps.sh e2 e3` in tmux window `runall3` (log `~/run_all.log`). Queued in `runall4` (starts only if that wrapper finishes every step): `e3_b64 e4 e3_ef16 e3_ef256 plots e1b e4_ef16 e4_ef256 plots_final`.
 - **Wrapper:** `~/run_steps.sh` (outside the repo) runs `exp/run_all.sh --only STEP` per step, re-verifies machine settings and the governor before each step, and waits while `~/run_hold` exists (for merges between steps). Run the tests from tmux, not from a node-1-pinned shell: `trace_run2` refuses to start without node-0 CPUs in its affinity (T2 fails with "need 1 physical cores on node 0").
 - **Known log artifact:** each `run_all.sh --only` call ends by appending "run_all: all steps complete" below; it means only that this one step finished.
-- **Estimated timeline (21:17 MST, static estimates; A2/E1a ran 4-6x faster than estimated):** E2 ~21:30, E3 ef 64 ~00:00, E4 ef 64 ~00:40, E3 ef 16 ~02:40, E3 ef 256 ~05:10, plots ~05:15, E1b ~05:40, E4 ef 16 ~06:10, E4 ef 256 ~07:10, final plots ~07:15. Deadline for E4: Dec 2 21:00; final push by 21:30.
+- **Estimated timeline:** see Morning summary (ET).
 
 ## Server runbook
 
@@ -154,13 +167,13 @@ Exit codes used by the scripts: G0=10, G1=11, G2=12, G3=13, G4=14, SKIP=77.
   - **E4 at ef 64 includes B in the same interleaved session.** E3 at ef 64 ran before Change 1 was merged, so step `e3_b64` recomputes `page_metrics_ef64` with B from E3's saved PEBS runs (tuning and sampling are skipped because their outputs exist; no new samples). E4 at ef 64 then runs once, with B.
   - **Change 2, hardware criticality across efSearch (RQ3).** E3 also runs at ef 16 and ef 256 (`E3_EF`), each with its own pilot and tuning under the same G2 rules. ef 64 keeps its original paths. Other ef use `$PERF_DIR/e3_ef{ef}`, `results/derived/pebs/ef{ef}/` (tune.json, e3_summary.json, PEBS tables), `page_metrics_ef{ef}.csv` and `results/gates/G2_ef{ef}.md`. Raw perf.data for ef ≠ 64 carries `_ef{ef}` in its name. Then, if time allows, E4 at ef 16 and 256 (`E4_EF`), with all policies including B and local/remote bounds per session: `exp/pagelists/ef{ef}/`, `runs/e4_ef{ef}`, `e4_placement_ef{ef}.csv`.
   - **New figures:** F11 = Spearman(H, X) vs efSearch for each other metric X. F12 = small multiples vs efSearch: top-1% and top-10% visit share; approach-phase share of vector reads (f = 10/20/30 in the paper version, 20 in the talk version); fraction of top-10%-by-H pages served mostly from L3. F4–F7 are also produced per ef (`_ef16`, `_ef256` suffixes; ef 64 keeps the original names) where data exists.
-  - **Operator choice, to confirm with A:** "served mostly from L3" (F12) = more than 50% of the page's sampled ≥ 30-cycle loads under `remote` come from L3, among top-10%-by-H pages with ≥ 1 load-latency sample.
+  - **F12 "served mostly from L3" (approved by A, Dec 1 23:30 ET):** more than 50% of the page's sampled loads (≥ 30 cycles, under `remote`) come from L3, among top-10%-by-H pages with ≥ 1 load-latency sample.
   - **Order after the core run reaches E4:** e4 (ef 64, with B) → e3_ef16 → e3_ef256 → plots → e1b → e4_ef16 → e4_ef256 → plots_final. Drop from the end if time runs short. Everything pushed with final plots by Dec 2 21:30.
 
 ## Local results (container, informational only)
 
 - Index: recall@10 = 0.80754 / 0.96746 / 0.99737 at ef 16 / 64 / 256, matching the c6420 numbers.
-  - sha256 `4ee4b03d…` (multithreaded local build; the server builds its own single-threaded index and records its own manifest).
+  - sha256 `4ee4b03d…` (multithreaded local build; the server builds its own single-threaded index and records its own manifest). The server build turned out byte-identical; see Overnight log, Dec 1 23:35 ET.
 - Trace ef 64, 100k training queries: per query, 1283.7 vector reads, 65.5 level-0 and 10.2 upper expansions.
   - 91.2% of vector reads come in batches of 4.
   - The top 1% / 5% / 10% of nodes take 9.3% / 19.6% / 29.4% of vector reads.
@@ -183,6 +196,19 @@ Exit codes used by the scripts: G0=10, G1=11, G2=12, G3=13, G4=14, SKIP=77.
   - **T7:** `parse_perf.py` probed field sets with `perf script --max-events 1`, which perf 5.15.223 rejects. Now `probe_fields()` reads one line of `perf script` output and stops it. T7 local half adds a perf-5.15-like fake perf (rejects `--max-events`) and requires identical pages from `--perf-data` and `--script-text`. The new check fails on the old code.
   - **T6 / G1, uncore:** `unc_upi_txl_flits.all_data` is not in `perf list` on the c6420 (rx flits and `unc_m_cas_count.rd` are). Pre-approved: E1b group G4 runs with PERF_ALLOW_MISSING=1, the missing event recorded per row (`missing_events`). `perf_events_check.py` now lets PERF_ALLOW_MISSING=1 skip only `unc_*` events; a missing core or PEBS event still stops at G1 (new T6 cases).
 - 2026-12-01 21:18 MST, E2 failed at start (exit 1, not a gate): `run_e2.sh` defaulted `trace_run2`/`knn_exact --threads` to `$NPROC` (64 logical CPUs); the binaries pin one thread per node-0 physical core and refuse more ("need 64 physical cores on node 0, have 16"). Fix: default to node 0's physical cores (`node0_cores` in `exp/common.sh`; 16 here). Results are thread-count independent (T3), so no definition or metric changes. T3 now checks E2's default fits node 0. Settings/a2/tests/e1a checkpoints are unaffected; E2 had produced no outputs yet.
+
+## Overnight log (times ET; machine time = ET − 2 h)
+
+A is asleep from Dec 1 ~23:30 ET. Operator decides bugs, small fixes, retries, reruns, clear-cause gates that change no metric, and reordering/dropping lower-priority steps; stops only for Definition/metric changes, data-integrity doubts, or irreversible actions.
+
+- **Dec 1 23:35 ET — time zone correction (A).** A's times are ET; the machine is MST. Converted the deadlines (see Current state) and the timeline (Morning summary). No script or scheduled job uses wall-clock times (checked `exp/`, `tools/`, `tests/`); `~/run_steps.sh`/`~/queue2.sh` run steps back to back. Earlier operator entries in Current state and Log that say "MST" are machine time. Affects: documentation only.
+- **Dec 1 23:35 ET — index provenance (A's question).** Finding: `~/indexes/sift_hnsw_M16.index` **was built on this server**, not copied.
+  - Evidence: `~/setup.log` step index logged "building index with 1 thread(s)" at 20:25:04 MST and "built index in 601.4 s with 1 thread(s)" (the reuse branch, "index present with matching manifest", did not fire). File mtime 20:35:07 MST, 656,258,362 bytes. The manifest (`results/index/index_manifest_node0.json`) records `build_threads` 1, `build_s` 601.43, `faiss_lib` `install-clean/lib/libfaiss_avx2.a`, `simd_level` AVX2, git `96fc37b`.
+  - Its sha256 `4ee4b03d9477efd8d78f7a62e28b6f725ce1917019ea26c7df0d89f640b8690a` equals the committed local manifest `results/index/index_manifest_hnswdev.json` (ARM container, 6 threads, `libfaiss.a`, ARM_NEON, 140.8 s). Same entry point 118295, max level 5 and recall.
+  - Why identical: at the pinned FAISS commit `IndexHNSW::add` always calls `hnsw_add_vertices_deterministic` (IndexHNSW.cpp:573; ParlayANN-style prefix-doubling batches, fixed-order reverse-link merge), so the graph does not depend on thread count. SIFT1M components are integers 0–255, so every squared L2 distance is an integer ≤ 128·255² ≈ 8.3·10⁶ < 2²⁴ and is exact in float32 regardless of SIMD summation order (NEON, AVX2 or scalar). Hence identical construction decisions and identical bytes. Expected, not a sign of copying.
+  - How it was checked: `setup.sh` only compares the file with its **own** manifest (to skip a rebuild). **T1** checks sha256(index) == its own manifest's `index_sha256` (server manifest, not the local one), recall@10 at ef 64 == manifest exactly (1e-9) and within 0.9675 ± 0.01, plus result-ID identity clean/trace, 1/N threads, perquery/batched. **G0** (`exp/gate_g0.py --index-manifest`) compares recall@10 at every ef with this index's own manifest (exact match). Nothing compared against the committed local manifest; the match was observed by A from the two committed manifests.
+  - Action: none (nothing rebuilt or changed). Affects: documentation only.
+- **Dec 1 23:35 ET — F12 threshold approved by A** (> 50% of sampled loads from L3). Already implemented that way (`exp/plots.py` `l3_mostly_frac`). Affects: F12 only.
 ## Definitions (Section 3 of the project prompt, verbatim)
 
 - **Index arrays:**
