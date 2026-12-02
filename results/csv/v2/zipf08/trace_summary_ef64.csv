@@ -1,0 +1,2 @@
+ef,nq,mean_upper_steps,mean_l0_steps,mean_vec_reads,mean_vec_reads_upper,mean_nbr_reads,vec_share_b1,vec_share_b2,vec_share_b3,vec_share_b4,top1pct_nodes_share,top5pct_nodes_share,top10pct_nodes_share,top25pct_nodes_share
+64,100000,9.84337,66.43415,1389.51021,103.82291,76.27752,0.021868878530946528,0.02382438053477851,0.03586699805537953,0.9184397428788954,0.1333800850588928,0.2810410295581779,0.3966992657074467,0.6204298563592419
