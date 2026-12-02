@@ -7,7 +7,7 @@
 File names encode the configuration:
   a2: r{round}_{placement}_ef{ef}.jsonl
   e4: r{round}_{policy}[_{budget}][_seed{s}]_ef{ef}.jsonl, where policy is
-      local | remote | random | H | C_proxy | M | W | C_hw
+      local | remote | random | H | C_proxy | B | M | W | C_hw
 E4 headroom_frac = (T_remote - T_P) / (T_remote - T_local) using the local and
 remote bound runs of the same round (T = mean latency over evaluation queries).
 """
@@ -20,7 +20,7 @@ import sys
 
 import pandas as pd
 
-E4_RE = re.compile(r"r(?P<round>\d+)_(?P<policy>local|remote|random|H|C_proxy|M|W|C_hw)"
+E4_RE = re.compile(r"r(?P<round>\d+)_(?P<policy>local|remote|random|H|C_proxy|B|M|W|C_hw)"
                    r"(?:_(?P<budget>\d+))?(?:_seed(?P<seed>\d+))?_ef(?P<ef>\d+)\.jsonl$")
 A2_RE = re.compile(r"r(?P<round>\d+)_(?P<placement>local|remote)_ef(?P<ef>\d+)\.jsonl$")
 

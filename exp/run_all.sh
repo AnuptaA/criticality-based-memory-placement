@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Unattended experiment driver (server). Order:
-#   settings -> a2 -> tests (T5-T8, T11 server halves) -> e1a -> e2 -> e3 -> e4 -> e1b -> plots
+#   settings -> a2 -> tests (T5-T8, T11 server halves) -> e1a -> e2 -> e3 -> e3_b64 -> e4 -> e3_ef16
+#   -> e3_ef256 -> plots -> e1b -> e4_ef16 -> e4_ef256 -> plots_final
+# (order after e4 and the ef 16/256 steps: A, 2026-12-02; drop from the end if time runs short)
 # Each step writes results/.checkpoints/<step>.done on success; reruns skip
 # finished steps. Logs: results/logs/<step>.log (timestamped). After every step
 # derived results are committed and pushed; a background loop also pushes
@@ -9,8 +11,9 @@
 #
 # Usage: exp/run_all.sh [--dry-run] [--from STEP] [--only STEP]
 source "$(dirname "$0")/common.sh"
-STEPS=(settings a2 tests e1a e2 e3 e4 e1b plots)
-declare -A EST=([settings]=1 [a2]=6 [tests]=20 [e1a]=30 [e2]=15 [e3]=150 [e4]=30 [e1b]=25 [plots]=3)
+STEPS=(settings a2 tests e1a e2 e3 e3_b64 e4 e3_ef16 e3_ef256 plots e1b e4_ef16 e4_ef256 plots_final)
+declare -A EST=([settings]=1 [a2]=6 [tests]=20 [e1a]=30 [e2]=15 [e3]=150 [e3_b64]=3 [e4]=35 [e3_ef16]=120
+  [e3_ef256]=150 [plots]=3 [e1b]=25 [e4_ef16]=30 [e4_ef256]=60 [plots_final]=3)
 declare -A DESC=(
   [settings]="machine settings (THP off, numa_balancing 0, paranoid -1, governor) + verify"
   [a2]="A2 baseline local vs remote, ef 16/64/256, 3 interleaved rounds; gate G0"
@@ -18,7 +21,13 @@ declare -A DESC=(
   [e1a]="E1a counters G1-G3, 1 thread perquery, local/remote x ef 16/64/256 x 5 rounds (gate G1 via perf probe)"
   [e2]="E2 traces at ef 64/16/256 (100k learn), graph dump, exact kNN, hubness"
   [e3]="E3 PEBS pilot+tune on top 10% by pilot samples (gate G2), remote-miss + ldlat=30 runs, page_metrics, H4 counts"
-  [e4]="E4 page lists + 5 rounds x 26 placements at ef 64 (gate G3)"
+  [e3_b64]="recompute page_metrics_ef64 with metric B from E3's saved PEBS runs (no new sampling)"
+  [e4]="E4 page lists (incl. B) + 5 rounds x 29 placements at ef 64 (gate G3)"
+  [e3_ef16]="E3 at ef 16: own pilot + tuning (G2 rules), PEBS runs, page_metrics_ef16, H4 counts"
+  [e3_ef256]="E3 at ef 256: own pilot + tuning (G2 rules), PEBS runs, page_metrics_ef256, H4 counts"
+  [e4_ef16]="E4 at ef 16: page lists (incl. B) + 5 rounds x 29 placements (gate G3)"
+  [e4_ef256]="E4 at ef 256: page lists (incl. B) + 5 rounds x 29 placements (gate G3)"
+  [plots_final]="all figures again, including E1b and E4 at ef 16/256"
   [e1b]="E1b counters G1/G2/G4, batched at threads 1/8/16, local/remote, ef 64 x 5 rounds"
   [plots]="all figures (paper PDF + talk PNG)")
 DRY=0; FROM=""; ONLY=""
@@ -43,14 +52,22 @@ cmd_for() {
     e1a) echo "$REPO/exp/run_e1.sh a" ;;
     e2) echo "$REPO/exp/run_e2.sh" ;;
     e3) echo "$REPO/exp/run_e3.sh" ;;
+    e3_b64) echo "E3_EF=64 $REPO/exp/run_e3.sh" ;;
+    e3_ef16) echo "E3_EF=16 $REPO/exp/run_e3.sh" ;;
+    e3_ef256) echo "E3_EF=256 $REPO/exp/run_e3.sh" ;;
     e4) echo "$REPO/exp/run_e4.sh" ;;
+    e4_ef16) echo "E4_EF=16 $REPO/exp/run_e4.sh" ;;
+    e4_ef256) echo "E4_EF=256 $REPO/exp/run_e4.sh" ;;
+    plots_final) echo "python3 $REPO/exp/plots.py" ;;
     e1b) echo "$REPO/exp/run_e1.sh b" ;;
     plots) echo "python3 $REPO/exp/plots.py" ;;
   esac
 }
 plan_for() {
   case "$1" in a2) "$REPO/exp/run_a2.sh" --plan ;; e1a) "$REPO/exp/run_e1.sh" a --plan ;; e1b) "$REPO/exp/run_e1.sh" b --plan ;;
-    e2) "$REPO/exp/run_e2.sh" --plan ;; e3) "$REPO/exp/run_e3.sh" --plan ;; e4) "$REPO/exp/run_e4.sh" --plan ;; *) true ;; esac
+    e2) "$REPO/exp/run_e2.sh" --plan ;; e3) "$REPO/exp/run_e3.sh" --plan ;; e4) "$REPO/exp/run_e4.sh" --plan ;;
+    e3_ef16) E3_EF=16 "$REPO/exp/run_e3.sh" --plan ;; e3_ef256) E3_EF=256 "$REPO/exp/run_e3.sh" --plan ;;
+    e4_ef16) E4_EF=16 "$REPO/exp/run_e4.sh" --plan ;; e4_ef256) E4_EF=256 "$REPO/exp/run_e4.sh" --plan ;; *) true ;; esac
 }
 remaining() {  # minutes of selected, unfinished steps after index $1
   local t=0 i=0; for s in "${STEPS[@]}"; do

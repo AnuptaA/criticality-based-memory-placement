@@ -50,8 +50,27 @@ def run_tiny(fix, work, name="tiny"):
         check(r.returncode == 0, f"parse_perf {name}/{ev} failed: {r.stderr[-300:]}")
         with open(os.path.join(out, ev + ".run.jsonl"), "w") as f:
             f.write(open(os.path.join(pb, ev + ".run.jsonl")).read())
+    nv = os.path.join(out, "nvalid.npy")
+    r = py(os.path.join(HERE, "..", "tools", "nbr_counts.py"), "--index", os.path.join(d, "tiny.index"),
+           "--graph-dir", os.path.join(d, "graph"), "--out", nv)
+    check(r.returncode == 0, f"nbr_counts on tiny index failed: {r.stderr[-300:]}")
+    if r.returncode == 0:
+        check(np.array_equal(np.load(nv), np.load(os.path.join(d, "nvalid_expected.npy"))),
+              "nbr_counts: nvalid differs from the fixture's NVALID")
+    if name == "tiny":  # nbr_counts must refuse a graph dump that disagrees with the index file
+        bad = os.path.join(out, "graph_bad")
+        os.makedirs(bad, exist_ok=True)
+        for f in ("offsets.npy", "levels.npy"):
+            np.save(os.path.join(bad, f), np.load(os.path.join(d, "graph", f)))
+        ind = np.load(os.path.join(d, "graph", "indegree0.npy"))
+        ind[0] += 1
+        np.save(os.path.join(bad, "indegree0.npy"), ind)
+        r = py(os.path.join(HERE, "..", "tools", "nbr_counts.py"), "--index", os.path.join(d, "tiny.index"),
+               "--graph-dir", bad, "--out", os.path.join(out, "nvalid_bad.npy"))
+        check(r.returncode == 3 and "indegree0_match" in r.stderr, "nbr_counts must exit 3 on a graph_dump mismatch")
     pm = os.path.join(out, "page_metrics.csv")
     r = py(os.path.join(EXP, "page_metrics.py"), "--trace-dir", os.path.join(d, "trace"), "--out", pm,
+           "--nvalid", nv,
            "--remote-miss", os.path.join(out, "remote_miss"), "--period-remote-miss", "100",
            "--ldlat-remote", os.path.join(out, "ldlat_remote"), "--period-ldlat", "10")
     return r, pm
@@ -227,8 +246,17 @@ def t10(fix, work):
     check(r.returncode == 0, f"plots failed: {r.stderr[-500:]}")
     pdfs = sorted(glob.glob(os.path.join(out, "paper", "F*.pdf")))
     pngs = sorted(glob.glob(os.path.join(out, "talk", "F*.png")))
-    check(len(pdfs) == 10 and len(pngs) == 10, f"expected 10 PDFs + 10 PNGs, got {len(pdfs)} + {len(pngs)}: "
+    # 12 figures at ef 64 + F4-F7 for ef 16 and 256 (Change 2)
+    check(len(pdfs) == 20 and len(pngs) == 20, f"expected 20 PDFs + 20 PNGs, got {len(pdfs)} + {len(pngs)}: "
           f"{r.stdout[-300:]}")
+    rc = os.path.join(fix, "plots", "csv", "rank_compare.csv")
+    check(os.path.exists(rc), "plots did not write rank_compare.csv")
+    if os.path.exists(rc):
+        rcd = pd.read_csv(rc)
+        check(sorted(rcd.ef.unique()) == [16, 64, 256] and len(rcd) == 3 * 15
+              and ((rcd.x == "H") & (rcd.y == "B")).sum() == 3
+              and rcd[["spearman", "overlap_top1", "overlap_top5", "overlap_top10"]].notna().all().all(),
+              f"rank_compare.csv: expected 15 pairs x 3 ef incl. (H, B), got {len(rcd)} rows")
     for p in pngs:
         with open(p, "rb") as f:
             hdr = f.read(24)
@@ -296,6 +324,14 @@ def t9(fix, work):
     m = json.load(open(os.path.join(outs[0], "H_25.txt.manifest.json")))
     check(m["query_set"] == "learn" and "ref_base_mod_page" in m and m["ref_base_mod_page"]["codes"] == 16,
           f"page-list manifest provenance: {m}")
+    check(os.path.exists(os.path.join(outs[0], "B_10.txt")), "make_pagelists wrote no B list")
+    # --require: B without nvalid has no data -> fatal, never silently skipped (A, 2026-12-02)
+    nob = os.path.join(work, "noB_metrics.csv")
+    r = py(os.path.join(EXP, "page_metrics.py"), "--trace-dir", os.path.join(fix, "tiny", "trace"), "--out", nob)
+    check(r.returncode == 0, "page_metrics without --nvalid failed")
+    r = py(os.path.join(EXP, "make_pagelists.py"), "--metrics", nob, "--out-dir", os.path.join(work, "pl_nob"),
+           "--require", "H,B")
+    check(r.returncode != 0 and "required policy B" in r.stderr, f"make_pagelists --require B accepted B-less metrics")
     # refuse non-training metrics
     bad = os.path.join(work, "bad_metrics.csv")
     open(bad, "w").write(open(pm).read())
