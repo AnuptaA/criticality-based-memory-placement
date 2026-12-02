@@ -11,6 +11,7 @@ This file is the source of truth for the server-side instance. Read **Current st
 - **Next step (server, Dec 1 22:00 window):** follow the **Server runbook** below, verbatim.
 - **Server (c6420, 2026-12-01):** hardware confirmed (2x Xeon Gold 6142, 2 NUMA nodes). Step 0: deploy key `~/.ssh/github_deploy` via `~/.ssh/config`; `~` has 55 GB free on local ext3, so no /mydata (DATA_ROOT=~). Step 2 setup done 20:35 MST (EXIT 0, AVX2 build OK, no dd fallback): both trees `libfaiss_avx2.a` at 0c269acd, simd_level=AVX2; index built 1 thread in 601 s, recall@10 0.8075/0.9675/0.9974 at ef 16/64/256. Step 3 tests ran 20:37-20:56.
 - **STOPPED at G4 (2026-12-01 20:56 MST):** step 3 tests 10 PASS / 2 FAIL / 0 SKIP. T6 = one uncore event missing (pre-approved PERF_ALLOW_MISSING for uncore). T7 = `perf script --max-events` unsupported by perf 5.15.223 (parse_perf field probe). See `results/gates/G4.md`. Waiting for A on the T7 fix. run_all.sh not started.
+- **G4 resolved by A (2026-12-01 ~21:10 MST):** T7 fix approved; PERF_ALLOW_MISSING scoped to uncore approved. Rerunning tests/run_all.sh with PERF_ALLOW_MISSING=1.
 - Open questions for A are listed under **Open questions** (none block the run).
 
 ## Server runbook
@@ -158,6 +159,9 @@ Exit codes used by the scripts: G0=10, G1=11, G2=12, G3=13, G4=14, SKIP=77.
   - The runbook gains step 0 (deploy key, disk).
 - 2026-12-01: A's changes applied: PEBS tuning on the top 10% by pilot sample count, H4 zero / < 5 counts reported, G2 narrowed, ldlat 30 everywhere with the threshold in manifests, F6 shows L3/local/remote. T10 extended. Suite: 7 PASS, 0 FAIL, 5 SKIP.
 
+- 2026-12-01 ~21:10 MST, server G4 fixes (A-approved):
+  - **T7:** `parse_perf.py` probed field sets with `perf script --max-events 1`, which perf 5.15.223 rejects. Now `probe_fields()` reads one line of `perf script` output and stops it. T7 local half adds a perf-5.15-like fake perf (rejects `--max-events`) and requires identical pages from `--perf-data` and `--script-text`. The new check fails on the old code.
+  - **T6 / G1, uncore:** `unc_upi_txl_flits.all_data` is not in `perf list` on the c6420 (rx flits and `unc_m_cas_count.rd` are). Pre-approved: E1b group G4 runs with PERF_ALLOW_MISSING=1, the missing event recorded per row (`missing_events`). `perf_events_check.py` now lets PERF_ALLOW_MISSING=1 skip only `unc_*` events; a missing core or PEBS event still stops at G1 (new T6 cases).
 ## Definitions (Section 3 of the project prompt, verbatim)
 
 - **Index arrays:**
