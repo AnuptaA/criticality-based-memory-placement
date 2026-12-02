@@ -356,12 +356,14 @@ def t10(fix, work):
     with open(p, "w") as f:
         f.write("# started\n1000,,cycles,1,100.00,,\n800,,instructions,1,100.00,,\n"
                 f"400,,{perf_run.A1},1,100.00,,\n1200,,{perf_run.A2},1,100.00,,\n10,,{perf_run.A3},1,100.00,,\n"
-                "<not counted>,,mem_load_retired.l3_hit,0,0.00,,\n")
+                "<not counted>,,mem_load_retired.l3_hit,0,0.00,,\n"
+                "77,,cpu/mem-loads,ldlat=30/,1,100.00,,\n")
     v = perf_run.parse_perf_csv(p)
     d = perf_run.derive(v)
     check(close(d["mlp"], 3.0) and close(d["latency_cycles"], 120.0) and close(d["aol_cycles"], 40.0),
           f"derived counters {d}")
     check(math.isnan(v["mem_load_retired.l3_hit"]), "<not counted> should parse as NaN")
+    check(v.get("mem-loads,ldlat=30") == 77.0, f"raw event name with commas (cpu/mem-loads,ldlat=30/) must parse: {v}")
 
     # (f) gate G0 rules
     import gate_g0

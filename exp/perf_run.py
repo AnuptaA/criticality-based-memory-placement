@@ -93,6 +93,11 @@ def parse_perf_csv(path):
         if len(parts) < 3:
             continue
         v, ev = parts[0], parts[2]
+        if ev.startswith("cpu/") and not ev.endswith("/"):  # raw name with commas: cpu/mem-loads,ldlat=30/
+            k = 3
+            while k < len(parts) and not ev.endswith("/"):
+                ev += "," + parts[k]
+                k += 1
         ev = ev.split(":")[0].strip()
         try:
             vals[ev] = float(v)
@@ -240,7 +245,7 @@ def main(argv=None):
     row["cycles"] = vals.get("cycles", float("nan"))
     row["instructions"] = vals.get("instructions", float("nan"))
     for e in events:
-        row[e] = vals.get(e, float("nan"))
+        row[e] = vals.get(e.replace("cpu/", "").rstrip("/"), vals.get(e, float("nan")))
     row.update(derive(row))
     row.update(raw)
     append_row(a.csv, row)
