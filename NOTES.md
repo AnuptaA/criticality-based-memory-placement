@@ -4,14 +4,16 @@ This file is the source of truth for the server-side instance. Read **Current st
 
 ## Morning summary (for A; updated after each completed step; times ET)
 
-*Updated Dec 1 23:35 ET.* **Nothing is waiting on A.** run_all is in E2 (exact kNN); E3 at ef 64 next.
+*Updated Dec 1 23:45 ET.* **Nothing is waiting on A.** E2 done; E3 at ef 64 running (started 23:39 ET).
 
-- **Finished:** setup (AVX2, no dd fallback), tests 12/0/0, A2 (G0 pass), E1a.
+- **Finished:** setup (AVX2, no dd fallback), tests 12/0/0, A2 (G0 pass), E1a, E2 (17 min).
 - **Key results:** recall@10 0.80754 / 0.96746 / 0.99737 (ef 16/64/256). A2 at ef 64: local 224.6 µs, remote 312.3 µs, ratio **1.39**, CV ≤ 0.13%. E1a, remote vs local (1 thread): MLP 5.03–5.06 vs 4.55–4.59; AOL 70–74 vs 46–48 cycles; L3-miss stall fraction 0.65–0.67 vs 0.53–0.55.
+- **E2 (training queries, 100k):** per query at ef 16/64/256: vector reads 504 / 1284 / 3880; level-0 expansions 19.3 / 65.5 / 256.5; batch-4 share 91.4 / 91.2 / 89.7%. Top 1% of nodes take 19.6 / 9.3 / 5.2% of vector reads (top 10%: 39.0 / 29.4 / 25.6%). ef 64 matches the local container exactly. Hubness: level-0 in-degree mean 22.1, max 127; 525,920 nodes are in some training query's exact top 10.
+- **Metric B (trace-only so far):** `nbr_counts` cross-check vs graph_dump passed (offsets, levels, in-degree all exact); mean valid level-0 neighbors 22.13 of 32. Bytes per neighbor-list read 77 / 88 / 93 at ef 16/64/256. Spearman ρ(H, B) ≈ 0.95 at every ef; ρ(H, C_proxy) 0.87 / 0.83 / 0.72.
 - **For A to review (most important first):**
   1. Index provenance (A's question): built on this server single-threaded at Dec 1 22:25–22:35 ET; byte-identical to the local ARM build because FAISS's add path at the pinned commit is deterministic and SIFT distances are exact in float32. Details in Overnight log, 23:35 ET.
   2. Fixes made without A: E2 thread count (`afd39f6`). A-approved: T7 parse_perf and uncore-only PERF_ALLOW_MISSING (`0df02be`, `0c7aa67`).
-- **Remaining timeline (ET, static estimates):** E2 ~23:45; E3 ef 64 ~02:15; E4 ef 64 with B ~02:55; E3 ef 16 ~04:55; E3 ef 256 ~07:25; plots ~07:30; E1b ~07:55; E4 ef 16 ~08:25; E4 ef 256 ~09:25; final plots ~09:30. Check point 14:00 ET; E4 cutoff 21:00 ET; final push 21:30 ET; reservation ends 22:00 ET.
+- **Remaining timeline (ET, static estimates):** E3 ef 64 ~02:10; E4 ef 64 with B ~02:55; E3 ef 16 ~04:55; E3 ef 256 ~07:25; plots ~07:30; E1b ~07:55; E4 ef 16 ~08:25; E4 ef 256 ~09:25; final plots ~09:30. Check point 14:00 ET; E4 cutoff 21:00 ET; final push 21:30 ET; reservation ends 22:00 ET.
 
 ## Research questions (A, 2026-12-02)
 
