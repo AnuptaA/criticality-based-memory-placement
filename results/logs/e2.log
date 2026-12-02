@@ -1,2 +1,57 @@
 [2026-12-01 21:17:44] graph_dump: n=1000000 max_level=5 entry=118295
 [2026-12-01 21:17:44] FATAL: need 64 physical cores on node 0, have 16
+[2026-12-01 21:21:08] trace_run2: nq=100000 ef=64 threads=16 2.6s  vec=128366162 (entry 100000) ndis=128266162  exp=7565265 nhops=7565265
+[2026-12-01 21:21:11] trace_run2: nq=100000 ef=16 threads=16 1.0s  vec=50427057 (entry 100000) ndis=50327057  exp=2945423 nhops=2945423
+[2026-12-01 21:21:20] trace_run2: nq=100000 ef=256 threads=16 8.1s  vec=387995889 (entry 100000) ndis=387895889  exp=26666439 nhops=26666439
+[2026-12-01 21:37:57] knn_exact: 4096/100000knn_exact: 8192/100000knn_exact: 12288/100000knn_exact: 16384/100000knn_exact: 20480/100000knn_exact: 24576/100000knn_exact: 28672/100000knn_exact: 32768/100000knn_exact: 36864/100000knn_exact: 40960/100000knn_exact: 45056/100000knn_exact: 49152/100000knn_exact: 53248/100000knn_exact: 57344/100000knn_exact: 61440/100000knn_exact: 65536/100000knn_exact: 69632/100000knn_exact: 73728/100000knn_exact: 77824/100000knn_exact: 81920/100000knn_exact: 86016/100000knn_exact: 90112/100000knn_exact: 94208/100000knn_exact: 98304/100000knn_exact: 100000/100000
+[2026-12-01 21:37:58] {"query_set": "learn", "nq": 100000, "k": 10, "threads": 16, "seconds": 995.8553941, "git_commit": "96fc37ba488a273f664b369775f72b177a494952", "timestamp": "2026-12-02T04:37:57Z"}
+[2026-12-01 21:38:02] nbr_counts: (1000000, 6) level-0 mean valid 22.13/32 (full 0.044); checks {'offsets_match': True, 'levels_match': True, 'indegree0_match': True}
+[2026-12-01 21:38:03] hubness: n=1000000 nq=100000 indegree0 mean=22.13 max=127 n10 max=32 nodes with n10>0: 525920
+[2026-12-01 21:38:07] ef                        64.000000
+[2026-12-01 21:38:07] nq                    100000.000000
+[2026-12-01 21:38:07] mean_upper_steps          10.158540
+[2026-12-01 21:38:07] mean_l0_steps             65.494110
+[2026-12-01 21:38:07] mean_vec_reads          1283.661620
+[2026-12-01 21:38:07] mean_vec_reads_upper     106.815370
+[2026-12-01 21:38:07] mean_nbr_reads            75.652650
+[2026-12-01 21:38:07] vec_share_b1               0.023955
+[2026-12-01 21:38:07] vec_share_b2               0.025528
+[2026-12-01 21:38:07] vec_share_b3               0.038303
+[2026-12-01 21:38:07] vec_share_b4               0.912214
+[2026-12-01 21:38:07] top1pct_nodes_share        0.092929
+[2026-12-01 21:38:07] top5pct_nodes_share        0.196219
+[2026-12-01 21:38:07] top10pct_nodes_share       0.293891
+[2026-12-01 21:38:07] top25pct_nodes_share       0.511614
+[2026-12-01 21:38:17] page_metrics: 159245 pages -> /users/Anupta/repo/results/csv/page_metrics_ef64.csv (H total 143496692)
+[2026-12-01 21:38:21] ef                        16.000000
+[2026-12-01 21:38:21] nq                    100000.000000
+[2026-12-01 21:38:21] mean_upper_steps          10.158540
+[2026-12-01 21:38:21] mean_l0_steps             19.295690
+[2026-12-01 21:38:21] mean_vec_reads           504.270570
+[2026-12-01 21:38:21] mean_vec_reads_upper     106.815370
+[2026-12-01 21:38:21] mean_nbr_reads            29.454230
+[2026-12-01 21:38:21] vec_share_b1               0.038088
+[2026-12-01 21:38:21] vec_share_b2               0.019146
+[2026-12-01 21:38:21] vec_share_b3               0.028798
+[2026-12-01 21:38:21] vec_share_b4               0.913968
+[2026-12-01 21:38:21] top1pct_nodes_share        0.196106
+[2026-12-01 21:38:21] top5pct_nodes_share        0.299673
+[2026-12-01 21:38:21] top10pct_nodes_share       0.389963
+[2026-12-01 21:38:21] top25pct_nodes_share       0.584801
+[2026-12-01 21:38:31] page_metrics: 159245 pages -> /users/Anupta/repo/results/csv/page_metrics_ef16.csv (H total 56317903)
+[2026-12-01 21:38:36] ef                       256.000000
+[2026-12-01 21:38:36] nq                    100000.000000
+[2026-12-01 21:38:36] mean_upper_steps          10.158540
+[2026-12-01 21:38:36] mean_l0_steps            256.505850
+[2026-12-01 21:38:36] mean_vec_reads          3879.958890
+[2026-12-01 21:38:36] mean_vec_reads_upper     106.815370
+[2026-12-01 21:38:36] mean_nbr_reads           266.664390
+[2026-12-01 21:38:36] vec_share_b1               0.020284
+[2026-12-01 21:38:36] vec_share_b2               0.033130
+[2026-12-01 21:38:36] vec_share_b3               0.049376
+[2026-12-01 21:38:36] vec_share_b4               0.897210
+[2026-12-01 21:38:36] top1pct_nodes_share        0.052038
+[2026-12-01 21:38:36] top5pct_nodes_share        0.155670
+[2026-12-01 21:38:36] top10pct_nodes_share       0.256328
+[2026-12-01 21:38:36] top25pct_nodes_share       0.483039
+[2026-12-01 21:38:46] page_metrics: 159245 pages -> /users/Anupta/repo/results/csv/page_metrics_ef256.csv (H total 441328767)
