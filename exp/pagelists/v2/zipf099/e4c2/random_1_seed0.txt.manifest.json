@@ -1,0 +1,27 @@
+{
+ "budget_pages": 1592,
+ "budget_pct": 1,
+ "ef": 64,
+ "index_sha256": "4ee4b03d9477efd8d78f7a62e28b6f725ce1917019ea26c7df0d89f640b8690a",
+ "ldlat_threshold": null,
+ "n_pages": 1592,
+ "period_ldlat": null,
+ "period_remote_miss": 216.0,
+ "policy": "random",
+ "query_set": "learn",
+ "ref_base_mod_page": {
+  "codes": 16,
+  "neighbors": 16,
+  "offsets": 16
+ },
+ "ref_bytes": {
+  "codes": 512000000,
+  "neighbors": 132258112,
+  "offsets": 8000008
+ },
+ "seed": 0,
+ "sha256": "c023149c2d41989220b4a0ffe57666db991c3b114edc8e394852deb2b09c5ad2",
+ "source_metrics": "/users/Anupta/repo/results/csv/v2/zipf099/metrics_v2_cal16.csv",
+ "source_metrics_sha256": "4b920c5cbd97af3ebc2a74f0a90df3e4186d24864e8b0e0b6990eebca3567e57",
+ "universe": 159245
+}
