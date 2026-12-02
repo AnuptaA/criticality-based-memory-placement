@@ -1,0 +1,5 @@
+[2026-12-01 23:54:36] make_pagelists: wrote 27 lists to /users/Anupta/repo/exp/pagelists/ef16
+[2026-12-01 23:54:39] repeat 0: mean 99.9 us  qps 10007  recall@10 0.8075
+[2026-12-01 23:54:42] repeat 0: mean 107.8 us  qps 9275  recall@10 0.8075
+[2026-12-01 23:54:44] repeat 0: mean 108.4 us  qps 9222  recall@10 0.8075
+[2026-12-01 23:54:47] repeat 0: mean 104.5 us  qps 9564  recall@10 0.8075
