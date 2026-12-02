@@ -1,0 +1,219 @@
+{
+ "calibration": {
+  "T_local_us": 229.55002608,
+  "T_remote_us": 314.30127736000003,
+  "additivity_ratio": 1.0305813160378867,
+  "rounds": 5,
+  "saving_all_se_us": 0.20936043710067545,
+  "saving_all_us": 84.75125127999999,
+  "sum_of_array_savings_us": 87.34305608000003,
+  "w": {
+   "codes": {
+    "T_only_us": 236.36989394000003,
+    "misses_per_query": 3716.764515,
+    "saving_se_us": 0.050192951300576626,
+    "saving_us": 77.93138342,
+    "w_se_us_per_miss": 1.3504474415317277e-05,
+    "w_us_per_miss": 0.020967533214839684
+   },
+   "neighbors": {
+    "T_only_us": 309.3803815,
+    "misses_per_query": 115.215345,
+    "saving_se_us": 0.2395046753544057,
+    "saving_us": 4.920895860000007,
+    "w_se_us_per_miss": 0.002078756743334889,
+    "w_us_per_miss": 0.04271042073432152
+   },
+   "offsets": {
+    "T_only_us": 309.8105005599999,
+    "misses_per_query": 73.39842,
+    "saving_se_us": 0.0921820626426755,
+    "saving_us": 4.490776800000015,
+    "w_se_us_per_miss": 0.0012559134466746764,
+    "w_us_per_miss": 0.06118356226196715
+   }
+  },
+  "w_all_us_per_miss": 0.021701163166196538
+ },
+ "definitions": "A, 2026-12-02 morning (see NOTES Design decisions)",
+ "ef": 64,
+ "index_sha256": "4ee4b03d9477efd8d78f7a62e28b6f725ce1917019ea26c7df0d89f640b8690a",
+ "miss_rates": [
+  {
+   "H_per_query": 86.93477,
+   "M_per_query": 36.9333,
+   "array": "codes",
+   "bucket": "0.1-1%",
+   "pages": 1125,
+   "r": 0.4248392214070389
+  },
+  {
+   "H_per_query": 179.50051,
+   "M_per_query": 245.80044,
+   "array": "codes",
+   "bucket": "1-5%",
+   "pages": 5000,
+   "r": 1.36935789207507
+  },
+  {
+   "H_per_query": 286.57856,
+   "M_per_query": 854.72064,
+   "array": "codes",
+   "bucket": "10-25%",
+   "pages": 18750,
+   "r": 2.9825002959048996
+  },
+  {
+   "H_per_query": 139.3727,
+   "M_per_query": 335.936025,
+   "array": "codes",
+   "bucket": "5-10%",
+   "pages": 6250,
+   "r": 2.410343094451065
+  },
+  {
+   "H_per_query": 665.94738,
+   "M_per_query": 2240.1549,
+   "array": "codes",
+   "bucket": "rest",
+   "pages": 93751,
+   "r": 3.3638617213269915
+  },
+  {
+   "H_per_query": 48.83005,
+   "M_per_query": 3.21921,
+   "array": "codes",
+   "bucket": "top 0.1%",
+   "pages": 125,
+   "r": 0.06592682170098126
+  },
+  {
+   "H_per_query": 8.54552,
+   "M_per_query": 3.94146,
+   "array": "neighbors",
+   "bucket": "0.1-1%",
+   "pages": 291,
+   "r": 0.46123114801673865
+  },
+  {
+   "H_per_query": 11.14264,
+   "M_per_query": 16.3377,
+   "array": "neighbors",
+   "bucket": "1-5%",
+   "pages": 1291,
+   "r": 1.466232418888163
+  },
+  {
+   "H_per_query": 13.94503,
+   "M_per_query": 25.851015,
+   "array": "neighbors",
+   "bucket": "10-25%",
+   "pages": 4843,
+   "r": 1.8537798054217167
+  },
+  {
+   "H_per_query": 7.42771,
+   "M_per_query": 13.201785,
+   "array": "neighbors",
+   "bucket": "5-10%",
+   "pages": 1615,
+   "r": 1.7773694718829893
+  },
+  {
+   "H_per_query": 29.29415,
+   "M_per_query": 55.551015,
+   "array": "neighbors",
+   "bucket": "rest",
+   "pages": 24218,
+   "r": 1.8963176948298552
+  },
+  {
+   "H_per_query": 5.82939,
+   "M_per_query": 0.33237,
+   "array": "neighbors",
+   "bucket": "top 0.1%",
+   "pages": 32,
+   "r": 0.057016257275632615
+  },
+  {
+   "H_per_query": 3.60647,
+   "M_per_query": 0.844155,
+   "array": "offsets",
+   "bucket": "0.1-1%",
+   "pages": 18,
+   "r": 0.2340668298918333
+  },
+  {
+   "H_per_query": 7.3853,
+   "M_per_query": 4.04163,
+   "array": "offsets",
+   "bucket": "1-5%",
+   "pages": 78,
+   "r": 0.5472533275560911
+  },
+  {
+   "H_per_query": 14.67317,
+   "M_per_query": 14.526945,
+   "array": "offsets",
+   "bucket": "10-25%",
+   "pages": 293,
+   "r": 0.9900345324152858
+  },
+  {
+   "H_per_query": 6.40636,
+   "M_per_query": 5.220315,
+   "array": "offsets",
+   "bucket": "5-10%",
+   "pages": 97,
+   "r": 0.8148644472055895
+  },
+  {
+   "H_per_query": 41.62616,
+   "M_per_query": 48.6702,
+   "array": "offsets",
+   "bucket": "rest",
+   "pages": 1466,
+   "r": 1.1692214703446102
+  },
+  {
+   "H_per_query": 2.48698,
+   "M_per_query": 0.095175,
+   "array": "offsets",
+   "bucket": "top 0.1%",
+   "pages": 2,
+   "r": 0.03826930654850461
+  }
+ ],
+ "misses_per_query": {
+  "codes": 3716.764515,
+  "neighbors": 115.215345,
+  "offsets": 73.39842
+ },
+ "mlong": "/users/Anupta/perfdata/v2/zipf099/remote_miss_long",
+ "mlong_ranked_samples": 28928728,
+ "nq_long": 1600000.0,
+ "nq_trace": 100000.0,
+ "period_remote_miss": 216.0,
+ "query_set": "learn",
+ "ref_base_mod_page": {
+  "codes": 16,
+  "neighbors": 16,
+  "offsets": 16
+ },
+ "ref_bytes": {
+  "codes": 512000000,
+  "neighbors": 132258112,
+  "offsets": 8000008
+ },
+ "source_page_metrics": "/users/Anupta/repo/results/csv/v2/zipf099/page_metrics_ef64.csv",
+ "thin_q": {
+  "1": 0.046374027966131014,
+  "2": 0.046374027966131014
+ },
+ "thin_target": 7232182,
+ "thin_target_rule": "M_long ranked samples / 4",
+ "universe": 159245,
+ "source_metrics_v2": "/users/Anupta/repo/results/csv/v2/zipf099/metrics_v2.csv",
+ "w16_source": "/users/Anupta/repo/results/csv/v2/zipf099/calib16_w.json",
+ "C_cal16": "M_long x w16(array)"
+}
