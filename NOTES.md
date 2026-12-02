@@ -182,6 +182,7 @@ Exit codes used by the scripts: G0=10, G1=11, G2=12, G3=13, G4=14, SKIP=77.
 - 2026-12-01 ~21:10 MST, server G4 fixes (A-approved):
   - **T7:** `parse_perf.py` probed field sets with `perf script --max-events 1`, which perf 5.15.223 rejects. Now `probe_fields()` reads one line of `perf script` output and stops it. T7 local half adds a perf-5.15-like fake perf (rejects `--max-events`) and requires identical pages from `--perf-data` and `--script-text`. The new check fails on the old code.
   - **T6 / G1, uncore:** `unc_upi_txl_flits.all_data` is not in `perf list` on the c6420 (rx flits and `unc_m_cas_count.rd` are). Pre-approved: E1b group G4 runs with PERF_ALLOW_MISSING=1, the missing event recorded per row (`missing_events`). `perf_events_check.py` now lets PERF_ALLOW_MISSING=1 skip only `unc_*` events; a missing core or PEBS event still stops at G1 (new T6 cases).
+- 2026-12-01 21:18 MST, E2 failed at start (exit 1, not a gate): `run_e2.sh` defaulted `trace_run2`/`knn_exact --threads` to `$NPROC` (64 logical CPUs); the binaries pin one thread per node-0 physical core and refuse more ("need 64 physical cores on node 0, have 16"). Fix: default to node 0's physical cores (`node0_cores` in `exp/common.sh`; 16 here). Results are thread-count independent (T3), so no definition or metric changes. T3 now checks E2's default fits node 0. Settings/a2/tests/e1a checkpoints are unaffected; E2 had produced no outputs yet.
 ## Definitions (Section 3 of the project prompt, verbatim)
 
 - **Index arrays:**

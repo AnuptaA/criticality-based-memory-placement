@@ -3,8 +3,10 @@
 # kNN for N10, hubness, compact derived outputs. Does not need NUMA/PMU.
 source "$(dirname "$0")/common.sh"
 EFS=(${E2_EFS:-64 16 256}); KNN_NQ=${KNN_NQ:-100000}
-THREADS=${E2_THREADS:-$NPROC}
-if [ "${1:-}" = --plan ]; then echo "E2: trace_run2 (100k learn queries) at ef ${EFS[*]}, graph_dump, knn_exact (nq=$KNN_NQ), hubness, page_metrics (trace-only)"; exit 0; fi
+# default: node 0's physical cores (trace_run2/knn_exact refuse more; results are thread-count independent, T3)
+N0=$(node0_cores); [ "$N0" -ge 1 ] || N0=1
+THREADS=${E2_THREADS:-$N0}
+if [ "${1:-}" = --plan ]; then echo "E2: trace_run2 (100k learn queries, $THREADS threads) at ef ${EFS[*]}, graph_dump, knn_exact (nq=$KNN_NQ), hubness, page_metrics (trace-only)"; exit 0; fi
 G="$TRACE_DIR/graph"; mkdir -p "$G"
 [ -f "$G/graph.json" ] || "${NUMACTL[@]}" "$BIN/graph_dump" --index "$INDEX" --out-dir "$G" || exit 1
 for ef in "${EFS[@]}"; do
@@ -14,7 +16,7 @@ for ef in "${EFS[@]}"; do
 done
 K="$TRACE_DIR/knn10_learn.npy"
 if [ ! -f "$K.manifest.json" ] || [ "$(jq -r .nq "$K.manifest.json")" != "$KNN_NQ" ]; then
-  "${NUMACTL[@]}" "$BIN/knn_exact" --data "$SIFT_DIR" --nq "$KNN_NQ" --threads "$NPROC" --out "$K" || exit 1
+  "${NUMACTL[@]}" "$BIN/knn_exact" --data "$SIFT_DIR" --nq "$KNN_NQ" --threads "$THREADS" --out "$K" || exit 1
 fi
 NV="$G/nvalid.npy"  # valid neighbors per (node, level), for metric B (A, 2026-12-02)
 [ -f "$NV" ] || python3 "$REPO/tools/nbr_counts.py" --index "$INDEX" --graph-dir "$G" --out "$NV" || exit $EXIT_G4

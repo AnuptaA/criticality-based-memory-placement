@@ -7,6 +7,8 @@ mkdir -p "$CSV" "$DERIVED" "$GATES" "$RUN_DIR" "$PERF_DIR" "$TRACE_DIR"
 # Gate exit codes (run_all.sh maps them to G0..G4)
 EXIT_G0=10; EXIT_G1=11; EXIT_G2=12; EXIT_G3=13; EXIT_G4=14; EXIT_SKIP=77
 NUMACTL=(numactl --cpunodebind=0 --membind=0)
+# physical cores on NUMA node 0 (hnsw binaries pin one OpenMP thread per node-0 physical core)
+node0_cores() { lscpu -p=CORE,NODE 2>/dev/null | grep -v '^#' | awk -F, '$2==0 || $2==""{print $1}' | sort -u | wc -l; }
 numa_nodes() { local n; n=$(ls -d /sys/devices/system/node/node[0-9]* 2>/dev/null | wc -l); [ "$n" -ge 1 ] && echo "$n" || echo 1; }
 require_server() {
   if [ "$(numa_nodes)" -lt 2 ]; then
