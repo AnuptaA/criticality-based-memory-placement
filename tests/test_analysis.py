@@ -181,7 +181,7 @@ def t10(fix, work):
     # Unreachable: boundary page has 1 sample per 20k queries at N=200 and queries are slow.
     st_, best, b = pebs.decide(np.full(150, 1.0), 1000, 20000, 200, 5e-3)
     check(st_ == "unreachable" and best is None, f"unreachable case should trigger G2: {st_} {best}")
-    # Rate floor (Dec 2 00:00 ET): the chosen period never goes below min_period.
+    # Rate floor (Dec 1 23:50 ET): the chosen period never goes below min_period.
     _, best_f, _ = pebs.decide(np.full(150, 100.0), 1000, 20000, 200, 400e-6, min_period=330)
     check(best_f and best_f["period"] >= 330, f"decide ignored the rate floor: {best_f}")
     # verify_main: main-run check (boundary >= 50, no throttling) and one corrective run.
@@ -195,7 +195,7 @@ def t10(fix, work):
     st_, inf = pebs.verify_main(dict(base, timed_s=2000.0), np.full(150, 5.0), 1000)
     check(st_ == "unreachable", f"verify infeasible -> G2: {st_} {inf}")
     # perf 5.15.223 on the c6420 prints data_src raw hex, then decoded text WITHOUT the leading
-    # "|OP LOAD|LVL ", then weight (Dec 2 00:00 ET; v1 parsed the hex as weight and every source as other).
+    # "|OP LOAD|LVL ", then weight (Dec 1 23:50 ET; v1 parsed the hex as weight and every source as other).
     import parse_perf
     real = ["  54270 cpu/mem-loads,ldlat=30/P: fffff41e859a2c74     11868100242 LFB or LFB hit|SNP None|TLB L1 or L2 "
             "hit|LCK No|BLK  N/A              68",

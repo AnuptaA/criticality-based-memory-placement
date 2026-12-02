@@ -306,7 +306,7 @@ def F6(ctx, st):
     """Served-from profile: L3, line-fill buffer (LFB), local DRAM, remote DRAM.
     Load-latency sampling uses ldlat = 30 cycles. On the c6420 most sampled
     index loads hit the LFB (line already in flight, e.g. prefetched), so LFB
-    has its own segment (Dec 2 00:00 ET); the rest (L1, L2, remote cache) is
+    has its own segment (Dec 1 23:50 ET); the rest (L1, L2, remote cache) is
     shown in neutral gray as Other."""
     pm = _pm(ctx)
     if "frac_l3" not in pm or pm["frac_l3"].isna().all():
