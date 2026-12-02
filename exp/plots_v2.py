@@ -7,6 +7,7 @@
   V4_captured_<W>       headroom vs captured share of M_long remote misses, per list
   V5_cache_filter       codes misses per visit by H bucket, across workloads
   V6_contention         16-thread batched: headroom (time per query from qps) at 1/5/25%
+  V8_contention_vs_H    16 threads (evening subset e4c2): headroom difference vs H per policy, +-1 se (item 2-3)
   V7_value_per_access   value per access v = r x w by H-rank bucket and array, relative to the mean (item 1)
 
 Inputs: results/csv/v2/<W>/{e4v2_summary,a1_a2_lists,metrics_v2.csv(.manifest.json),a3_cache,e4c_summary}.csv
@@ -31,10 +32,11 @@ REPO = os.environ.get("VPA_REPO") or os.path.abspath(os.path.join(os.path.dirnam
 WL_LABEL = {"sift": "SIFT uniform", "zipf099": "SIFT Zipf 0.99", "zipf06": "SIFT Zipf 0.6", "gist": "GIST uniform",
             "gist_zipf099": "GIST Zipf 0.99", "zipf08": "SIFT Zipf 0.8"}
 PCOL = {"H": P.BLUE, "C_proxy": P.ORANGE, "M_long": P.AQUA, "H_cache": P.YELLOW, "C_hw_long": P.MAGENTA, "B": P.GREEN,
-        "C_cal": P.VIOLET, "H_thin_s1": P.RED, "random": P.NEUTRAL}
+        "C_cal": P.VIOLET, "H_thin_s1": P.RED, "random": P.NEUTRAL, "C_cal16": P.MAGENTA}
 PLAB = {"H": "Hotness H", "C_proxy": "Proxy C_proxy", "M_long": "Miss count M_long", "H_cache": "Cache-aware H_cache",
         "C_hw_long": "HW criticality C_hw_long", "B": "Bytes moved B", "C_cal": "Calibrated C_cal",
-        "H_thin_s1": "Thinned hotness H_thin", "random": "Random"}
+        "H_thin_s1": "Thinned hotness H_thin", "random": "Random",
+        "C_cal16": "Load-aware C_cal16"}
 ORDER = ["random", "H", "H_thin_s1", "H_cache", "B", "C_proxy", "M_long", "C_hw_long", "C_cal"]
 WCOL = [P.BLUE, P.ORANGE, P.AQUA, P.YELLOW, P.MAGENTA]
 
@@ -207,6 +209,35 @@ def V6(ws, st):
     return fig
 
 
+def V8(ws, st):
+    rows = []
+    for w in ws:
+        if have(w, "e4c2_predictions.csv"):
+            q = pd.read_csv(os.path.join(cw(w), "e4c2_predictions.csv"))
+            q["w"] = w
+            rows.append(q[q.b == "H"])
+    if not rows:
+        raise P.Skip("no e4c2 data")
+    d = pd.concat(rows)
+    W = list(dict.fromkeys(d.w))
+    fig, axes = plt.subplots(1, len(W), figsize=P.STYLES[st]["wide"], constrained_layout=True, sharey=True,
+                             squeeze=False)
+    for ax, w in zip(axes[0], W):
+        pols = [p for p in ("M_long", "C_cal", "C_cal16") if p in set(d[d.w == w].a)]
+        for i, p in enumerate(pols):
+            e = d[(d.w == w) & (d.a == p)].sort_values("budget_pct")
+            x = np.arange(len(e)) + (i - (len(pols) - 1) / 2) * 0.22
+            ax.errorbar(x, 100 * e.diff_headroom, yerr=100 * e.se, color=PCOL[p], marker="o", ls="none", capsize=3,
+                        label=PLAB[p] if w == W[0] or p == "C_cal16" else None)
+            ax.set_xticks(np.arange(len(e)), [f"{b:g}" for b in e.budget_pct])
+        ax.axhline(0, color=P.NEUTRAL, lw=1)
+        ax.set_xlabel("Budget (%)")
+        ax.set_title(WL_LABEL.get(w, w), loc="left")
+    axes[0][0].set_ylabel("Headroom minus H, 16 threads (pts)")
+    fig.legend(loc="outside upper center", ncol=3, frameon=False)
+    return fig
+
+
 def V7(ws, st):
     f = os.path.join(REPO, "results", "csv", "v2", "value_per_access.csv")
     c = pd.read_csv(P.need(f))
@@ -261,7 +292,7 @@ def main(argv=None):
     ws = [w for w in a.workloads.split(",") if os.path.isdir(cw(w))]
     jobs = [(f"V1_budget_sweep_{w}", V1, w) for w in ws] + [(f"V4_captured_{w}", V4, w) for w in ws]
     jobs += [("V2_calibration", V2, ws), ("V3_workloads", V3, ws), ("V5_cache_filter", V5, ws), ("V6_contention", V6, ws),
-             ("V7_value_per_access", V7, ws)]
+             ("V7_value_per_access", V7, ws), ("V8_contention_vs_H", V8, ws)]
     made, skipped = [], []
     for name, fn, arg in jobs:
         for st in ("paper", "talk"):
