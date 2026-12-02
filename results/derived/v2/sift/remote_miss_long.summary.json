@@ -1,0 +1,35 @@
+{
+ "ef": 64,
+ "event": "remote_miss",
+ "events": {
+  "mem_load_l3_miss_retired.remote_dram:pp": 30018194
+ },
+ "layout": "/users/Anupta/perfdata/v2/sift/remote_miss_long.layout.json",
+ "ldlat_threshold": null,
+ "lines": 30018194,
+ "lost_events": 0,
+ "lost_samples": 0,
+ "mapped_frac": 0.999983609940025,
+ "nq": 1600000,
+ "other_event_skipped": 0,
+ "parsed": 30018194,
+ "parsed_frac": 1.0,
+ "per_array": {
+  "<unmapped>": 492,
+  "codes": 28476853,
+  "neighbors": 940939,
+  "offsets": 599910
+ },
+ "perf_data": "/users/Anupta/perfdata/pebs/remote_miss_long.perf.data",
+ "perf_script_fields": "event,pid,addr,weight,data_src",
+ "period": 216,
+ "pid": 137637,
+ "placement": "remote",
+ "samples_mapped": 30017702,
+ "samples_pid": 30018194,
+ "stats_ok": true,
+ "throttle_events": 0,
+ "throttle_or_lost_in_log": false,
+ "timed_s": 596.5631553,
+ "unparsed_examples": []
+}
