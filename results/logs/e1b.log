@@ -1,0 +1,9 @@
+[2026-12-01 23:35:51] perf_events_check: missing or unopenable events: G4:unc_upi_txl_flits.all_data
+[2026-12-01 23:35:51] perf_events_check: PERF_ALLOW_MISSING=1, continuing (missing uncore events are skipped and recorded)
+[2026-12-01 23:35:51] perf_probe: PASS (instructions counted: inside=X -> 250000185, inside=2X -> 500000200, inside=0 -> 168 (outside spin = 10X, X=50000000); perf 5.15)
+[2026-12-01 23:36:03] perf_run: e1b_r0_local_t1_ef64_G1 G1 local ef=64 t=1 mode=fifo cycles=3.2e+10 mlp=4.59 stall=nan
+[2026-12-01 23:36:21] perf_run: e1b_r0_remote_t1_ef64_G1 G1 remote ef=64 t=1 mode=fifo cycles=4.48e+10 mlp=5.07 stall=nan
+[2026-12-01 23:36:34] perf_run: e1b_r0_local_t1_ef64_G2 G2 local ef=64 t=1 mode=fifo cycles=3.21e+10 mlp=nan stall=0.552
+[2026-12-01 23:36:52] perf_run: e1b_r0_remote_t1_ef64_G2 G2 remote ef=64 t=1 mode=fifo cycles=4.49e+10 mlp=nan stall=0.68
+[2026-12-01 23:36:52] perf_run: WARN events not available, skipped: ['unc_upi_txl_flits.all_data']
+[2026-12-01 23:36:52] perf_run: perf stat/hnsw_run failed rc=129; see /users/Anupta/runs/perf_stat/e1b_r0_local_t1_ef64_G4/log.txt
