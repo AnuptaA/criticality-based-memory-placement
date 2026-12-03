@@ -16,7 +16,7 @@ calib_runs.csv} and the workload's E4 page lists; writes to results/csv/v2/<W>/:
   predictions.csv    (a)-(e) per workload: paired per-round headroom differences
                      (mean, se, verdict: confirmed if > 2 se in the predicted
                      direction, refuted if < -2 se, else inconclusive)
-  e4c_summary.csv    contention subset (qps, headroom on qps-derived time)
+  e4c_summary.csv    contention subset (qps, headroom on qps-derived time); e4c2_* for the evening subset
 
 Usage: analysis_v2.py --workload W [--trace-summary CSV]
 """
@@ -32,7 +32,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(__file__))
 import analysis_lib as al  # noqa: E402
 
-REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+REPO = os.environ.get("VPA_REPO") or os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 L3_BYTES = 22 * 2**20  # Xeon Gold 6142: 22 MB L3 per socket
 LINE = 64
 POLICIES = ["H", "H_thin_s1", "H_thin_s2", "H_cache", "B", "C_proxy", "M_long", "C_hw_long", "C_cal", "random"]
@@ -196,17 +196,22 @@ def main(argv=None):
         f.to_csv(os.path.join(cw, "a2_fits.csv"), index=False, float_format="%.6g")
         predictions(m).to_csv(os.path.join(cw, "predictions.csv"), index=False, float_format="%.6g")
         print(f"analysis_v2 {a.workload}: {len(s)} policy x budget cells; fits:\n{f.round(3).to_string(index=False)}")
-    e4c = os.path.join(cw, "e4c_v2.csv")
-    if os.path.exists(e4c):
+    for tag in ("e4c", "e4c2"):  # e4c2: evening contention subset (A, 2026-12-02 evening; random, H, M_long, C_cal[, C_cal16])
+        e4c = os.path.join(cw, f"{tag}_v2.csv")
+        if not os.path.exists(e4c):
+            continue
         c = pd.read_csv(e4c)
         c["time_per_q_us"] = 1e6 / c.qps
         cs, cm, cb = summarize_e4(c.assign(mean_us=c.time_per_q_us, p99_us=np.nan))
         cs = cs.merge(c[~c.policy.isin(["local", "remote"])].groupby(["policy", "budget_pct"]).qps.mean().reset_index(),
                       on=["policy", "budget_pct"], how="left")
-        cs.to_csv(os.path.join(cw, "e4c_summary.csv"), index=False, float_format="%.6g")
-        pc = pd.DataFrame(paired(cm, "M_long", "H", sorted(cm.budget_pct.unique())) +
-                          paired(cm, "C_cal", "H", sorted(cm.budget_pct.unique())))
-        pc.to_csv(os.path.join(cw, "e4c_predictions.csv"), index=False, float_format="%.6g")
+        cs.to_csv(os.path.join(cw, f"{tag}_summary.csv"), index=False, float_format="%.6g")
+        B = sorted(cm.budget_pct.unique())
+        pairs = [("M_long", "H"), ("C_cal", "H")]
+        if "C_cal16" in set(cm.policy):
+            pairs += [("C_cal16", "M_long"), ("C_cal16", "H"), ("C_cal16", "C_cal")]
+        pc = pd.DataFrame(sum((paired(cm, x, y, B) for x, y in pairs), []))
+        pc.to_csv(os.path.join(cw, f"{tag}_predictions.csv"), index=False, float_format="%.6g")
     print(f"analysis_v2 {a.workload}: footprint {fp / 2**20:.2f} MB/query; a3 written")
     return 0
 
