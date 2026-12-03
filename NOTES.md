@@ -69,7 +69,7 @@ Headroom recovered (%), E4 v2, ef 64, 1 thread, mean of 5 rounds (SIFT 10), budg
 - **Outlier runs (data kept):** v1 B at 5% (one run 5.5 µs slow); Zipf 0.99 C_cal one outlier round at 1% (+2.0 without it); Zipf 0.8 two low H runs at 5% and one low M_long run (means vs medians in X19).
 - **Operator slips that touched data (all checked, data kept):** T10 run during SIFT M_long (≤ 0.03% effect, Overnight log 08:00 ET); Zipf e2 overwrote SIFT `trace_summary_ef64.csv`, `phase_hist_ef64.csv`, `derived/nodes_ef64.npz` (restored from git; no result computed from the overwritten files); Zipf 0.8 M_long 40 throttle events (< 0.01% samples); E1b G4 rows lack DRAM CAS reads (uncore-only fallback). No-data slips: first evening chain inherited node-1 affinity (relaunched), collector regex missing C_cal16 (re-collected), figure checkout (regenerated).
 - **GIST large CSVs** are committed gzipped (`results/csv/v2/gist/{metrics_v2,page_metrics_ef64}.csv.gz`); `gunzip -k` them before rerunning analysis or plots for gist.
-- **Data outside git** is in `~/backup/` on the node (copied off by A): `hnsw_artifacts_essential.tar.zst` (traces, runs, PEBS-derived tables, zipf params, operator logs) and `hnsw_artifacts_full.tar.zst` (v1 per-sample validation `.npz` only); `MANIFEST.txt` (copy: `results/backup_MANIFEST.txt`) lists every file with size and sha256, plus sha256 of indexes and raw `perf.data` (not backed up; reproducible). Archive sha256: essential `a34803ec…98d6b` (291 MB), full `2bc36972…46c1bc` (620 MB).
+- **Data outside git** is in `~/backup/` on the node (A cancelled the laptop copy, so it is lost when the node is reclaimed; see Regeneration check below for what that costs): `hnsw_artifacts_essential.tar.zst` (traces, runs, PEBS-derived tables, zipf params, operator logs) and `hnsw_artifacts_full.tar.zst` (v1 per-sample validation `.npz` only); `MANIFEST.txt` (copy: `results/backup_MANIFEST.txt`) lists every file with size and sha256, plus sha256 of indexes and raw `perf.data` (not backed up; reproducible). Archive sha256: essential `a34803ec…98d6b` (291 MB), full `2bc36972…46c1bc` (620 MB).
 
 **Rerun guide (fresh c6420, Ubuntu 22.04; ~13 h machine time for everything v2).** All steps pin to node 0 via `exp/common.sh` (`numactl --cpunodebind=0 --membind=0`); run in tmux with a full CPU mask (not from a node-1-pinned shell).
 1. Setup (~45 min): Server runbook rows 0–3 below (`git clone`, `FAISS_OPT_LEVEL=avx2 tools/setup.sh`, `tests/run_all.sh` → 12/0/0 with `PERF_ALLOW_MISSING=1`). Builds FAISS at `0c269acd`, downloads SIFT1M, builds `~/indexes/sift_hnsw_M16.index` (1 thread, deterministic; check sha256 against MANIFEST.txt).
@@ -83,6 +83,66 @@ Headroom recovered (%), E4 v2, ef 64, 1 thread, mean of 5 rounds (SIFT 10), budg
    - Caution: e2 for a Zipf workload writes SIFT's shared trace summary files; `tools/operator/fix_e2.sh` restores them from git (known issue).
 5. Analysis and plots (light, minutes): `python3 exp/analysis_v2.py`, `python3 exp/value_per_access.py`, `python3 exp/plots_v2.py`; v1: `python3 exp/plots.py`.
 6. **Another CPU model:** PEBS events and periods are SKX-specific (`mem_load_l3_miss_retired.remote_dram`, ldlat ≥ 30, data_src decoding in `exp/parse_perf.py`); rerun `exp/pebs.py tune` per workload and the tests T5–T8, T11. Uncore UPI/IMC names differ (`PERF_ALLOW_MISSING`). Remote/local latency ratio (1.39 here), LLC size (22 MB) and LFB depth change w(a), cache filtering and the absolute gaps; the calibration step re-measures w(a), so C_cal adapts, but expect different magnitudes. Build FAISS with the same SIMD level (AVX2 here) so compute time per distance is comparable. Ensure 2 NUMA nodes, `performance` governor and the `tools/machine_settings.sh` checks (THP, NUMA balancing).
+
+### Regeneration check (Dec 2 20:35 ET, replaces the laptop-copy plan)
+
+**Result:** every figure (`figures/paper/*.pdf`, `figures/talk/*.png`) and every analysis table regenerates from a clean clone of git alone. The check used an empty `HOME`, so nothing under `~` was reachable. All CSVs were byte-identical; the PNGs were identical once workloads were ordered as committed. Commands:
+`for w in sift zipf099 zipf06 zipf08 gist; do python3 exp/analysis_v2.py --workload $w; done; python3 exp/value_per_access.py; python3 exp/plots_v2.py --workloads sift,zipf099,zipf06,zipf08,gist; python3 exp/plots.py` (run `gunzip -k results/csv/v2/gist/*.csv.gz` first).
+The default `--workloads` of `plots_v2.py` omits zipf08 and lists the never-run `gist_zipf099`, so pass the list explicitly; the order sets the legend.
+
+**Inputs committed for this check:**
+- `results/raw_runs.tar.gz` (0.8 MB): all raw run JSONL from `~/runs` (E1/E4 v1, perf_stat, a2, v2 calib, calib16, e4, e4c, e4c2). `exp/collect_runs.py` rebuilds the per-run tables from it; verified identical for `zipf08/calib_runs.csv`.
+- `results/raw_traces/<W>_ef64_{vec_batch.npy.gz,manifest.json}` (18 MB): the trace inputs `metrics_v2.py` needs. With `results/derived/v2/<W>/remote_miss_long.*` (gunzip the nodes CSV), `page_metrics_ef64.csv` and `calib_runs.csv`, `metrics_v2.csv` was rebuilt identical for zipf08 (the manifest differs only in path strings). The other workloads use the same inputs but were not checked.
+
+**Cannot be regenerated without this node.** These tables are committed and the figures read them, but recomputing them needs data that exists only in `~/backup` on this node or in reproducible raw files:
+- `page_metrics_ef{16,64,256}.csv`, `phase_hist_*`, `trace_summary_*` (v1 and v2 per workload), `superseded/page_metrics_ef64_v1.csv`: these need full E2 traces (`~/traces`, ~82 MB per ef/workload plus graph) and PEBS extracts. Inputs to F3–F6, F9–F12, V5.
+- `validation_*.csv`, `validation_reproduce.json`: these need the v1 per-sample `.npz` (`~/perfdata/validation`, 2 GB). Inputs to the Validation section and X1–X5 (not plotted).
+- `v2/gist/pebs_tune.json` (GIST PEBS pilot runs) and `v2/step7_ldlat_count*.csv` (step 7 perf output): node-only. Not plotted.
+- PEBS-derived tables (`results/derived/**/*.pages.csv`, `*.nodes.csv.gz`) are committed but can only be recomputed from raw `perf.data` (sha256 below). Rerunning from scratch reproduces them only up to sampling noise.
+- Not checked, though the inputs are now in git: `e4_placement*.csv`, `e1_counters.csv`, `chase.csv`, `a2_baseline.csv`, `g0_comparison.csv`, `legacy_baseline.csv` and `calib16_w.json` (from `raw_runs.tar.gz`).
+
+**sha256 of index files and raw perf.data (for checking reruns; files stay on the node, not in git or backup):**
+```
+f7f0f4c668075b191110555465f34b9dfd02ce6f144dcd213af9628e70e2c0be    3984258362  ~/indexes/gist_hnsw_M16.index
+4ee4b03d9477efd8d78f7a62e28b6f725ce1917019ea26c7df0d89f640b8690a     656258362  ~/indexes/sift_hnsw_M16.index
+27378061bf530a3c9256a28748926e926e99c91c9641177659154dcd848d5738     458216536  ~/perfdata/pebs/ldlat_local_ef16.perf.data
+2a84fb127b49927f64426b8a8ecfeed55a5d45b2cffb2a18a505407e3eb8b144     494674152  ~/perfdata/pebs/ldlat_local_ef256.perf.data
+ac7078a37d7785f7e8a327990d85862ff3251e97836976a81ac8b9df8f05772b     444733424  ~/perfdata/pebs/ldlat_local.perf.data
+c80f43eca7f896026bd8f1bb8eb2318b9f2814743885c18c6419b67a85244e09     459867552  ~/perfdata/pebs/ldlat_remote_ef16.perf.data
+46654ca8e2f4fa9a1382b459070011a68636e6d914b987a21eadfb14ba81c679     201920232  ~/perfdata/pebs/ldlat_remote_ef16.perf.data.old
+795e0bc7ed2c028ef5ab2871181598df911b03e21ddcc119697e9d884f11454d     500007200  ~/perfdata/pebs/ldlat_remote_ef256.perf.data
+fdf87bd448042f0f2d763a837239e727485dc77a83b8fdd760701aa3de165c85     168257040  ~/perfdata/pebs/ldlat_remote_ef256.perf.data.old
+3506646be19512721aae587ee05692481beba636c556b6f070bee5961967f613     449173768  ~/perfdata/pebs/ldlat_remote.perf.data
+2afd7a77e5d4083c6707d6bdb7af090e3724d5791b1d81c372d61ce46b90859f     149617800  ~/perfdata/pebs/ldlat_remote.perf.data.old
+53eac82a380941fe79e505e742503b2a475245473b7013e99baf23c2a02436bb        323504  ~/perfdata/pebs/pilot_ldlat_0_ef16.perf.data
+3f1a8e30d69a1c77d4cba3da725e1349bf9dd9985bcaa64049f3d38cf3b15989       2268704  ~/perfdata/pebs/pilot_ldlat_0_ef256.perf.data
+ab84712d931bc17a65f159dbf4ad5ffb860e10b24aabeb1530d42083f29027a8       2993288  ~/perfdata/pebs/pilot_ldlat_0.perf.data
+6d192328bbb81a1a557d1c5bd93c64d09e4cbf84a87c1317b952f0f2779d9c66        765824  ~/perfdata/pebs/pilot_ldlat_0.perf.data.old
+685acfea87104dc3c2dc7ef8e38a3b9a7a301fcfa277fac2da6edbba7e677ac4       1090472  ~/perfdata/pebs/pilot_ldlat_1_ef16.perf.data
+8ea7ab0a3f77cc13fedbfa733a5c351c0019c9c070259b7cf65ebfeb9a38174e      11702728  ~/perfdata/pebs/pilot_ldlat_1.perf.data
+b9f9099caf764b57e6ebd20d6dd9a5a485520b56ff2a97d244f4edc2553dd469       2851480  ~/perfdata/pebs/pilot_ldlat_1.perf.data.old
+ae73d3ab6ca8e4dd51daeb7ae510fe657e2a6b212e87e30d8be932c96bd394c4       4126128  ~/perfdata/pebs/pilot_ldlat_2_ef16.perf.data
+7df75e4f5495e61c752ec6c510b20c644c0b4a4d3730adeb2c3bdc0ae6a2616f       9495732  ~/perfdata/pebs/pilot_remote_miss_0_ef16.perf.data
+d4fd7b97d22994bd2ed0d40e5ea006ea73623c68566b7e743c6d0241540d343b      85328020  ~/perfdata/pebs/pilot_remote_miss_0_ef256.perf.data
+2d9f23370025cc9e12d898ed8b4a15be2d48987bc6462d859906889c8277b74f      69787268  ~/perfdata/pebs/pilot_remote_miss_0.perf.data
+ef9742d6fc677fd641b2adda2c46726bf78ec003255390177d0c0574bf8ba48a      26766740  ~/perfdata/pebs/pilot_remote_miss_0.perf.data.old
+4c06c7e597f027cfc3c896737b43efe76745f2b404cc43ba67cf7bfb2bc78c3c     382402948  ~/perfdata/pebs/remote_miss_ef16.perf.data
+263e011969b1c72f31ba0bea0b9994805c456729ef78d67325df973680831f4a     253455092  ~/perfdata/pebs/remote_miss_ef16.perf.data.old
+b4d0bc9891a223864465eec0c44df37cf2a4f474c0d5289d618a52e9dbce620f     392957820  ~/perfdata/pebs/remote_miss_ef256.perf.data
+0bd1a29aa83f8b835d5551e53652fab9a5607a401648164cb4963a73ce53b894     478225548  ~/perfdata/pebs/remote_miss.perf.data
+05c8b29e85c8bb84f10f04c64cef9fd22f2bec18b351a612fc0693ff867259ee     239988012  ~/perfdata/pebs/remote_miss.perf.data.old
+597bd76e1ad235c70375f46c0de769c7c7a469836b7875c28380f7a394e3144f     161727304  ~/perfdata/pebs/superseded_v1/ldlat_local.perf.data
+5e9eefc7f602a441e8d8b210d6bc4a14abeccbfe2db6568c16f4f53b7ea2693d     164224368  ~/perfdata/pebs/superseded_v1/ldlat_remote.perf.data
+c1dd13bdf7bd0b55cf9de4a15a39ed5b63267213499b5905c3718b9f0cca774d        767560  ~/perfdata/pebs/superseded_v1/pilot_ldlat_0.perf.data
+5ac85aafc3a408bdd6c839826e9e5bbb7b4a0f9a0732bfbf5f04065607c66c28       2852704  ~/perfdata/pebs/superseded_v1/pilot_ldlat_1.perf.data
+213a2c5181c53e235ad07eba5fcd39f7250b486392775fd1ada87572475c468b      26945196  ~/perfdata/pebs/superseded_v1/pilot_remote_miss_0.perf.data
+338bc176b2e4c0a225471c50bd5d4fed22c33a2dd4b2e2241700e3bd8b158779     167541028  ~/perfdata/pebs/superseded_v1/remote_miss.perf.data
+6aa710bb823b0a979c062a7457530db356e9ed7d47bc49293dbabd5d5a01b306    4556322128  ~/perfdata/v2/gist/remote_miss_long.perf.data
+0318774f0ee9735fb424599acf1830e696c85d137eaa6ef57acc76e1f9ed7d0b    1921365676  ~/perfdata/v2/sift/remote_miss_long.perf.data
+585c671d3fc7ec8b0b1bbcbe0fb76b874471f565dae917a449ad310bfae0a595    2136061900  ~/perfdata/v2/zipf06/remote_miss_long.perf.data
+55bb109b94adfe11825bc75836903f11bdc0aa92b8232346bc94bbe4ca4813ab    2061175492  ~/perfdata/v2/zipf08/remote_miss_long.perf.data
+4eecb0c3cd54173efb798f77fbc6ab42dd7d69816c3f7407a48680ec46f456f1    1851662732  ~/perfdata/v2/zipf099/remote_miss_long.perf.data
+```
 
 ## Morning summary (for A; updated after each completed step; times ET)
 
