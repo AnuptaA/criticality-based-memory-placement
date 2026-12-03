@@ -222,13 +222,15 @@ def V8(ws, st):
     W = list(dict.fromkeys(d.w))
     fig, axes = plt.subplots(1, len(W), figsize=P.STYLES[st]["wide"], constrained_layout=True, sharey=True,
                              squeeze=False)
+    seen = set()
     for ax, w in zip(axes[0], W):
         pols = [p for p in ("M_long", "C_cal", "C_cal16") if p in set(d[d.w == w].a)]
         for i, p in enumerate(pols):
             e = d[(d.w == w) & (d.a == p)].sort_values("budget_pct")
             x = np.arange(len(e)) + (i - (len(pols) - 1) / 2) * 0.22
             ax.errorbar(x, 100 * e.diff_headroom, yerr=100 * e.se, color=PCOL[p], marker="o", ls="none", capsize=3,
-                        label=PLAB[p] if w == W[0] or p == "C_cal16" else None)
+                        label=None if p in seen else PLAB[p])
+            seen.add(p)
             ax.set_xticks(np.arange(len(e)), [f"{b:g}" for b in e.budget_pct])
         ax.axhline(0, color=P.NEUTRAL, lw=1)
         ax.set_xlabel("Budget (%)")
