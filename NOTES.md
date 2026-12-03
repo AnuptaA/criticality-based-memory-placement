@@ -2,6 +2,88 @@
 
 This file is the source of truth for the server-side instance. Read **Current state** and **Server runbook** first.
 
+## Handoff summary (Dec 2, final)
+
+*Written Dec 2 20:20 ET at the end of the reservation (c6420 released 21:02 ET). Final state: tag `v2-final-2026-12-02`. Everything below this section is the unedited session history.*
+
+**Question and headline.** For FAISS HNSW (M 16, ef 64) on tiered memory (remote NUMA node as a CXL-like slow tier), at an equal fast-tier page budget, does placing pages by *hotness* (H, accesses) or by *criticality* (what a remote access costs) recover more of the local-vs-remote gap (RQ1–RQ4)? **Headline: rank pages by what a remote access costs.** When value per access is flat (1 thread, small vectors, little skew), hotness is nearly as good as anything and criticality wins only at the 1% budget by ≤ 1 pt. Under strong skew (hot pages are cache-resident), contention (graph pages lose their latency premium) or large vectors (cold lines of big vectors miss), value per access is uneven and miss-based ranking wins by 2–19 pts: M_long under load, C_cal (misses × calibrated µs/miss per array) at 1 thread. The spread of value per access (X16) predicts where H loses, and predicted Zipf 0.8 correctly before its run.
+
+Headroom recovered (%), E4 v2, ef 64, 1 thread, mean of 5 rounds (SIFT 10), budgets 1 / 5 / 25 %:
+
+| Workload | H | M_long | C_cal | Best − H at 1 / 5 / 25 % | 16 threads (E4c2): M_long − H at 1 / 5 / 25 % |
+|---|---|---|---|---|---|
+| SIFT1M uniform | 4.1 / 11.6 / 38.3 | 2.5 / 9.1 / 36.8 | 4.6 / 11.3 / 37.1 | +0.5 / −0.3 / −1.2 | +1.9 / +0.4 / −0.2 (X17) |
+| SIFT Zipf 0.6 | 4.2 / 11.7 / 39.5 | 2.6 / 9.1 / 37.9 | 4.4 / 11.2 / 38.6 | +0.2 / −0.5 / −0.9 | not run |
+| SIFT Zipf 0.8 | 2.5 / 8.8 / 40.4 | 1.6 / 7.5 / 38.3 | 3.6 / 11.0 / 37.6 | +1.1 / +2.2* / −2.1 | not run |
+| SIFT Zipf 0.99 | 2.3 / 11.0 / 43.4 | 2.2 / 10.0 / 40.6 | 5.3 / 11.1 / 43.3 | +3.0 / +0.1 / −0.1 | +2.1 / +3.7 / −0.4 (X17) |
+| GIST1M uniform | 7.8 / 22.4 / 54.1 | 8.3 / 27.5 / 66.3 | 9.3 / 28.2 / 66.6 | +1.5 / +5.8 / +12.5 | +5.1 / +12.4 / +19.1 (X18) |
+
+\* Zipf 0.8 at 5% is inflated by two low H runs; median +0.5 (X19). v1 E4 (ef 16/64/256, policies H, C_hw, C_proxy, M, B, W) found H ≥ all others at 5–25% (Morning summary).
+
+**Explanations index** (full text in section Explanations):
+- X1 load-latency PEBS tags ~1.1% of loads — hypothesis, **untested** (counting mode reads 0).
+- X2 H-vs-PEBS disagreement is mostly sampling noise — tested-confirmed (analysis).
+- X3 cache filtering only for the hottest ~1% of pages — tested-confirmed (SIFT-uniform).
+- X4 LFB samples are loads waiting on in-flight lines — tested-confirmed (analysis).
+- X5 remote slowdown is all L3-miss stall time — tested-confirmed.
+- X6 a graph-structure miss costs 2–3x a code miss (w(a), 1 thread) — tested.
+- X7 headroom tracks captured C_cal (R² ≈ 0.998), not captured H or misses — tested-confirmed.
+- X8 miss-count policies lose by filling budgets with code pages — tested-confirmed.
+- X9 more samples are not the limit (H_thin = H) — tested-confirmed.
+- X10 criticality wins only at 1%, by +0.5 pts (SIFT-uniform) — tested.
+- X11 Zipf 0.99: H spends small budgets on cache-resident code pages; C_cal +3 pts at 1% — tested-confirmed.
+- X12 Zipf recall lower because simZipf queries interpolate two queries — hypothesis.
+- X13 skew effect is a threshold, Zipf 0.6 ≈ uniform — tested-confirmed.
+- X14 under contention raw miss counts beat H (w ratios equalize) — tested-confirmed.
+- X15 GIST: miss-based policies beat H by up to 12 pts — tested-confirmed.
+- X16 value-per-access spread predicts where H loses — tested-confirmed (descriptive; pre-registered on Zipf 0.8).
+- X17 C_cal16 (load-aware) ties M_long under contention, both beat H at 1% — tested-confirmed (C_cal16 > M_long refuted).
+- X18 GIST under contention: M_long beats H by 5–19 pts — tested-confirmed.
+- X19 Zipf 0.8 ≈ uniform; skew threshold between 0.8 and 0.99 — tested-confirmed.
+
+**Figure index.** `figures/paper/*.pdf` (paper) and `figures/talk/*.png` (talk, same names). Regenerate with `python3 exp/plots.py` (F*) and `python3 exp/plots_v2.py` (V*).
+- F1_chase — A2 pointer-chase local vs remote latency (setup; G0).
+- F2_latency_vs_ef — query latency local/remote vs ef (RQ4 bounds).
+- F3_hubness — level-0 in-degree / hubs (RQ3).
+- F4_spearman{,_ef16,_ef256} — rank correlation of metrics with H (RQ1).
+- F5_capture{,_ef16,_ef256} — share of misses/accesses captured by top-k pages (RQ1).
+- F6_served_from{,_ef16,_ef256} — PEBS served-from (LFB 74%) (RQ2, X4).
+- F7_headroom{,_ef16,_ef256} — v1 E4 headroom by policy and budget (RQ4).
+- F8_counters — E1 MLP, AOL, stall fractions (RQ2, X5).
+- F9_batch_by_phase — batch-4 distance computations by search phase (RQ2/RQ3).
+- F10_approach_vs_rank — approach-phase share vs H rank (RQ3).
+- F11_spearman_vs_ef, F12_behaviour_vs_ef — metric agreement and cache behaviour vs ef (RQ3).
+- V1_budget_sweep_{sift,zipf06,zipf08,zipf099,gist} — E4 v2 headroom vs budget per policy (RQ4; X7–X11, X13, X15, X19).
+- V2_calibration — w(a) per array and workload (X6, X14).
+- V3_workloads — criticality − H gap across workloads (X11, X13, X15, X19).
+- V4_captured_{sift,zipf06,zipf08,zipf099,gist} — headroom vs captured share of H / M_long / C_cal (X7).
+- V5_cache_filter — misses per access by H bucket (X3, X8, X11).
+- V6_contention — 16-thread contention subset (X14).
+- V7_value_per_access — value per access by array and H bucket (X16).
+- V8_contention_vs_H — paired differences vs H under contention incl. C_cal16 and GIST (X17, X18).
+
+**Open issues and caveats.**
+- **Primary vs superseded:** v2 (Dec 2, `results/csv/v2/`, V figures) is primary for RQ4 and the headline; v1 (Dec 1–2 night, `results/csv/`, F figures) is primary for RQ1–RQ3 and E1/E2/E3. E3 v1 first attempt superseded (perf parsing; `perfdata/e3_superseded_v1`, `perfdata/pebs/superseded_v1`), rerun is what the F figures use.
+- **GIST recall 0.755 at ef 64** (vs SIFT 0.967): GIST was run at the same ef for comparability, not at matched recall. The GIST gaps are untested at matched recall (higher ef).
+- **X1 untested**; **GIST-Zipf 0.99 not run** (dropped for time); contention not run for Zipf 0.6/0.8; p99 not available for batched runs.
+- **Outlier runs (data kept):** v1 B at 5% (one run 5.5 µs slow); Zipf 0.99 C_cal one outlier round at 1% (+2.0 without it); Zipf 0.8 two low H runs at 5% and one low M_long run (means vs medians in X19).
+- **Operator slips that touched data (all checked, data kept):** T10 run during SIFT M_long (≤ 0.03% effect, Overnight log 08:00 ET); Zipf e2 overwrote SIFT `trace_summary_ef64.csv`, `phase_hist_ef64.csv`, `derived/nodes_ef64.npz` (restored from git; no result computed from the overwritten files); Zipf 0.8 M_long 40 throttle events (< 0.01% samples); E1b G4 rows lack DRAM CAS reads (uncore-only fallback). No-data slips: first evening chain inherited node-1 affinity (relaunched), collector regex missing C_cal16 (re-collected), figure checkout (regenerated).
+- **GIST large CSVs** are committed gzipped (`results/csv/v2/gist/{metrics_v2,page_metrics_ef64}.csv.gz`); `gunzip -k` them before rerunning analysis or plots for gist.
+- **Data outside git** is in `~/backup/` on the node (copied off by A): `hnsw_artifacts_essential.tar.zst` (traces, runs, PEBS-derived tables, zipf params, operator logs) and `hnsw_artifacts_full.tar.zst` (v1 per-sample validation `.npz` only); `MANIFEST.txt` lists every file with size and sha256, plus sha256 of indexes and raw `perf.data` (not backed up; reproducible).
+
+**Rerun guide (fresh c6420, Ubuntu 22.04; ~13 h machine time for everything v2).** All steps pin to node 0 via `exp/common.sh` (`numactl --cpunodebind=0 --membind=0`); run in tmux with a full CPU mask (not from a node-1-pinned shell).
+1. Setup (~45 min): Server runbook rows 0–3 below (`git clone`, `FAISS_OPT_LEVEL=avx2 tools/setup.sh`, `tests/run_all.sh` → 12/0/0 with `PERF_ALLOW_MISSING=1`). Builds FAISS at `0c269acd`, downloads SIFT1M, builds `~/indexes/sift_hnsw_M16.index` (1 thread, deterministic; check sha256 against MANIFEST.txt).
+2. v1 (RQ1–RQ3, ~4 h 40 min): `exp/run_all.sh` (A2, E1a, E2 at ef 16/64/256, E3, E4, E1b, plots). SIFT-uniform v2 reuses its E2 traces (`~/traces/ef64`, `results/csv/page_metrics_ef64.csv`).
+3. GIST data: download `gist.tar.gz` (ANN_SIFT corpus, 2.7 GB) to `~/data/gist_dl/` and extract to `~/data/gist_dl/gist/`; `W=gist exp/run_v2.sh gist` builds the GIST index (~4 min with node-0 threads).
+4. Per workload, with the operator chain (`tools/operator/chain_v2.sh`, copy to `~`; it verifies settings before each step and pushes after each):
+   - SIFT-uniform: `W=sift exp/run_v2.sh mlong` (10 min), then `~/chain_v2.sh sift:calib sift:metrics:THIN_TARGET=7470657 "sift:e4:E4_ROUNDS=10,E4_SEEDS=0+1+2"` (13 min, < 1 min, 51 min).
+   - SIFT-Zipf s ∈ {0.99, 0.6, 0.8} (W = zipf099 / zipf06 / zipf08): `~/chain_v2.sh W:zipf:ZIPF_S=s W:e2 W:mlong W:calib W:metrics W:e4` (2, 17, 23–27, 13, < 1, 22 min). Seeds are fixed in `tools/make_zipf.py` (group 20261202, rank 20261203, train 1, eval 2; 10,000 groups of 50, λ ~ U(0, 0.5), 100k train / 10k eval); check `~/data/W/manifest.json` sha256 against the backup.
+   - GIST: `~/chain_v2.sh gist:e2:KNN_NQ=20000` (7 min), PEBS tune (`tools/operator/gist_chain.sh` lines after e2; gives N 400, NQ 2.6M), then `~/chain_v2.sh "gist:mlong:N=400+NQ=2600000" gist:calib:CAL_NQ=20000 gist:metrics gist:e4` (79, 12, 1, 46 min).
+   - Contention: `tools/operator/calib16.sh sift zipf099` (w16, 2 min each), `~/chain_v2.sh sift:cal16 zipf099:cal16`, then per W ∈ {sift, zipf099}: `"W:e4c:E4C_TAG=e4c2,E4C_POL=H+M_long+C_cal+C_cal16,E4_METRICS=$HOME/repo/results/csv/v2/W/metrics_v2_cal16.csv"` (3 min each) and `"gist:e4c:E4C_TAG=e4c2,E4C_POL=H+M_long+C_cal"` (10 min). The original e4c (X14) is `W:e4c` with default policies.
+   - Caution: e2 for a Zipf workload writes SIFT's shared trace summary files; `tools/operator/fix_e2.sh` restores them from git (known issue).
+5. Analysis and plots (light, minutes): `python3 exp/analysis_v2.py`, `python3 exp/value_per_access.py`, `python3 exp/plots_v2.py`; v1: `python3 exp/plots.py`.
+6. **Another CPU model:** PEBS events and periods are SKX-specific (`mem_load_l3_miss_retired.remote_dram`, ldlat ≥ 30, data_src decoding in `exp/parse_perf.py`); rerun `exp/pebs.py tune` per workload and the tests T5–T8, T11. Uncore UPI/IMC names differ (`PERF_ALLOW_MISSING`). Remote/local latency ratio (1.39 here), LLC size (22 MB) and LFB depth change w(a), cache filtering and the absolute gaps; the calibration step re-measures w(a), so C_cal adapts, but expect different magnitudes. Build FAISS with the same SIMD level (AVX2 here) so compute time per distance is comparable. Ensure 2 NUMA nodes, `performance` governor and the `tools/machine_settings.sh` checks (THP, NUMA balancing).
+
 ## Morning summary (for A; updated after each completed step; times ET)
 
 *Updated Dec 2 02:45 ET.* **All planned steps are done and pushed with final plots (20 PDF + 20 PNG), ~19 h before the 21:30 ET deadline. Nothing is waiting on A; two optional extra runs are offered under item 3.** Read item 0 under "For A to review" first.
@@ -45,6 +127,7 @@ This file is the source of truth for the server-side instance. Read **Current st
 - **RQ4:** At an equal fast-tier budget, what is the performance difference between placing by each?
 
 ## Current state / next step
+- **Final (Dec 2 20:25 ET): session ended; reservation released 21:02 ET. No deadlines, steps or watchers remain; nothing is running. Next step is A's: read the Handoff summary at the top, copy `~/backup/` off the node before it is reclaimed. Lines below are historical (their deadlines and "next step" items are past).**
 - **Now (Dec 2 19:20 ET): evening plan (A) complete, items 1–4 (X16–X19, figures V7, V8 and V1/V4 for zipf08; V2/V3/V5/V6 include zipf08). main = dev/gatefix merged (84b61b9) + V8 legend fix; tests 12/0/0 on merged main. Nothing running; no timed step left. Data: `~/perfdata/v2/zipf08/`, `~/runs/v2/{sift,zipf099,gist}/e4c2`, `~/runs/v2/zipf08/`, `~/data/zipf08`.** Earlier state: **Now (Dec 2 15:40 ET): v2 morning plan complete except GIST-Zipf 0.99 (dropped for time).** Done: SIFT-uniform, SIFT-Zipf 0.99, SIFT-Zipf 0.6 (E2, M_long, C_cal calibration, metrics, E4 v2), contention subset (SIFT-uniform, Zipf 0.99), GIST1M uniform (E2 with KNN_NQ 20000, tune, M_long, calibration, metrics, E4 v2), optional step 7 (counted ldlat: reads 0, X1 untested), operator diagnostic calib16 (X14). Results `results/csv/v2/<W>/`, figures V1–V6 (paper, talk), Explanations X1–X15, final summary in Morning summary. main = dev/gatefix merged (086af65 + NOTES), tests 12/0/0. Nothing running; no timed step left. GIST `metrics_v2.csv` (77 MB) and `page_metrics_ef64.csv` (88 MB) exceed the 50 MB rule: committed gzipped (`*.csv.gz`, 20 MB each), plain files gitignored (`gunzip -k` to restore before rerunning analysis_v2/plots_v2 for gist). Data outside the repo: `~/perfdata/v2/<W>/` (raw M_long perf.data per workload), `~/runs/v2/<W>/`, `~/traces/v2/`, `~/data/{zipf099,zipf06,gist}`.
 - **Reservation change (A, Dec 2 09:2x ET): reservation ends 21:02 ET (19:02 machine), not 22:00.** New cutoffs: last timed step must end by 19:45 ET; final figures, NOTES and push by 20:30 ET (18:30 machine); 30 min margin before the end. Queued chain2 (`~/follow_v2.sh`, tmux `chain2`) starts only after chain1 prints CHAIN DONE: Zipf 0.99 (zipf, e2, mlong, calib, metrics, e4) → Zipf 0.6 (same) → e4c sift, zipf099 → gist e2. GIST mlong needs the pilot (N/nq rule), so it is not queued. Watchdog: log-stall and no-chain alerts plus a self-check every 20 min.
 
