@@ -4,7 +4,8 @@
 # CloudLab server (FAISS_OPT_LEVEL=avx2).
 #
 # Usage: tools/setup.sh [--only STEP[,STEP...]]
-# Steps, in order: packages faiss programs data index envrecord settings
+# Steps, in order: packages faiss programs data index gist envrecord settings
+# (gist downloads GIST1M; skip it locally with --only, e.g. --only programs,data,index)
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 
@@ -54,11 +55,11 @@ step_programs() {
 step_data() {
   log "step data"
   mkdir -p "$SIFT_DIR"
-  # E3 keeps PEBS perf.data (several GB per main run); warn early if DATA_ROOT is small.
+  # PEBS runs keep perf.data (several GB per main run); warn early if DATA_ROOT is small.
   local free_gb; free_gb=$(df -P -BG "$DATA_ROOT" | awk 'NR==2 {gsub("G","",$4); print $4}')
   log "free space at DATA_ROOT=$DATA_ROOT: ${free_gb} GB ($(df -P "$DATA_ROOT" | awk 'NR==2 {print $1}'))"
   if [ "${free_gb:-0}" -lt 40 ]; then
-    log "WARN: < 40 GB free at $DATA_ROOT. See NOTES.md runbook step 0 (export DATA_ROOT=/mydata); E3 may run out of disk."
+    log "WARN: < 40 GB free at $DATA_ROOT. See docs/RUNBOOK.md step 0 (export DATA_ROOT=/mydata); PEBS runs may run out of disk."
   fi
   declare -A SIZES=([sift_base.fvecs]=516000000 [sift_query.fvecs]=5160000
                     [sift_groundtruth.ivecs]=4040000 [sift_learn.fvecs]=51600000)
@@ -89,14 +90,38 @@ step_index() {
      [ "$(sha256sum "$INDEX" | cut -d' ' -f1)" = "$(jq -r .index_sha256 "$man")" ]; then
     log "index present with matching manifest"
   else
-    # Server: single-threaded build for determinism. Container: any thread count.
-    local thr=1; [ "$IN_CONTAINER" = 1 ] && thr="$NPROC"
-    log "building index with $thr thread(s) (server: 10-20 min)"
+    # Multi-threaded build (all cores); thread count and sha256 go to the manifest.
+    # A rebuilt index has a new sha256, which invalidates results keyed by the old one.
+    local thr="${BUILD_THREADS:-$NPROC}"
+    log "building SIFT index with $thr thread(s)"
     OMP_NUM_THREADS="$thr" "$BIN/build_index" --data "$SIFT_DIR" --out "$INDEX" \
       --M 16 --efc 200 --threads "$thr"
   fi
   mkdir -p "$REPO/results/index"
-  cp "$man" "$REPO/results/index/index_manifest_$(hostname -s).json"
+  cp "$man" "$REPO/results/index/sift_index_manifest.json"
+}
+
+# GIST1M download (index build, ground truth and ef selection run later as
+# prep jobs of exp/run_all.sh). Files are size-checked.
+step_gist() {
+  log "step gist"
+  local d="$DATA_ROOT/data/gist_dl/gist"
+  declare -A GS=([gist_base.fvecs]=3844000000 [gist_query.fvecs]=3844000
+                 [gist_groundtruth.ivecs]=404000 [gist_learn.fvecs]=1922000000)
+  local ok=1
+  for f in "${!GS[@]}"; do [ -f "$d/$f" ] && [ "$(stat -c %s "$d/$f")" = "${GS[$f]}" ] || ok=0; done
+  if [ "$ok" = 0 ]; then
+    mkdir -p "$DATA_ROOT/data/gist_dl"
+    log "downloading GIST1M (2.7 GB)"
+    curl -sS --retry 5 -o "$DATA_ROOT/data/gist_dl/gist.tar.gz" ftp://ftp.irisa.fr/local/texmex/corpus/gist.tar.gz
+    tar -xzf "$DATA_ROOT/data/gist_dl/gist.tar.gz" -C "$DATA_ROOT/data/gist_dl"
+    rm -f "$DATA_ROOT/data/gist_dl/gist.tar.gz"
+  fi
+  for f in "${!GS[@]}"; do
+    local s; s="$(stat -c %s "$d/$f")"; [ "$s" = "${GS[$f]}" ] || die "$f has size $s, expected ${GS[$f]}"
+  done
+  python3 "$REPO/exp/workloads.py" prepare gist
+  log "GIST1M present and size-checked in $d"
 }
 
 step_envrecord() {
@@ -126,7 +151,7 @@ step_settings() {
   "$REPO/tools/machine_settings.sh"
 }
 
-for s in packages faiss programs data index envrecord settings; do
+for s in packages faiss programs data index gist envrecord settings; do
   want "$s" && "step_$s"
 done
 log "setup complete"

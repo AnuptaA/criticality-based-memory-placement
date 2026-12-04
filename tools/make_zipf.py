@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Skewed SIFT workload "simZipf" (A, 2026-12-02 morning; after Aker, PVLDB 2026, Sec. 5.1).
+"""Skewed SIFT workload "simZipf" (recipe after Aker et al., PVLDB 2026, Sec. 5.1).
 
 Groups: for each of the nq_base (10k) sift_query vectors q_i, 50 members
 q' = (1 - lam) q_i + lam p, p = a random other query (index != i),
@@ -14,7 +14,7 @@ popularity (persistent popularity, by design; both may repeat requests).
 Output dir: sift_learn.fvecs (training sequence), sift_query.fvecs (evaluation
 sequence), sift_base.fvecs -> base symlink, zipf_params.npz (partner, lam,
 rank, train/eval (group, member)), manifest.json (seeds, s, sha256, repeat
-statistics). Ground truth for the evaluation sequence: knn_exact (run_v2.sh).
+statistics). Ground truth for the evaluation sequence: exp/workloads.py gt.
 
 Usage: make_zipf.py --sift-dir ~/data/sift --s 0.99 --out-dir ~/data/zipf099
 """
@@ -118,7 +118,7 @@ def main(argv=None):
              train_group=gt_, train_member=mt, eval_group=ge, eval_member=me)
     ktr = set((gt_.astype(np.int64) * GROUP + mt).tolist())
     kev = ge.astype(np.int64) * GROUP + me
-    man = {"workload": "simZipf (A, 2026-12-02 morning; Aker, PVLDB 2026, Sec. 5.1)", "s": a.s, "group_size": GROUP,
+    man = {"workload": "simZipf (after Aker et al., PVLDB 2026, Sec. 5.1)", "s": a.s, "group_size": GROUP,
            "lam": "U(0, 0.5)", "n_groups": nq, "seeds": {"group": a.group_seed, "rank": a.rank_seed,
                                                        "train (A)": a.train_seed, "eval (B)": a.eval_seed},
            "train": stats(gt_, mt), "eval": stats(ge, me),

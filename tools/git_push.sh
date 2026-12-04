@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Commit the given paths (default: results figures NOTES.md exp/pagelists)
+# Commit the given paths (default: results figures docs exp/pagelists)
 # and push with retries. Refuses to commit any file over 50 MB.
 #   tools/git_push.sh "message" [paths...]
 #
@@ -17,7 +17,7 @@ fi
 # serialize with the background push loop in exp/run_all.sh
 exec 9>"$(git rev-parse --git-dir)/push.lock"; command -v flock >/dev/null && flock 9
 msg="${1:-auto: progress}"; shift || true
-paths=("$@"); [ ${#paths[@]} -eq 0 ] && paths=(results figures NOTES.md exp/pagelists)
+paths=("$@"); [ ${#paths[@]} -eq 0 ] && paths=(results figures docs exp/pagelists)
 existing=(); for p in "${paths[@]}"; do [ -e "$p" ] && existing+=("$p"); done
 [ ${#existing[@]} -gt 0 ] && git add -- "${existing[@]}"
 big=$(git diff --cached --name-only -z | xargs -0 -I{} sh -c '[ -f "{}" ] && [ $(wc -c < "{}") -gt 52428800 ] && echo "{}"' 2>/dev/null)
