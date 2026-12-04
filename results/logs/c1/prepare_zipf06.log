@@ -1,0 +1,2 @@
+[2026-12-04 14:00:23] step prepare W=zipf06 CID= ef=? campaign=c1
+{"s": 0.6, "train": {"requests": 100000, "distinct": 79377, "repeat_frac": 0.20623000000000002, "top1pct_groups_share": 0.14287, "distinct_groups": 9946}, "eval": {"requests": 10000, "distinct": 9604, "repeat_frac": 0.03959999999999997, "top1pct_groups_share": 0.1056, "distinct_groups": 5208}, "eval_requests_also_in_train_frac": 0.3228}

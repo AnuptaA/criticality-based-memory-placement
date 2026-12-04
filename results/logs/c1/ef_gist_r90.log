@@ -1,0 +1,2 @@
+[2026-12-04 14:00:55] step ef W=gist CID=gist_r90 ef=? campaign=c1
+gist_r90: ef=256 train_recall=0.9128 eval_recall=0.9173

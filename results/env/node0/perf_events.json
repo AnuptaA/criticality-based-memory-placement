@@ -1,0 +1,28 @@
+{
+ "groups": {
+  "CORE_A": {
+   "chosen": [
+    "cycle_activity.stalls_l3_miss",
+    "mem_load_l3_miss_retired.local_dram",
+    "mem_load_l3_miss_retired.remote_dram"
+   ],
+   "missing": []
+  },
+  "CORE_B": {
+   "chosen": [
+    "offcore_requests_outstanding.cycles_with_demand_data_rd",
+    "offcore_requests_outstanding.demand_data_rd",
+    "offcore_requests.demand_data_rd"
+   ],
+   "missing": []
+  }
+ },
+ "pebs": {
+  "remote_miss": {
+   "event": "mem_load_l3_miss_retired.remote_dram:pp",
+   "opens": true,
+   "stderr_tail": ""
+  }
+ },
+ "missing": []
+}

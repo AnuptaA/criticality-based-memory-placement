@@ -1,0 +1,9 @@
+[2026-12-04 14:01:52] step trace W=zipf06 CID=zipf06_r90 ef=64 campaign=c1
+trace_run2: nq=100000 ef=64 threads=16 4.0s  vec=138161915 (entry 100000) ndis=138061915  exp=7635871 nhops=7635871
+signals: 159245 pages -> /mydata/prep/zipf06_r90/trace_pages.csv; signals H, C_proxy
+make_pagelists: wrote only_codes.txt (125001 pages)
+make_pagelists: wrote only_codes_remote.txt (34244 pages)
+make_pagelists: wrote only_neighbors.txt (32290 pages)
+make_pagelists: wrote only_neighbors_remote.txt (126955 pages)
+make_pagelists: wrote only_offsets.txt (1954 pages)
+make_pagelists: wrote only_offsets_remote.txt (157291 pages)

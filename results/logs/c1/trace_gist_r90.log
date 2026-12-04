@@ -1,0 +1,9 @@
+[2026-12-04 14:02:20] step trace W=gist CID=gist_r90 ef=256 campaign=c1
+trace_run2: nq=100000 ef=256 threads=16 28.9s  vec=428560798 (entry 100000) ndis=428460798  exp=26679981 nhops=26679981
+signals: 971745 pages -> /mydata/prep/gist_r90/trace_pages.csv; signals H, C_proxy
+make_pagelists: wrote only_codes.txt (937501 pages)
+make_pagelists: wrote only_codes_remote.txt (34244 pages)
+make_pagelists: wrote only_neighbors.txt (32290 pages)
+make_pagelists: wrote only_neighbors_remote.txt (939455 pages)
+make_pagelists: wrote only_offsets.txt (1954 pages)
+make_pagelists: wrote only_offsets_remote.txt (969791 pages)

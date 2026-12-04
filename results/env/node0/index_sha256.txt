@@ -1,0 +1,1 @@
+4ee4b03d9477efd8d78f7a62e28b6f725ce1917019ea26c7df0d89f640b8690a  /mydata/indexes/sift_hnsw_M16.index

@@ -128,3 +128,11 @@
 - 2026-12-04 14:22:17 [c1] prep lane resumed
 - 2026-12-04 14:22:17 [c1] prep lane paused (1 job(s): signals:sift_r90) for counters:sift_r90
 - 2026-12-04 14:22:17 [c1] start counters:sift_r90 (class C, est 8 min)
+- 2026-12-04 14:25:21 [c1] done counters:sift_r90 in 3.1 min (est 8)
+- 2026-12-04 14:25:21 [c1] prep lane resumed
+- 2026-12-04 14:25:21 [c1] WARN signals:sift_r90 at 5.2 min exceeds 1.5x its estimate (3 min)
+- 2026-12-04 14:25:21 [c1] prep lane confined to node-1 cores (1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63); overlapping prep jobs: signals:sift_r90
+- 2026-12-04 14:25:21 [c1] start pebs:gist_r90 (class B, est 85 min)
+- 2026-12-04 14:25:31 [c1] done signals:sift_r90 in 5.4 min (est 3)
+- 2026-12-04 14:25:31 [c1] start ctor:sift_r90 (class A, est 1 min)
+- 2026-12-04 14:25:40 [c1] done ctor:sift_r90 in 0.1 min (est 1)

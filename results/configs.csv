@@ -1,0 +1,8 @@
+workload,role,target,ef,train_recall,eval_recall,config
+sift,main,0.9,32,0.901930,0.910800,sift_r90
+gist,main,0.9,256,0.912780,0.917300,gist_r90
+zipf099,ablation_skew,0.9,64,0.917710,0.918990,zipf099_r90
+zipf08,ablation_skew,0.9,64,0.918640,0.918290,zipf08_r90
+zipf06,ablation_skew,0.9,64,0.914950,0.918500,zipf06_r90
+sift,ablation_recall,0.8,20,0.832580,0.845670,sift_r80
+sift,ablation_recall,0.95,64,0.963200,0.967460,sift_r95

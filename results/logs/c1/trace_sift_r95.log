@@ -1,0 +1,9 @@
+[2026-12-04 14:02:44] step trace W=sift CID=sift_r95 ef=64 campaign=c1
+trace_run2: nq=100000 ef=64 threads=16 5.7s  vec=128366162 (entry 100000) ndis=128266162  exp=7565265 nhops=7565265
+signals: 159245 pages -> /mydata/prep/sift_r95/trace_pages.csv; signals H, C_proxy
+make_pagelists: wrote only_codes.txt (125001 pages)
+make_pagelists: wrote only_codes_remote.txt (34244 pages)
+make_pagelists: wrote only_neighbors.txt (32290 pages)
+make_pagelists: wrote only_neighbors_remote.txt (126955 pages)
+make_pagelists: wrote only_offsets.txt (1954 pages)
+make_pagelists: wrote only_offsets_remote.txt (157291 pages)

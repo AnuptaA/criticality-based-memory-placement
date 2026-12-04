@@ -1,0 +1,5 @@
+[2026-12-04 13:58:39] step gt W=zipf08 CID= ef=? campaign=c1
+knn_exact: 4096/10000knn_exact: 8192/10000knn_exact: 10000/10000
+{"query_set": "learn", "nq": 10000, "k": 10, "threads": 64, "seconds": 32.01612612, "git_commit": "9209885883e4fb6e0d08c97b62bb1931934d7829", "timestamp": "2026-12-04T20:59:12Z"}
+knn_exact: 4096/10000knn_exact: 8192/10000knn_exact: 10000/10000
+{"query_set": "query", "nq": 10000, "k": 100, "threads": 64, "seconds": 32.00396127, "git_commit": "9209885883e4fb6e0d08c97b62bb1931934d7829", "timestamp": "2026-12-04T20:59:46Z"}
