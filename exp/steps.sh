@@ -59,6 +59,11 @@ case "$kind" in
     want=$(jq -r .index_sha256 "$EF_DIR/$CID.json"); have=$(sha256sum "$INDEX" | cut -d' ' -f1)
     [ "$want" = "$have" ] || gate $EXIT_G0 G0 "index sha256 $have differs from the one ef was selected on ($want) for $CID"
     P="$RAW/pebs"; mkdir -p "$P" "$C"
+    # perf_event_max_sample_rate back to the setup value (the kernel lowers it when perf interrupts run long)
+    SETUP_MSR=$(python3 -c "import sys; sys.path.insert(0, '$REPO/exp'); import pebs; print(pebs.SETUP_MAX_SAMPLE_RATE)")
+    sudo -n sysctl -q kernel.perf_event_max_sample_rate="$SETUP_MSR" 2>/dev/null || sysctl -q kernel.perf_event_max_sample_rate="$SETUP_MSR" 2>/dev/null || true
+    echo "- $(date '+%F %T') [$CAMPAIGN] pebs:$CID: perf_event_max_sample_rate in effect $(cat /proc/sys/kernel/perf_event_max_sample_rate) (setup value $SETUP_MSR)" \
+      | tee -a "$REPO/results/run_log.md"
     if [ "${SMOKE:-0}" = 1 ]; then  # fixed period, no tuning or verification
       [ -f "$P/remote_miss.summary.json" ] || python3 "$REPO/exp/pebs.py" record --period "$SMOKE_N" --placement remote \
         --nq "$TRAIN_NQ" --ef "$EF" --out "$P/remote_miss" || exit 1
@@ -67,7 +72,7 @@ case "$kind" in
     fi
     [ -f "$P/tune.json" ] || python3 "$REPO/exp/pebs.py" tune --metrics "$TP" --pilot-dir "$P/pilot" --out "$P/tune.json" \
       --ef "$EF" || exit $?
-    [ -f "$P/remote_miss.verify.json" ] || python3 "$REPO/exp/pebs.py" main --tune "$P/tune.json" --metrics "$TP" \
+    [ "$(jq -r .status "$P/remote_miss.verify.json" 2>/dev/null)" = ok ] || python3 "$REPO/exp/pebs.py" main --tune "$P/tune.json" --metrics "$TP" \
       --out "$P/remote_miss" --ef "$EF" --factor "${PEBS_FACTOR:-4}" --cap-min "${PEBS_CAP_MIN:-50}" || exit $?
     cp "$P/tune.json" "$C/pebs_tune.json"
     for x in summary.json verify.json; do cp "$P/remote_miss.$x" "$C/pebs_$x"; done

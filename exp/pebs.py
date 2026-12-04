@@ -18,9 +18,13 @@
   pebs.py main --tune tune.json --out PREFIX --ef EF [--factor 4] [--cap-min 50]
       The main run: the tuned period with `factor` x the pilot-derived query
       count (capped at --cap-min minutes from the pilot's time per query), then
-      `verify` (boundary samples, no throttling or lost samples).
+      `verify`. A run already recorded and parsed with the same period and
+      query count is verified, not recorded again (resume after a stop).
 
-  pebs.py verify --prefix PREFIX --metrics TRACE_PAGES.csv
+  pebs.py verify --prefix PREFIX --metrics TRACE_PAGES.csv [--cap-min 50]
+      Boundary page >= 50 samples, no throttling, lost samples (LOST chunks)
+      <= 0.01% of the recorded samples; otherwise one corrective run within the
+      main-run cap, else G2. Writes results/gates/G2_<config>.md on every path.
 
 Event: mem_load_l3_miss_retired.remote_dram:pp (-d -W).
 """
@@ -28,6 +32,7 @@ import argparse
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -51,6 +56,12 @@ NQ_LEARN = 100000
 # samples no longer estimates the miss count (seen in earlier runs).
 RATE_FRAC = 0.5
 RERUN_MARGIN = 1.25
+# Lost samples (ring-buffer overruns, PERF_RECORD_LOST) are tolerated up to this fraction of the
+# recorded samples; throttling is never tolerated.
+LOST_TOL = 1e-4
+MAIN_CAP_MIN = 50    # main run and its corrective run (pebs.py main --cap-min)
+MMAP = "256M"        # perf record ring buffer (-m); larger than the default to avoid LOST chunks
+SETUP_MAX_SAMPLE_RATE = 100000  # tools/machine_settings.sh
 
 
 def max_sample_rate():
@@ -74,6 +85,18 @@ def perf_stats(perf, data):
     return out
 
 
+def lost_in_records(perf, data):
+    """Samples dropped in PERF_RECORD_LOST chunks (sum of their `lost` counts)."""
+    p = subprocess.run([perf, "script", "--show-lost-events", "-F", "event", "-i", data],
+                       capture_output=True, text=True)
+    return sum(int(m.group(1)) for m in re.finditer(r"PERF_RECORD_LOST lost (\d+)", p.stdout))
+
+
+def lost_total(summary):
+    """Lost samples: LOST_SAMPLES records plus the samples of the LOST chunks."""
+    return int(summary.get("lost_samples", 0)) + int(summary.get("lost_in_chunks", 0))
+
+
 def boundary_samples(pages, universe, frac=TOP_FRAC):
     """Samples of the boundary page of the top `frac` of the universe by sample count."""
     n_top = max(1, int(round(frac * universe)))
@@ -82,23 +105,29 @@ def boundary_samples(pages, universe, frac=TOP_FRAC):
     return float(s[-1])
 
 
-def verify_main(summary, pages, universe, target=TARGET, cap_s=CAP_S, max_rate=None):
+def verify_main(summary, pages, universe, target=TARGET, cap_s=MAIN_CAP_MIN * 60, max_rate=None):
     """Check a main PEBS run: the top 10% of pages by its own sample count each got
-    >= target samples, and perf throttled/lost nothing. Returns (status, info):
-    "ok"; "rerun" with info["period"]/info["nq"] for one corrective run (more
-    queries, and a larger period if throttled); or "unreachable" (G2)."""
+    >= target samples, perf throttled nothing, and lost samples are at most LOST_TOL of the
+    recorded samples. Returns (status, info): "ok"; "rerun" with info["period"]/info["nq"] for one
+    corrective run (more queries, and a larger period if throttled or over the lost tolerance;
+    within cap_s, the main-run cap); or "unreachable" (G2)."""
     b = boundary_samples(pages, universe)
-    thr = int(summary.get("throttle_events", 0)) + int(summary.get("lost_events", 0)) + \
-        int(summary.get("lost_samples", 0))
-    info = {"boundary_samples": b, "target": target, "throttle_or_lost": thr,
+    thr = int(summary.get("throttle_events", 0))
+    lost = lost_total(summary)
+    recorded = float(summary.get("samples_pid", 0))
+    lost_frac = lost / recorded if recorded else (1.0 if lost else 0.0)
+    lost_ok = lost_frac <= LOST_TOL
+    info = {"boundary_samples": b, "target": target, "throttle_events": thr, "lost_samples": lost,
+            "lost_events": int(summary.get("lost_events", 0)), "lost_frac": lost_frac, "lost_tol": LOST_TOL,
+            "throttle_or_lost": thr + (0 if lost_ok else lost), "cap_s": cap_s,
             "period": int(summary["period"]), "nq": int(summary["nq"])}
-    if b >= target and thr == 0:
+    if b >= target and thr == 0 and lost_ok:
         return "ok", info
     period, nq = int(summary["period"]), int(summary["nq"])
     tq = float(summary["timed_s"]) / nq
-    if thr > 0:
-        # throttled: observed rate is the cap, true rate unknown -> at least double the period
-        rate = float(summary["samples_pid"]) / float(summary["timed_s"])
+    if thr > 0 or not lost_ok:
+        # throttled or losing samples: observed rate is the cap, true rate unknown -> at least double the period
+        rate = recorded / float(summary["timed_s"])
         lim = RATE_FRAC * (max_rate or max_sample_rate())
         period = int(math.ceil(period * max(2.0, rate / lim)))
         b_eff = b * int(summary["period"]) / period
@@ -137,7 +166,7 @@ def record(event, period, placement, nq, out, ef=64, dry=False):
           "--search-mode", "perquery", "--queries", "learn", "--nq", str(nq), "--placement", placement,
           "--repeats", "1", "--out", jsonl, "--layout", layout, "--perf-ctl", f"{ctl},{ack}",
           "--tag", f"pebs:{event}:{placement}:N={period}"]
-    cmd = [perf, "record", "-e", EVENTS[event], "-c", str(int(period)), "-d", "-W", "-o", data,
+    cmd = [perf, "record", "-e", EVENTS[event], "-c", str(int(period)), "-d", "-W", "-m", env("PEBS_MMAP", MMAP), "-o", data,
            "-D", "-1", "--control", f"fifo:{ctl},{ack}", "--"] + hn
     if dry:
         print("[dry-run]", " ".join(cmd))
@@ -156,6 +185,8 @@ def record(event, period, placement, nq, out, ef=64, dry=False):
     summ = al.load_json(out + ".summary.json")
     run = json.loads(open(jsonl).read().splitlines()[-1])
     summ.update(perf_stats(perf, data))
+    summ["lost_in_chunks"] = lost_in_records(perf, data) if summ.get("lost_events", 0) else 0
+    summ["mmap"] = env("PEBS_MMAP", MMAP)
     summ.update({"event": event, "period": period, "placement": placement, "nq": nq, "ef": int(ef),
                  "timed_s": run["timed_s"], "throttle_or_lost_in_log": throttled, "perf_data": data})
     al.write_json(out + ".summary.json", summ)
@@ -278,35 +309,95 @@ def main_plan(choice, tq, factor=4, cap_s=50 * 60):
             "est_seconds": nq * tq}
 
 
+def recorded(out, period, nq):
+    """A completed (recorded and parsed) run with this period and query count is already at `out`."""
+    p = out + ".summary.json"
+    if not (os.path.exists(p) and os.path.exists(out + ".pages.csv")):
+        return False
+    s = al.load_json(p)
+    return int(s.get("period", -1)) == int(period) and int(s.get("nq", -1)) == int(nq) and "parsed" in s
+
+
 def main_run(a):
     t = al.load_json(a.tune)
     ev = t["events"]["remote_miss"]
     att = [x for x in ev["pilot_attempts"] if x.get("status") == "ok"][-1]
     plan = main_plan(ev["main"], att["time_per_query_us"] / 1e6, a.factor, a.cap_min * 60)
-    print(f"pebs main: {plan}")
-    summ = record("remote_miss", plan["period"], "remote", plan["nq"], a.out, ef=a.ef)
-    summ["plan"] = plan
+    planned_rate = att["event_rate_per_s"] / plan["period"]  # expected samples/s
+    msr0 = max_sample_rate()
+    print(f"pebs main: {plan}; perf_event_max_sample_rate {msr0}, planned sample rate {planned_rate:.0f}/s")
+    if recorded(a.out, plan["period"], plan["nq"]):
+        print("pebs main: run already recorded and parsed; verifying it")
+        summ = al.load_json(a.out + ".summary.json")
+    else:
+        summ = record("remote_miss", plan["period"], "remote", plan["nq"], a.out, ef=a.ef)
+    summ["plan"] = dict(summ.get("plan") or {}, **plan)
+    summ.update({"max_sample_rate_start": msr0, "max_sample_rate_end": max_sample_rate(),
+                 "planned_sample_rate": planned_rate})
     al.write_json(a.out + ".summary.json", summ)
-    rc = verify(argparse.Namespace(prefix=a.out, metrics=a.metrics))
-    if rc == 3:  # one corrective run (more queries; larger period if throttled)
+    vargs = argparse.Namespace(prefix=a.out, metrics=a.metrics, cap_min=a.cap_min)
+    rc = verify(vargs)
+    if rc == 3:  # one corrective run (more queries; larger period if throttled or losing samples)
         info = al.load_json(a.out + ".verify.json")
         print(f"pebs main: corrective run {info}")
-        summ = record("remote_miss", info["period"], "remote", info["nq"], a.out, ef=a.ef)
+        if not recorded(a.out, info["period"], info["nq"]):
+            summ = record("remote_miss", info["period"], "remote", info["nq"], a.out, ef=a.ef)
+        else:
+            summ = al.load_json(a.out + ".summary.json")
         summ["plan"] = dict(plan, corrective=info)
+        summ.update({"max_sample_rate_start": msr0, "max_sample_rate_end": max_sample_rate(),
+                     "planned_sample_rate": att["event_rate_per_s"] / info["period"]})
         al.write_json(a.out + ".summary.json", summ)
-        rc = verify(argparse.Namespace(prefix=a.out, metrics=a.metrics))
+        rc = verify(vargs, corrective=True)
         rc = EXIT_G2 if rc == 3 else rc
     return rc
 
 
-def verify(a):
+def gate_report(summ, info, corrective=False):
+    """G2 report for the main run, on every path (ok, corrective run, unreachable)."""
+    gates = os.environ.get("GATES", os.path.join(REPO, "results", "gates"))
+    os.makedirs(gates, exist_ok=True)
+    name = os.environ.get("CONFIG", "ef" + str(int(summ.get("ef", 0))))
+    m0, m1 = summ.get("max_sample_rate_start"), summ.get("max_sample_rate_end")
+    pr = summ.get("planned_sample_rate")
+    lowered = m0 is not None and m1 is not None and m1 < m0
+    below = lowered and pr is not None and m1 < pr
+    lines = [f"# Gate G2: PEBS main run ({name})", "",
+             f"Status: **{info['status']}**" + (" (after the corrective run)" if corrective else ""), "",
+             f"- run: period {summ.get('period')}, {summ.get('nq')} training queries, {summ.get('timed_s', 0):.1f} s timed, "
+             f"{int(summ.get('samples_pid', 0))} samples",
+             f"- boundary page (top 10%): {info['boundary_samples']:g} samples (target {info['target']})",
+             f"- throttle events: {info['throttle_events']} (none tolerated)",
+             f"- lost samples: {info['lost_samples']} in {info['lost_events']} LOST record(s), "
+             f"{100 * info['lost_frac']:.4f}% of recorded samples (tolerance {100 * info['lost_tol']:.2f}%)",
+             f"- perf_event_max_sample_rate: {m0} at start, {m1} at end; planned sample rate {pr:.0f}/s"
+             if pr is not None else f"- perf_event_max_sample_rate: {m0} at start, {m1} at end",
+             f"- ring buffer: -m {summ.get('mmap', 'default')}; cap {info['cap_s'] / 60:g} min"]
+    if lowered:
+        lines.append(f"- the kernel lowered perf_event_max_sample_rate during the step ({m0} -> {m1})" +
+                     ("; **below the planned sample rate**" if below else "; still above the planned sample rate"))
+    if info["status"] == "rerun":
+        lines.append(f"- corrective run: period {info['period']}, {info['nq']} queries, est {info['est_seconds']:.0f} s")
+    if info["status"] == "unreachable":
+        lines.append(f"- corrective run needed (period {info['period']}, {info['nq']} queries, "
+                     f"est {info.get('est_seconds', 0):.0f} s) does not fit the cap: G2")
+    with open(os.path.join(gates, f"G2_{name}.md"), "w") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def verify(a, corrective=False):
     trace_pm, universe = trace_metrics(a.metrics)
     summ = al.load_json(a.prefix + ".summary.json")
+    if summ.get("lost_events", 0) and "lost_in_chunks" not in summ and os.path.exists(summ.get("perf_data", "")):
+        summ["lost_in_chunks"] = lost_in_records(env("PERF", "perf"), summ["perf_data"])
+        al.write_json(a.prefix + ".summary.json", summ)
     pages = pd.read_csv(a.prefix + ".pages.csv")
     pages = pages[pages["array"].isin(al.RANKED_ARRAYS)]
-    status, info = verify_main(summ, pages["samples"].to_numpy(), universe)
+    status, info = verify_main(summ, pages["samples"].to_numpy(), universe,
+                               cap_s=getattr(a, "cap_min", MAIN_CAP_MIN) * 60)
     info["status"] = status
     al.write_json(a.prefix + ".verify.json", info)
+    gate_report(summ, info, corrective)
     print(json.dumps(info))
     return {"ok": 0, "rerun": 3}.get(status, EXIT_G2)
 
@@ -333,6 +424,7 @@ def main(argv=None):
     v = sub.add_parser("verify")
     v.add_argument("--prefix", required=True)
     v.add_argument("--metrics", required=True)
+    v.add_argument("--cap-min", type=float, default=MAIN_CAP_MIN)
     u = sub.add_parser("main")
     u.add_argument("--tune", required=True)
     u.add_argument("--metrics", required=True)

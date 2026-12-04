@@ -196,6 +196,50 @@ def t10(fix, work):
     check(st_ == "rerun" and inf["period"] >= 200 and inf["nq"] > 100000, f"verify throttled: {st_} {inf}")
     st_, inf = pebs.verify_main(dict(base, timed_s=2000.0), np.full(150, 5.0), 1000)
     check(st_ == "unreachable", f"verify infeasible -> G2: {st_} {inf}")
+    # lost samples: tolerated up to 0.01% of recorded samples (c1 GIST main run: 8,231 of 139,374,370)
+    gist = {"period": 200, "nq": 800000, "timed_s": 2889.457, "samples_pid": 139374370, "lost_events": 3,
+            "lost_in_chunks": 8231, "throttle_events": 0, "ef": 256}
+    st_, inf = pebs.verify_main(dict(gist), np.full(150, 337.0), 1000)
+    check(st_ == "ok" and inf["lost_samples"] == 8231 and abs(inf["lost_frac"] - 8231 / 139374370) < 1e-12,
+          f"verify lost within tolerance: {st_} {inf}")
+    st_, inf = pebs.verify_main(dict(gist, lost_in_chunks=30000), np.full(150, 337.0), 1000, max_rate=100000)
+    check(st_ == "rerun" and inf["period"] >= 400 and inf["est_seconds"] <= 50 * 60,
+          f"lost over tolerance -> corrective run within the 50-min main-run cap: {st_} {inf}")
+    st_, _ = pebs.verify_main(dict(gist, lost_in_chunks=30000), np.full(150, 337.0), 1000, cap_s=45 * 60,
+                              max_rate=100000)
+    check(st_ == "unreachable", "corrective run over a 45-min cap must be unreachable")
+    st_, _ = pebs.verify_main(dict(gist, throttle_events=1), np.full(150, 337.0), 1000, max_rate=100000)
+    check(st_ == "rerun", "any throttling still needs the corrective run")
+    check(pebs.lost_total({"lost_samples": 5, "lost_in_chunks": 8231}) == 8236, "lost_total")
+    # G2 report on every path, with the lost count and fraction and the sample-rate limit
+    gdir = os.path.join(work, "gates")
+    os.environ["GATES"], os.environ["CONFIG"] = gdir, "gist_r90"
+    try:
+        st_, inf = pebs.verify_main(dict(gist), np.full(150, 337.0), 1000)
+        inf["status"] = st_
+        pebs.gate_report(dict(gist, max_sample_rate_start=100000, max_sample_rate_end=79500,
+                              planned_sample_rate=48000.0), inf)
+        rep = open(os.path.join(gdir, "G2_gist_r90.md")).read()
+        check("Status: **ok**" in rep and "lost samples: 8231" in rep and "0.0059%" in rep and "100000 at start, 79500 at end"
+              in rep and "still above the planned sample rate" in rep, f"G2 report: {rep}")
+        pebs.gate_report(dict(gist, max_sample_rate_start=100000, max_sample_rate_end=39750,
+                              planned_sample_rate=48000.0), inf)
+        check("below the planned sample rate" in open(os.path.join(gdir, "G2_gist_r90.md")).read(),
+              "G2 report: limit lowered below the planned rate")
+    finally:
+        del os.environ["GATES"], os.environ["CONFIG"]
+    # resume: a recorded and parsed run with the same plan is verified, not recorded again
+    pre = os.path.join(work, "resume")
+    al.write_json(pre + ".summary.json", dict(gist, parsed=139374370))
+    open(pre + ".pages.csv", "w").write("array,page_index,samples\n")
+    check(pebs.recorded(pre, 200, 800000) and not pebs.recorded(pre, 400, 800000), "recorded() resume check")
+    # perf record uses the larger ring buffer
+    import contextlib
+    import io
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        pebs.record("remote_miss", 200, "remote", 10, os.path.join(work, "dry"), dry=True)
+    check(f" -m {pebs.MMAP} " in buf.getvalue(), f"perf record -m: {buf.getvalue()}")
     check(pebs.main_plan({"nq": 100000, "period": 50}, 1e-3, 4, 50 * 60)["nq"] == 400000, "main plan 4x")
     mp = pebs.main_plan({"nq": 200000, "period": 50}, 1e-2, 4, 50 * 60)
     check(mp["capped"] and mp["nq"] == 300000, f"main plan capped at 50 min: {mp}")

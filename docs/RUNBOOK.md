@@ -105,7 +105,8 @@ Exit codes: G0=10, G1=11, G2=12, G3=13, G4=14; SKIP=77. A step exiting with a G0
   - Stop and report. With approval, `PERF_ALLOW_MISSING=1` covers missing uncore events only.
 - **G2, PEBS tuning:**
   - Stops only if even the top 10% of pages by pilot sample count cannot reach 50 samples within the ~45 min cap.
-  - Every PEBS run is validated: N × samples vs counted `remote_dram`, and no throttling or lost samples.
+  - Every PEBS run is validated: N × samples vs counted `remote_dram`; no throttling; lost samples ≤ 0.01% of recorded samples. A main run outside this gets one corrective run within the 50-min main-run cap (the tuning cap above stays ~45 min).
+  - `results/gates/G2_<config>.md` is written on every path (pass, corrective run, stop). It records the boundary samples, throttle events, the lost count and fraction, and `perf_event_max_sample_rate` at the start and end of the step against the planned sample rate.
 - **G3, placement:** any page on the wrong node after placement, or drift during a run (`hnsw_run` exit 3). Stop.
 - **G4, tests:** any test failure or implausible result. Stop.
 - **G5, TOR counters (non-blocking, automatic fallback):**

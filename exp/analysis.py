@@ -6,6 +6,7 @@
         counters.csv            core and TOR counters, all local vs all remote (+ checks)
         cost_per_miss.csv       per array: w(a), AOL_rem(a), lat_rem(a), MLP_rem(a), misses/query, additivity
         rank_agreement.csv      Spearman of every signal pair; top-k Jaccard at 1/5/10%
+                                (with the rank-only C_TOR_aol = M x AOL_rem(a) when TOR data exists)
         misses_per_access.csv   M/H by array and H bucket
         value_per_access.csv    (M/H) x w(a) (and x AOL_rem(a)) by array and H bucket
         hub_check.csv           layer-0 in-degree of nodes on the top-1% codes pages by H and by M vs all nodes
@@ -260,8 +261,14 @@ def config_outputs(campaign, cid):
                           "mlp_rem": tor_a["arrays"][a]["mlp_rem"], "c_tor_variant": tor_a["variant"]})
             rows.append(r)
         put("cost_per_miss.csv", pd.DataFrame(rows))
-    # 5 rank agreement
-    put("rank_agreement.csv", rank_agreement(df, sig))
+    # 5 rank agreement. C_TOR_aol = M x AOL_rem(a) is a rank-only variant (never placed), next to the
+    # placed C_TOR (latency only: M x lat_rem(a)), whenever the per-array TOR values exist.
+    sig_rank = list(sig)
+    if tor_a and all(a in tor_a.get("arrays", {}) for a in al.RANKED_ARRAYS) and "M" in df:
+        aol_a = {a: tor_a["arrays"][a]["aol_rem"] for a in al.RANKED_ARRAYS}
+        df = df.assign(C_TOR_aol=df["M"] * df["array"].map(aol_a))
+        sig_rank.append("C_TOR_aol")
+    put("rank_agreement.csv", rank_agreement(df, sig_rank))
     # 6, 7 misses / value per access
     if "M" in sig:
         mpa = misses_per_access(df, nq_trace, w_a, aol)

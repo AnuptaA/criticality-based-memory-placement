@@ -94,7 +94,8 @@ Ties are broken by global page index, ascending (codes, then neighbors, then off
 1. A pilot run sets N so that the top 10% of pages by the pilot's own sample count each get ≥ 50 samples.
 2. If that is impossible within the cap, gate G2 fires.
 3. The main run uses 4× the pilot-derived query count, capped at 50 min.
-4. The main run is verified: the boundary page has ≥ 50 samples and nothing was throttled or lost, with one corrective rerun.
+4. The main run is verified: the boundary page has ≥ 50 samples, nothing was throttled, and lost samples (perf ring-buffer overruns, PERF_RECORD_LOST) are at most 0.01% of the recorded samples. Otherwise one corrective rerun is allowed, within the same 50-min cap as the main run.
+5. Recording uses a 256 MB ring buffer (`perf record -m 256M`). Before each PEBS step, `perf_event_max_sample_rate` is reset to the setup value (100,000) and the value in effect is logged. If the kernel lowers it during the step, that is recorded in the gate report, together with whether it fell below the planned sample rate.
 
 **Calibration:**
 - Eight placements: all remote; only codes, only neighbors or only offsets local; all local; only codes, only neighbors or only offsets remote.

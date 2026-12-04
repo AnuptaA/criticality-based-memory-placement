@@ -133,12 +133,13 @@ def ranking(out, ra):
     if ra is None:
         return
     for cfg, g in ra.groupby("config"):
-        sig = [p for p in POLICIES if p in set(g.signal_a) | set(g.signal_b)]
+        # placed policies, then the rank-only C_TOR_aol (M x AOL_rem) when present
+        sig = [p for p in list(POLICIES) + ["C_TOR_aol"] if p in set(g.signal_a) | set(g.signal_b)]
         mat = np.eye(len(sig))
         for r in g.itertuples():
             i, j = sig.index(r.signal_a), sig.index(r.signal_b)
             mat[i, j] = mat[j, i] = r.spearman
-        fig, ax = plt.subplots(figsize=(3.4, 3))
+        fig, ax = plt.subplots(figsize=(3.4 + 0.4 * max(0, len(sig) - 5), 3 + 0.4 * max(0, len(sig) - 5)))
         im = ax.imshow(mat, vmin=0, vmax=1, cmap="Blues")
         ax.set_xticks(range(len(sig)), sig, rotation=30)
         ax.set_yticks(range(len(sig)), sig)

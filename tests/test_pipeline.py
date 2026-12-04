@@ -331,6 +331,16 @@ def t_campaign(out):
                 os.path.join(C, "tor.csv"), index=False)
             written = an.config_outputs(camp, cfg)
             check(len(written) >= 12, f"{camp}/{cfg}: only {written}")
+            # rank-only C_TOR_aol (M x AOL_rem) next to the placed C_TOR: Spearman and top-k vs M and C_cal
+            ra = pd.read_csv(os.path.join(C, "out", "rank_agreement.csv"))
+            pairs = {frozenset((x, y)) for x, y in zip(ra.signal_a, ra.signal_b)}
+            for t in ("C_TOR", "C_TOR_aol"):
+                for o in ("M", "C_cal"):
+                    check(frozenset((t, o)) in pairs, f"rank_agreement lacks ({t}, {o})")
+            check({"jaccard_top1", "jaccard_top5", "jaccard_top10"} <= set(ra.columns), "rank_agreement top-k columns")
+            for f_ in ("captured_share.csv", "headroom.csv", "latency.csv"):
+                if os.path.exists(os.path.join(C, "out", f_)):
+                    check("C_TOR_aol" not in open(os.path.join(C, "out", f_)).read(), f"C_TOR_aol must be rank-only ({f_})")
         an.summary(camp)
         summ = open(os.path.join(res, "SUMMARY.md")).read()
         for k in ("**2. Pointer chase.**", "**4. Cost per miss.**", "**10. Headroom", "**13. PEBS validation.**",
