@@ -142,10 +142,17 @@ def prepare(w):
                     "--n-eval", str(spec["n_eval"])], check=True)
 
 
+def knn_env():
+    """Environment for knn_exact: OpenBLAS single-threaded, parallelism from OpenMP only. With OpenBLAS's
+    own thread pool on top of one OpenMP thread per core the cores are oversubscribed (2,048 SIFT queries:
+    68 s vs 9.5 s with 64 threads on the server)."""
+    return dict(os.environ, OPENBLAS_NUM_THREADS="1")
+
+
 def run_knn(w, queries, nq, k, out):
     threads = os.environ.get("GT_THREADS", str(os.cpu_count()))
     subprocess.run([os.path.join(BIN, "knn_exact"), "--data", data_dir(w), "--queries", queries, "--nq", str(nq),
-                    "--k", str(k), "--threads", threads, "--out", out], check=True)
+                    "--k", str(k), "--threads", threads, "--out", out], check=True, env=knn_env())
 
 
 def gt(w):

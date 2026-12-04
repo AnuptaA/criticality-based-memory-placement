@@ -73,7 +73,16 @@ def t_workloads(out):
     ids = [c["id"] for c in wl.configs()]
     check(ids[:2] == ["sift_r90", "gist_r90"] and len(ids) == len(set(ids)) == 7, f"configs {ids}")
     check([c["id"] for c in wl.configs("main")] == ["sift_r90", "gist_r90"], "main scope")
-    return "Zipf determinism, 1/rank^s popularity (s 0.6/0.8/0.99), ef selection, recall@10, configs"
+    # exact kNN runs with single-threaded OpenBLAS (OpenMP x OpenBLAS threads oversubscribe the cores)
+    captured = {}
+    real_run = wl.subprocess.run
+    wl.subprocess.run = lambda cmd, **kw: captured.update(cmd=cmd, **kw)
+    try:
+        wl.run_knn("sift", "learn", 10, 10, os.path.join(out, "knn.npy"))
+    finally:
+        wl.subprocess.run = real_run
+    check((captured.get("env") or {}).get("OPENBLAS_NUM_THREADS") == "1", "knn_exact must run with OPENBLAS_NUM_THREADS=1")
+    return "Zipf determinism, 1/rank^s popularity (s 0.6/0.8/0.99), ef selection, recall@10, configs, knn_exact env"
 
 
 def t_scheduler(out):
