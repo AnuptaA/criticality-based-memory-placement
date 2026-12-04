@@ -1,0 +1,14 @@
+[2026-12-04 16:49:01] step calib W=gist CID=gist_r90 ef=256 campaign=c1
+repeat 0: mean 3040.2 us  qps 329  recall@10 nan
+repeat 0: mean 3056.2 us  qps 327  recall@10 nan
+WARN: offsets base % 4096 = 1216 here, 16 in page list manifest; converting by byte range (correct, but edge pages may differ from the reference)
+repeat 0: mean 2241.6 us  qps 446  recall@10 nan
+WARN: offsets base % 4096 = 880 here, 16 in page list manifest; converting by byte range (correct, but edge pages may differ from the reference)
+repeat 0: mean 2258.8 us  qps 443  recall@10 nan
+repeat 0: mean 3039.6 us  qps 329  recall@10 nan
+repeat 0: mean 2225.6 us  qps 449  recall@10 nan
+repeat 0: mean 3022.0 us  qps 331  recall@10 nan
+WARN: offsets base % 4096 = 1232 here, 16 in page list manifest; converting by byte range (correct, but edge pages may differ from the reference)
+FATAL: placement verification failed: 1 pages on the wrong node
+  levels page 977 on node 0 expected 1
+GATE G3: calibration placement only_neighbors_remote failed (gist_r90 round 0)

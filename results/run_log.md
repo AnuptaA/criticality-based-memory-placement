@@ -152,3 +152,10 @@
 - 2026-12-04 16:46:24 [c1] start pebs:gist_r90 (class B, est 85 min)
 - 2026-12-04 16:46:42 [c1] done analysis:sift_r90 in 0.3 min (est 3)
 - 2026-12-04 16:46:49 [c1] pebs:gist_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
+- 2026-12-04 16:49:01 [c1] done pebs:gist_r90 in 2.6 min (est 85)
+- 2026-12-04 16:49:01 [c1] prep lane on all cores
+- 2026-12-04 16:49:01 [c1] start calib:gist_r90 (class C, est 13 min)
+- 2026-12-04 16:53:47 [c1] FAILED calib:gist_r90 (rc 13) after 4.8 min; log results/logs/c1/calib_gist_r90.log
+- 2026-12-04 16:53:47 [c1] GATE G3 at calib:gist_r90: stopping; see results/gates/ and the step log
+- 2026-12-04 16:53:47 [c1] skipped (dependency failed): analysis:gist_r90, counters:gist_r90, ctor:gist_r90, figures, place:gist_r90, signals:gist_r90
+- 2026-12-04 16:53:47 [c1] run_all stopped at gate G3 (calib:gist_r90)

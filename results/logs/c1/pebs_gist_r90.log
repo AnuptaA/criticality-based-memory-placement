@@ -10,3 +10,6 @@ pebs main: {'period': 200, 'nq': 800000, 'factor': 4, 'capped': False, 'est_seco
 perf_events_check: all 6 counter events and 1 PEBS events available
 perf_probe: PASS (instructions counted: inside=X -> 250000185, inside=2X -> 500000223, inside=0 -> 168 (outside spin = 10X, X=50000000); perf 5.15)
 - 2026-12-04 16:46:49 [c1] pebs:gist_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
+pebs main: {'period': 200, 'nq': 800000, 'factor': 4, 'capped': False, 'est_seconds': 2898.4291892}; perf_event_max_sample_rate 100000, planned sample rate 48457/s
+pebs main: run already recorded and parsed; verifying it
+{"boundary_samples": 337.0, "target": 50, "throttle_events": 0, "lost_samples": 8231, "lost_events": 3, "lost_frac": 5.9056769189342345e-05, "lost_tol": 0.0001, "throttle_or_lost": 0, "cap_s": 3000.0, "period": 200, "nq": 800000, "status": "ok"}
