@@ -336,7 +336,9 @@ class Runner:
         for pid, _ in self.prep_pids():
             subprocess.run(["taskset", "-a", "-p", "-c", cpus, pid], capture_output=True)
         self.confined = node1_only
-        self.log(f"prep lane confined to node-1 cores ({cpus})" if node1_only else "prep lane on all cores")
+        jobs = ", ".join(self.prep) or "none running"
+        self.log(f"prep lane confined to node-1 cores ({cpus}); overlapping prep jobs: {jobs}" if node1_only
+                 else "prep lane on all cores")
 
     def start_prep(self, s):
         pre = ["taskset", "-c", self.a.node1_cpus] if self.confined and self.a.node1_cpus else []

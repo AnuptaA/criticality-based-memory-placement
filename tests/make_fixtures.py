@@ -182,95 +182,6 @@ def write_t7(d):
 
 
 # ---------------------------------------------------------------- plots
-def write_plots(d, chase_csv):
-    rng = np.random.default_rng(7)
-    c = os.path.join(d, "csv")
-    dv = os.path.join(d, "derived")
-    os.makedirs(c, exist_ok=True)
-    os.makedirs(dv, exist_ok=True)
-    if os.path.exists(chase_csv):
-        open(os.path.join(c, "chase.csv"), "w").write(open(chase_csv).read())
-    rows = ["run_id,round,placement,ef,repeat,mean_us,p50_us,p99_us,qps,recall10,search_mode"]
-    for ef, base in ((16, 87), (64, 247), (256, 860)):
-        for pl, mul in (("local", 1.0), ("remote", 1.4)):
-            for r in range(3):
-                m = base * mul * (1 + rng.normal(0, 0.01))
-                rows.append(f"x,{r},{pl},{ef},{r},{m:.2f},{m * 0.95:.2f},{m * 2:.2f},{1e6 / m:.0f},0.9675,perquery")
-    open(os.path.join(c, "a2_baseline.csv"), "w").write("\n".join(rows) + "\n")
-    n = 20000
-    visits = rng.zipf(1.6, n).astype(float)
-    np.savez_compressed(os.path.join(dv, "nodes_ef64.npz"), vec_reads=visits,
-                        indegree0=(visits ** 0.3 * 10 + rng.integers(0, 10, n)).astype(np.uint32),
-                        n10=rng.poisson(visits ** 0.5).astype(np.uint32))
-    P = 3000
-    arr = np.array(["codes"] * 2400 + ["neighbors"] * 500 + ["offsets"] * 100)
-    H = rng.zipf(1.5, P).astype(float)
-    cols = {"array": arr, "page_index": np.concatenate([np.arange(2400), np.arange(500), np.arange(100)]),
-            "n_nodes": 8, "H": H, "C_proxy": H * rng.uniform(0.25, 1, P), "M": H * rng.uniform(0.1, 1, P) * 100,
-            "W": H * rng.uniform(0.1, 1, P) * 2000, "C_hw": H * rng.uniform(0.05, 1, P) * 50,
-            "B": H * np.where(arr == "codes", 512, np.where(arr == "neighbors", 4 * rng.integers(8, 33, P), 8)),
-            "samples_remote_miss": rng.poisson(50, P), "samples_ldlat": rng.poisson(80, P) + 1}
-    hot = H / H.max()
-    l3 = np.clip(0.2 + 0.6 * hot, 0, 0.8)
-    for suf, rem in (("", 1), ("_local", 0)):
-        # ldlat = 30 cycles: L1/L2 hits ~0 by construction; small LFB remainder
-        cols["frac_l1" + suf] = 0.0
-        cols["frac_lfb" + suf] = 0.02
-        cols["frac_l2" + suf] = 0.0
-        cols["frac_l3" + suf] = l3
-        rest = 1 - 0.02 - l3
-        cols["frac_remote_dram" + suf] = rest * rem
-        cols["frac_local_dram" + suf] = rest * (1 - rem)
-    cols["samples_ldlat_local"] = cols["samples_ldlat"]
-    for f in (10, 20, 30):
-        cols[f"approach_share_f{f}"] = np.clip(f / 100 + 0.5 * hot + rng.normal(0, 0.02, P), 0, 1)
-    import pandas as pd
-    pdf = pd.DataFrame(cols)
-    pdf.to_csv(os.path.join(c, "page_metrics_ef64.csv"), index=False)
-    # other ef (Change 2): perturbed copies so F11/F12 and per-ef F4-F7 have inputs
-    for ef, k in ((16, 0.6), (256, 1.3)):
-        q = pdf.copy()
-        for m in ("C_proxy", "M", "W", "C_hw"):
-            q[m] = q[m] * rng.uniform(1 - 0.5 * k, 1, P)
-        q["frac_l3"] = np.clip(q["frac_l3"] * k, 0, 0.98)
-        q.to_csv(os.path.join(c, f"page_metrics_ef{ef}.csv"), index=False)
-        np.savez_compressed(os.path.join(dv, f"nodes_ef{ef}.npz"), vec_reads=visits ** k)
-    rows = ["round,policy,budget_pct,seed,ef,repeat,mean_us,p50_us,p99_us,recall10,pages_on_node0,pages_failed,"
-            "headroom_frac"]
-    eff = {"random": 0.05, "H": 0.6, "C_proxy": 0.58, "B": 0.59, "M": 0.62, "W": 0.61, "C_hw": 0.63}
-    for b in (5, 10, 25):
-        for pol, e in eff.items():
-            for s in ((0, 1, 2) if pol == "random" else ("",)):
-                for r in range(5):
-                    h = min(1, e * (b / 25) ** 0.5 + (b / 100 if pol == "random" else 0)) + rng.normal(0, 0.02)
-                    rows.append(f"{r},{pol},{b},{s},64,{r},300,290,600,0.9675,100,0,{h:.4f}")
-    open(os.path.join(c, "e4_placement.csv"), "w").write("\n".join(rows) + "\n")
-    for ef in (16, 256):
-        open(os.path.join(c, f"e4_placement_ef{ef}.csv"), "w").write("\n".join(
-            [rows[0]] + [r.replace(",64,", f",{ef},", 1) for r in rows[1:]]) + "\n")
-    rows = ["run_id,placement,ef,threads,group,repeat,nq,cycles,instructions,unc_upi_txl_flits.all_data,mlp,"
-            "latency_cycles,aol_cycles,stall_frac,remote_miss_frac,perf_mode,setup_frac"]
-    for ef in (16, 64, 256):
-        for pl, rem in (("local", 0), ("remote", 1)):
-            for g in ("G1", "G2", "G3"):
-                rows.append(f"x,{pl},{ef},1,{g},0,10000,1e9,1e9,,{3.2 - 0.2 * rem},{250 + 120 * rem},"
-                            f"{80 + 60 * rem},{0.3 + 0.1 * rem},{0.9 * rem},fifo,0")
-    for t in (1, 8, 16):
-        for pl, rem in (("local", 0), ("remote", 1)):
-            rows.append(f"x,{pl},64,{t},G4,0,10000,1e9,1e9,{(1e6 * t) * (0.1 + rem)},,,,,,fifo,0")
-    open(os.path.join(c, "e1_counters.csv"), "w").write("\n".join(rows) + "\n")
-    rows = ["f,phase,batch,count"]
-    for f in (10, 20, 30):
-        for ph, dist in (("approach", (5, 3, 2, 90)), ("converge", (15, 8, 7, 70))):
-            for b, cnt in enumerate(dist, 1):
-                rows.append(f"{f},{ph},{b},{cnt * 1000}")
-    open(os.path.join(c, "phase_hist_ef64.csv"), "w").write("\n".join(rows) + "\n")
-    for ef, sh in ((16, 1.4), (256, 0.7)):
-        out = [rows[0]] + [r if ",approach," not in r else
-                           ",".join(r.split(",")[:3] + [str(int(int(r.split(",")[3]) * sh))]) for r in rows[1:]]
-        open(os.path.join(c, f"phase_hist_ef{ef}.csv"), "w").write("\n".join(out) + "\n")
-
-
 def main():
     out = sys.argv[1]
     write_tiny(os.path.join(out, "tiny"), PEBS_BASES)
@@ -278,8 +189,6 @@ def main():
     bad["codes"] = PEBS_BASES["codes"] + 16  # base % 4096 = 32 instead of 16
     write_tiny(os.path.join(out, "mismatch"), bad)
     write_t7(os.path.join(out, "t7"))
-    write_plots(os.path.join(out, "plots"),
-                os.path.join(os.path.dirname(__file__), "..", "results", "csv", "chase.csv"))
     print(f"fixtures written to {out}")
 
 

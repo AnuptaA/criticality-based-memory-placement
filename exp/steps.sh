@@ -33,8 +33,9 @@ case "$kind" in
   graph)     mkdir -p "$DATA_ROOT/prep/graph_$W"; "$BIN/graph_dump" --index "$INDEX" --out-dir "$DATA_ROOT/prep/graph_$W" ;;
   trace)     # all 100k training queries at the configuration's ef; trace-only page table; calibration lists
     need_ef; mkdir -p "$TR" "$PREP"
-    [ -f "$TR/manifest.json" ] || "$BIN/trace_run2" --index "$INDEX" --data "$DATA" --queries learn \
-      --nq 100000 --ef "$EF" --threads "${TRACE_THREADS:-$NPROC}" --out-dir "$TR" || exit 1
+    # unpinned (the scheduler sets the CPU set of prep jobs); per-node totals do not depend on threads (T3)
+    [ -f "$TR/manifest.json" ] || HNSW_NO_PIN=1 "$BIN/trace_run2" --index "$INDEX" --data "$DATA" --queries learn \
+      --nq 100000 --ef "$EF" --threads "${TRACE_THREADS:-$(node0_cores)}" --out-dir "$TR" || exit 1
     python3 "$REPO/exp/signals.py" --trace-dir "$TR" --out "$TP" || exit 1
     for a in codes neighbors offsets; do
       python3 "$REPO/exp/make_pagelists.py" --metrics "$TP" --out-dir "$PREP/calib" --whole-array "$a" || exit 1

@@ -117,7 +117,13 @@ inline std::vector<int> physical_cores(int node = 0) {
 
 // Pin the OpenMP team (size n) to the first n physical cores of node 0, one
 // thread per core, and the calling thread to the first. Returns chosen CPUs.
+// With HNSW_NO_PIN=1 nothing is pinned (prep jobs whose CPU set the scheduler
+// controls, e.g. traces confined to node 1); returns an empty list.
 inline std::vector<int> pin_threads(int n) {
+    if (const char* np = getenv("HNSW_NO_PIN"); np && np[0] == '1') {
+        omp_set_num_threads(n);
+        return {};
+    }
     auto cores = physical_cores(0);
     // In a container the "first sibling" may be outside our affinity mask;
     // fall back to the allowed CPUs.

@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# T8: timing noise. CV across 5 repeats < 3% for local and remote at ef 64,
+# T8: timing noise. CV across 5 repeats < 3% for local and remote at ef 64 (SIFT),
 # configurations interleaved (separate processes).
 TID=T8; source "$(dirname "$0")/lib.sh"
 O="$TEST_OUT/t8"; rm -rf "$O"; mkdir -p "$O"
 python3 - <<'PY' || fail "CV helper"
-import sys; sys.path.insert(0, "exp"); import gate_g0, pandas as pd
-d = pd.DataFrame({"placement": ["local"] * 5, "ef": [64] * 5, "mean_us": [100, 101, 99, 100, 100], "recall10": [0.9] * 5})
-_, st, _ = gate_g0.evaluate(d, {"recall10": {}})
-assert abs(st["cv"].iloc[0] - pd.Series([100, 101, 99, 100, 100]).std() / 100) < 1e-12
+import sys; sys.path.insert(0, "exp"); import analysis, pandas as pd
+m = [100, 101, 99, 100, 100]
+d = pd.DataFrame([{"round": r, "policy": p, "budget_pct": None, "mean_us": v * (2 if p == "remote" else 1),
+                   "p50_us": v, "p99_us": v} for r, v in enumerate(m) for p in ("local", "remote")])
+_, _, cv = analysis.headroom_stats(d)
+assert abs(cv["local"] - pd.Series(m).std() / 100) < 1e-12 and abs(cv["remote"] - cv["local"]) < 1e-12
 PY
 if [ "$(numa_nodes)" -lt 2 ]; then skip "plumbing OK (CV computation); server half needs 2 NUMA nodes"; fi
 for r in 0 1 2 3 4; do for pl in local remote; do

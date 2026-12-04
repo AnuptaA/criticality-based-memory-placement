@@ -10,6 +10,7 @@
                                       simulation on a toy table
 Prints one summary line; exit 0 on success, 1 on failure.
 """
+import glob
 import json
 import os
 import subprocess
@@ -214,9 +215,103 @@ def t_tor(out):
     return "sysfs encodings (= perfmon FILTER1 0x40433), event list, perf stat parser, derived lat/MLP/AOL/ns, G5 outcomes, C_TOR variant"
 
 
+def t_campaign(out):
+    """T15: aggregation math; synthetic campaigns end to end (analysis, summary, figures, aggregate)."""
+    import pandas as pd
+    import aggregate as ag
+    f1 = pd.DataFrame({"config": ["a", "a"], "policy": ["H", "M"], "budget_pct": [1, 1], "headroom": [0.2, 0.4],
+                       "headroom_se": [0.01, 0.01]})
+    f2 = f1.assign(headroom=[0.4, 0.4])
+    by, agg = ag.aggregate_table({"c1": f1, "c2": f2})
+    a = agg.set_index("policy")
+    check(len(by) == 4 and set(by.campaign) == {"c1", "c2"}, "by-campaign rows")
+    check(abs(a.loc["H", "headroom"] - 0.3) < 1e-12 and abs(a.loc["H", "headroom_se"] - 0.1) < 1e-12
+          and a.loc["M", "headroom_sd"] == 0 and a.loc["H", "campaigns"] == 2, f"aggregate {agg}")
+    # end to end on the tiny fixture
+    fix = os.environ["FIXTURES"]
+    sys.path.insert(0, HERE)
+    import test_analysis as ta
+    import analysis as an
+    import figures as fg
+    root = os.path.join(out, "e2e")
+    subprocess.run(["rm", "-rf", root])
+    res, data, traces = (os.path.join(root, x) for x in ("results", "data", "traces"))
+    an.RES = res
+    an.wl.DATA_ROOT = data
+    os.environ["TRACE_DIR"] = traces
+    os.makedirs(traces)
+    cfgs = ("sift_r90", "gist_r90")
+    for cfg in cfgs:
+        os.symlink(os.path.join(fix, "tiny", "trace"), os.path.join(traces, cfg))
+    for w in ("sift", "gist"):
+        g = os.path.join(data, "prep", f"graph_{w}")
+        os.makedirs(g)
+        np.save(os.path.join(g, "indegree0.npy"), np.load(os.path.join(fix, "tiny", "graph", "indegree0.npy")))
+    tor_json = os.path.join(root, "tor_arrays.json")
+    json.dump({"variant": "aol", "arrays": {a: {"aol_rem": x, "lat_rem": 2 * x, "mlp_rem": 2.0}
+                                            for a, x in (("codes", 10), ("neighbors", 20), ("offsets", 30))}},
+              open(tor_json, "w"))
+    rng = np.random.default_rng(0)
+    for camp in ("c1", "c2"):
+        cdir = os.path.join(res, "campaigns", camp)
+        os.makedirs(cdir)
+        json.dump({"outcome": "pass", "chase_local": {"chase_ns": 90.0}, "chase_remote": {"chase_ns": 140.0}},
+                  open(os.path.join(cdir, "G5.json"), "w"))
+        for cfg in cfgs:
+            C = os.path.join(cdir, cfg)
+            os.makedirs(C)
+            r, sig = ta.run_tiny(fix, os.path.join(root, "w", camp, cfg),
+                                 calib=ta.synth_calib(os.path.join(root, f"calib_{camp}_{cfg}.csv")), tor=tor_json)
+            check(r.returncode == 0, f"signals: {r.stderr[-300:]}")
+            subprocess.run(f"gzip -c {sig} > {C}/signals.csv.gz", shell=True, check=True)
+            subprocess.run(["cp", sig + ".manifest.json", os.path.join(C, "signals.manifest.json")], check=True)
+            subprocess.run(["cp", tor_json, os.path.join(C, "tor_arrays.json")], check=True)
+            json.dump({"period": 100, "nq": 10, "throttle_events": 0, "lost_events": 0},
+                      open(os.path.join(C, "pebs_summary.json"), "w"))
+            runs = []
+            for rnd in range(3):
+                runs += [{"round": rnd, "policy": "local", "budget_pct": None, "mean_us": 100 + rng.normal()},
+                         {"round": rnd, "policy": "remote", "budget_pct": None, "mean_us": 200 + rng.normal()}]
+                for p, base in (("H", 190), ("C_proxy", 189), ("M", 188), ("C_cal", 186), ("C_TOR", 187)):
+                    for b in (1, 5, 10):
+                        runs.append({"round": rnd, "policy": p, "budget_pct": b, "mean_us": base - 5 * b + rng.normal()})
+            pr = pd.DataFrame(runs)
+            pr["p50_us"], pr["p99_us"] = pr.mean_us, pr.mean_us * 1.5
+            pr.to_csv(os.path.join(C, "placement_runs.csv"), index=False)
+            cnt = []
+            for lab, cyc, st in (("local", 1000, 200), ("remote", 1500, 700), ("only_codes_remote", 1200, 400)):
+                cnt.append({"run_id": f"{cfg}_r0_{lab}_CORE_A", "group": "CORE_A", "nq": 10, "cycles": cyc,
+                            "cycle_activity.stalls_l3_miss": st, "mem_load_l3_miss_retired.remote_dram": 300,
+                            "mem_load_l3_miss_retired.local_dram": 1})
+                cnt.append({"run_id": f"{cfg}_r0_{lab}_CORE_B", "group": "CORE_B", "nq": 10, "cycles": cyc,
+                            an.A1: 100, an.A2: 300, an.A3: 10})
+            pd.DataFrame(cnt).to_csv(os.path.join(C, "counters.csv"), index=False)
+            pd.DataFrame([{"label": "remote", "filter": "rem", "lat": 300, "mlp": 2, "aol": 150, "lat_ns": 120}]).to_csv(
+                os.path.join(C, "tor.csv"), index=False)
+            written = an.config_outputs(camp, cfg)
+            check(len(written) >= 12, f"{camp}/{cfg}: only {written}")
+        an.summary(camp)
+        summ = open(os.path.join(res, "SUMMARY.md")).read()
+        for k in ("**2. Pointer chase.**", "**4. Cost per miss.**", "**10. Headroom", "**13. PEBS validation.**",
+                  "**14. Trace validation.**"):
+            check(k in summ, f"SUMMARY.md lacks {k}")
+    figs = os.path.join(root, "figures")
+    fg.main(["--src", os.path.join(res, "campaigns", "c1", "csv"), "--out", figs])
+    pdfs = glob.glob(os.path.join(figs, "*", "*.pdf"))
+    pngs = glob.glob(os.path.join(figs, "*", "*.png"))
+    check(len(pdfs) >= 12 and len(pdfs) == len(pngs), f"figures: {len(pdfs)} pdf, {len(pngs)} png")
+    ag.main(["--root", res])
+    hd = pd.read_csv(os.path.join(res, "csv", "headroom.csv"))
+    check((hd.campaigns == 2).all() and "headroom_sd" in hd, "aggregated headroom")
+    rs = pd.read_csv(os.path.join(res, "csv", "ranking_stability.csv"))
+    check(len(rs) == 10 and np.allclose(rs.spearman.dropna(), 1.0), f"ranking stability {rs}")
+    return (f"aggregation mean/se/sd; 2 synthetic campaigns x 2 configs through analysis (outputs 2-14), "
+            f"SUMMARY.md, {len(pdfs)} figures (PDF+PNG), aggregate and ranking stability")
+
+
 def main():
     which, out = sys.argv[1], sys.argv[2]
-    msg = {"workloads": t_workloads, "scheduler": t_scheduler, "tor": t_tor}[which](out)
+    msg = {"workloads": t_workloads, "scheduler": t_scheduler, "tor": t_tor, "campaign": t_campaign}[which](out)
     if FAILS:
         print("FAIL: " + "; ".join(FAILS))
         return 1
