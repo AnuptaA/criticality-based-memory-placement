@@ -4,7 +4,7 @@ export PATH="$HOME/.local/bin:$PATH"
 PERF="${PERF:-perf}"
 CSV="${CSV:-$REPO/results/csv}"; DERIVED="${DERIVED:-$REPO/results/derived}"; GATES="${GATES:-$REPO/results/gates}"
 mkdir -p "$CSV" "$DERIVED" "$GATES" "$RUN_DIR" "$PERF_DIR" "$TRACE_DIR"
-# Gate exit codes (run_all.sh maps them to G0..G4)
+# Gate exit codes G0..G5
 EXIT_G0=10; EXIT_G1=11; EXIT_G2=12; EXIT_G3=13; EXIT_G4=14; EXIT_SKIP=77
 NUMACTL=(numactl --cpunodebind=0 --membind=0)
 # physical cores on NUMA node 0 (hnsw binaries pin one OpenMP thread per node-0 physical core)

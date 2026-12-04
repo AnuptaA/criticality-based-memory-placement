@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Unit tests for the pipeline modules (no PMU / NUMA needed).
+
+  test_pipeline.py workloads OUTDIR   T12: Zipf generator determinism and
+                                      popularity ~ 1/rank^s; ef selection
+  test_pipeline.py scheduler OUTDIR   T14: class rules (prep paused during
+                                      class C), C_TOR soft wait, dry-run
+                                      simulation on a toy table
+Prints one summary line; exit 0 on success, 1 on failure.
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(REPO, "exp"))
+sys.path.insert(0, os.path.join(REPO, "tools"))
+FAILS = []
+
+
+def check(cond, msg):
+    if not cond:
+        FAILS.append(msg)
+
+
+def t_workloads(out):
+    import make_zipf as mz
+    import select_ef as se
+    # determinism: same seeds -> identical groups and requests; train/eval seeds differ
+    p1, l1 = mz.groups(1000, 7)
+    p2, l2 = mz.groups(1000, 7)
+    check(np.array_equal(p1, p2) and np.array_equal(l1, l2), "groups not deterministic")
+    check(not np.any(p1 == np.arange(1000)[:, None]), "a member's partner is its own base query")
+    check(l1.min() >= 0 and l1.max() < 0.5, "lambda outside U(0, 0.5)")
+    for s in (0.6, 0.8, 0.99):
+        probs, rank = mz.zipf_probs(1000, s, 11)
+        probs2, rank2 = mz.zipf_probs(1000, s, 11)
+        check(np.array_equal(rank, rank2), f"rank permutation not deterministic (s={s})")
+        check(np.array_equal(mz.zipf_probs(1000, 0.3, 11)[1], rank), "rank permutation must not depend on s")
+        g, m = mz.requests(200_000, probs, 5)
+        g2, _ = mz.requests(200_000, probs, 5)
+        check(np.array_equal(g, g2), "requests not deterministic")
+        check(not np.array_equal(g[:1000], mz.requests(200_000, probs, 6)[0][:1000]), "different seeds, same requests")
+        # popularity follows 1/rank^s: log-log slope of the counts of the top 50 ranks
+        cnt = np.bincount(g, minlength=1000)
+        by_rank = cnt[np.argsort(rank)]  # index r-1 -> group with rank r
+        r = np.arange(1, 51)
+        slope = np.polyfit(np.log(r), np.log(np.maximum(by_rank[:50], 1)), 1)[0]
+        check(abs(-slope - s) < 0.12, f"Zipf slope {-slope:.3f} != s={s}")
+        exp = probs[np.argsort(rank)][:20] * len(g)
+        chi = ((by_rank[:20] - exp) ** 2 / exp).sum()
+        check(chi < 45, f"chi-square of top-20 ranks too large ({chi:.1f}, s={s})")
+        check(m.min() >= 0 and m.max() < mz.GROUP, "member index out of range")
+    # ef selection: smallest grid ef reaching the target, scan stops there
+    curve = {8: .6, 10: .7, 12: .74, 16: .79, 20: .83, 24: .86, 32: .9, 40: .92, 48: .95, 64: .97}
+    seen = []
+    ef, r, scanned = se.choose_ef(0.90, lambda e: seen.append(e) or curve.get(e, 1.0))
+    check(ef == 32 and r == .9 and seen[-1] == 32, f"choose_ef(0.90) -> {ef}")
+    check(se.choose_ef(0.80, curve.get)[0] == 20 and se.choose_ef(0.95, curve.get)[0] == 48, "choose_ef 0.80/0.95")
+    check(se.choose_ef(0.999, lambda e: 0.5)[0] is None, "unreachable target must return None")
+    I = np.array([[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [1, 2, 3, 4, 5, 6, 7, 8, 9, 99]])
+    G = np.array([[10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]])
+    check(abs(se.recall_at_10(I, G) - 0.95) < 1e-12, "recall_at_10")
+    import workloads as wl
+    ids = [c["id"] for c in wl.configs()]
+    check(ids[:2] == ["sift_r90", "gist_r90"] and len(ids) == len(set(ids)) == 7, f"configs {ids}")
+    check([c["id"] for c in wl.configs("main")] == ["sift_r90", "gist_r90"], "main scope")
+    return "Zipf determinism, 1/rank^s popularity (s 0.6/0.8/0.99), ef selection, recall@10, configs"
+
+
+def t_scheduler(out):
+    import scheduler as sc
+    os.makedirs(out, exist_ok=True)
+    # (1) dry-run simulation on a toy table (hand-computed, dt 0.5 min)
+    S = sc.Step
+    toy = [S("a1", "x", "A", 4), S("c1", "x", "C", 2), S("b1", "x", "B", 4, deps=["c1"]),
+           S("a2", "x", "A", 2, deps=["a1"]), S("c2", "x", "C", 1, deps=["a2"])]
+    t = sc.simulate(toy, prep_jobs=1)
+    # c1 runs 0-2 (prep paused, so a1 cannot start before 2); b1 2-6 at half speed:
+    # a1 has 4 units -> 2 done by t=6, rest at full speed -> ends 8; a2 8-10; c2 10-11
+    exp = {"c1": (0, 2), "b1": (2, 6), "a1": (2, 8), "a2": (8, 10), "c2": (10, 11)}
+    for k, v in exp.items():
+        check(abs(t[k][0] - v[0]) < 0.51 and abs(t[k][1] - v[1]) < 0.51, f"simulate {k}: {t[k]} != {v}")
+    # soft dependency: placement waits <= 30 min for ctor, then runs without it
+    soft = [S("sig", "x", "A", 1), S("ctor", "x", "A", 100, deps=["sig"]),
+            S("place", "x", "C", 5, deps=["sig"], soft=["ctor"])]
+    t = sc.simulate(soft, prep_jobs=2)
+    check(abs(t["place"][0] - 31) < 0.6, f"soft wait: place starts at {t['place'][0]}, expected ~31")
+    soft[1].est = 10
+    t = sc.simulate(soft, prep_jobs=2)
+    check(abs(t["place"][0] - 11) < 0.6, f"soft dep met: place starts at {t['place'][0]}, expected ~11")
+    # full table: dry-run meets the milestone targets
+    times = sc.simulate(sc.build_steps("all"))
+    ms = sc.milestones(times, "all")
+    check(35 + ms["SIFT main"] <= 240 and 35 + ms["GIST main"] <= 480, f"milestones {ms}")
+    # (2) real lanes: a class C step must find every prep process stopped
+    fake = os.path.join(out, "fake_step.sh")
+    with open(fake, "w") as f:
+        f.write("""#!/bin/bash
+kind=$1; d=%s
+case $kind in
+  prep) echo $$ >> $d/prep.pids; end=$((SECONDS+8)); while [ $SECONDS -lt $end ]; do :; done ;;
+  meas) sleep 0.5; for p in $(cat $d/prep.pids); do s=$(awk '{print $3}' /proc/$p/stat 2>/dev/null); echo "$p $s" >> $d/states; done ;;
+  place) [ -f $d/ctor.done ] && echo with_ctor > $d/place.out || echo no_ctor > $d/place.out ;;
+  ctor) sleep 6; touch $d/ctor.done ;;
+esac
+""" % out)
+    os.chmod(fake, 0o755)
+    for f in ("prep.pids", "states", "place.out", "ctor.done"):
+        if os.path.exists(os.path.join(out, f)):
+            os.remove(os.path.join(out, f))
+    table = [dict(name="p1", kind="x", cls="A", est=5, args=["prep"]),
+             dict(name="c1", kind="x", cls="C", est=5, deps=["sig"], args=["meas"]),
+             dict(name="sig", kind="x", cls="A", est=5, args=["noop"]),
+             dict(name="ctor", kind="x", cls="A", est=5, deps=["sig"], args=["ctor"]),
+             dict(name="place", kind="x", cls="C", est=5, deps=["sig", "c1"], soft=["ctor"], args=["place"])]
+    tj = os.path.join(out, "table.json")
+    json.dump(table, open(tj, "w"))
+    env = dict(os.environ, PYTHONPATH=os.path.join(REPO, "exp"))
+    res = os.path.join(out, "res")
+    r = subprocess.run([sys.executable, os.path.join(REPO, "exp", "scheduler.py"), "--campaign", "tst",
+                        "--steps-json", tj, "--step-cmd", fake, "--poll", "0.2", "--no-push",
+                        "--soft-scale", str(2.0 / (30 * 60))], capture_output=True, text=True, env=env,
+                       cwd=out, timeout=120)
+    # scheduler writes results/ under REPO; clean what this test created
+    states = open(os.path.join(out, "states")).read().split() if os.path.exists(os.path.join(out, "states")) else []
+    check(r.returncode == 0, f"scheduler run failed: {r.stdout[-400:]} {r.stderr[-400:]}")
+    st = states[1::2]
+    check(st and all(x == "T" for x in st), f"prep processes not stopped during class C: {states}")
+    check("prep lane paused" in r.stdout and "prep lane resumed" in r.stdout, "pause/resume not logged")
+    po = open(os.path.join(out, "place.out")).read().strip() if os.path.exists(os.path.join(out, "place.out")) else ""
+    check(po == "no_ctor" and "running without C_TOR" in r.stdout,
+          f"placement should run without C_TOR after the soft wait (got {po!r})")
+    for d in ("results/.checkpoints/tst", "results/campaigns/tst", "results/logs/tst"):
+        subprocess.run(["rm", "-rf", os.path.join(REPO, d)])
+    return "dry-run simulation (toy table, soft 30-min wait, milestones <= 4 h / 8 h), prep paused during class C, C_TOR timeout"
+
+
+def main():
+    which, out = sys.argv[1], sys.argv[2]
+    msg = {"workloads": t_workloads, "scheduler": t_scheduler}[which](out)
+    if FAILS:
+        print("FAIL: " + "; ".join(FAILS))
+        return 1
+    print("OK: " + msg)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
