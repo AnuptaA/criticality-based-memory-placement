@@ -147,3 +147,8 @@
 - 2026-12-04 16:36:37 [c1] run_all start: scope all, 79 steps
 - 2026-12-04 16:36:37 [c1] start place:sift_r90 (class C, est 15 min)
 - 2026-12-04 16:46:23 [c1] done place:sift_r90 in 9.8 min (est 15)
+- 2026-12-04 16:46:24 [c1] start analysis:sift_r90 (class A, est 3 min)
+- 2026-12-04 16:46:24 [c1] prep lane confined to node-1 cores (1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63); overlapping prep jobs: analysis:sift_r90
+- 2026-12-04 16:46:24 [c1] start pebs:gist_r90 (class B, est 85 min)
+- 2026-12-04 16:46:42 [c1] done analysis:sift_r90 in 0.3 min (est 3)
+- 2026-12-04 16:46:49 [c1] pebs:gist_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
