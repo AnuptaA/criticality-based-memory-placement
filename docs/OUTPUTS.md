@@ -7,6 +7,8 @@ Everything under `results/` and `figures/` is produced by the pipeline (`exp/run
 
 No committed file exceeds 50 MB.
 
+The smoke run (`exp/run_all.sh --smoke`, RUNBOOK §6) writes the same layout under `results/campaigns/smoke/`, including its own `configs.csv`, `ef/`, `gates/`, `SUMMARY.md` and `figures/`. Those are pipeline checks, not results: they are gitignored and excluded from `results/csv/` aggregation.
+
 ## Shared (class A, all campaigns)
 
 | Path | Contents |

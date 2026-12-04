@@ -97,6 +97,13 @@ def t_scheduler(out):
     soft[1].est = 10
     t = sc.simulate(soft, prep_jobs=2)
     check(abs(t["place"][0] - 11) < 0.6, f"soft dep met: place starts at {t['place'][0]}, expected ~11")
+    # smoke run: SIFT main only, every step kind, under the 20-minute target
+    sm = sc.build_steps("smoke")
+    check({x.config for x in sm if x.config} == {"sift_r90"}, "smoke must cover SIFT main only")
+    check({x.kind for x in sm} >= {"gt", "ef", "trace", "g5", "pebs", "calib", "counters", "signals", "ctor", "place",
+                                    "analysis", "figures"}, f"smoke step kinds {sorted({x.kind for x in sm})}")
+    st = sc.simulate(sm)
+    check(max(e for _, e in st.values()) < sc.SMOKE_TARGET_MIN, "smoke dry run must stay under 20 minutes")
     # full table: dry-run meets the milestone targets
     times = sc.simulate(sc.build_steps("all"))
     ms = sc.milestones(times, "all")

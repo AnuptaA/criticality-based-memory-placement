@@ -23,7 +23,8 @@ How to run the full pipeline on the measurement server (Dell c6420: 2x Xeon Gold
 | 2 | `tools/setup.sh 2>&1 \| tee ~/setup.log` | ~35 min | See the step list below. Idempotent, so re-run after a failure. |
 | 3 | `tests/run_all.sh 2>&1 \| tee ~/tests.log` | ~10 min | Must show 0 failed. On the server, PMU/NUMA tests run their server halves. A failure is gate **G4**. |
 | 4 | `exp/run_all.sh --dry-run --start HH:MM --write-runbook` | 1 s | Prints the plan with milestone times from the setup start (it also fills the "Planned schedule" section below). |
-| 5 | `exp/run_all.sh --campaign c1 --scope all 2>&1 \| tee -a ~/run_all.log` | see plan | One full campaign. |
+| 5 | `exp/run_all.sh --smoke 2>&1 \| tee -a ~/smoke.log` | ~17 min (< 20) | Smoke run: every step for SIFT at tiny sizes (§6). Read `results/campaigns/smoke/SUMMARY.md` and the step logs, and fix anything that failed before the campaign. Its outputs are not results. |
+| 6 | `exp/run_all.sh --campaign c1 --scope all 2>&1 \| tee -a ~/run_all.log` | see plan | One full campaign. |
 
 Setup steps (step 2), in order:
 1. Packages, including `linux-tools-$(uname -r)` for perf.
@@ -127,6 +128,41 @@ Exit codes: G0=10, G1=11, G2=12, G3=13, G4=14; SKIP=77. A step exiting with a G0
 
 `exp/run_all.sh --campaign c2 --scope main` (or `--scope all`), then `python3 exp/aggregate.py` for per-campaign values, mean, spread and ranking stability. See [OUTPUTS.md](OUTPUTS.md).
 
+## 6. Smoke run (`exp/run_all.sh --smoke`)
+
+A pipeline check before the first campaign: SIFT main (`sift_r90`) only, through every step at tiny sizes.
+
+**Steps:** ground truth, ef selection (writes `configs.csv`), trace, G5 with the pointer chase, PEBS, calibration, core and TOR counters, signals, C_TOR, page lists, placement, analysis, figures.
+
+**Sizes:**
+
+| Item | Size |
+|---|---|
+| ef selection | 2,000 training queries |
+| Trace | 2,000 training queries |
+| PEBS | fixed period N = 500 (`SMOKE_N`), 2,000 training queries; no tuning and no 50-sample check, so G2 cannot fire |
+| Calibration | 1 round × 8 placements, 2,000 training queries |
+| Counters | 1 round × 5 placements (core + TOR), 2,000 training queries |
+| G5 pointer chase | 2·10⁷ loads per run |
+| Placement | 2 rounds × (H, C_proxy, M, C_cal, C_TOR at 1/5/10% + bounds), 500 evaluation queries, warm-up 500 training queries |
+
+**Target:** under 20 minutes. `exp/run_all.sh --smoke --dry-run` prints the plan.
+
+**Isolation:** everything goes to the `smoke` campaign and never touches shared or campaign outputs:
+- `results/campaigns/smoke/`: ef choice, `configs.csv`, gate reports, analysis CSVs, `SUMMARY.md`, figures;
+- `results/.checkpoints/smoke/`, `results/logs/smoke/`;
+- `$DATA_ROOT/{traces,prep}/smoke/` and `$DATA_ROOT/campaigns/smoke/`.
+
+Exceptions: the exact ground truth (`gt/train10k.npy`) and the graph dump are written to their shared locations. They are deterministic inputs and are reused, not results.
+
+**Not results:**
+- These paths are gitignored and never pushed.
+- `exp/aggregate.py` skips the `smoke` campaign, and `results/SUMMARY.md` is not touched.
+- Lines in `results/run_log.md` are tagged `[smoke]`.
+- To rerun from scratch: `rm -rf results/campaigns/smoke results/.checkpoints/smoke results/logs/smoke $DATA_ROOT/{traces,prep,campaigns}/smoke`.
+
+**Failures:** a failing smoke step names the problem without costing campaign time. Gates behave as in a campaign (G0, G1 and G3 stop the run; G5 falls back). Steps after a failed one are skipped and listed.
+
 ## Planned schedule (`exp/run_all.sh --dry-run`)
 
 <!-- dry-run plan: begin -->
@@ -223,4 +259,34 @@ Milestones (from setup start):
 - SIFT main: 17:33 (2.5 h after setup start)
 - GIST main: 20:49 (5.8 h after setup start)
 - full campaign: 23:43 (8.7 h after setup start)
+- optional smoke run before the campaign (`exp/run_all.sh --smoke`): ~17 min, not included above
 <!-- dry-run plan: end -->
+
+## Smoke run plan (`exp/run_all.sh --smoke --dry-run`)
+
+<!-- smoke plan: begin -->
+# Plan: campaign smoke, scope smoke, setup 0 min, prep jobs 2
+
+Times are wall clock from setup start (15:00).
+Prep lane runs class A at full speed when the measurement lane is idle, half speed during class B
+(node-1 cores only) and is paused during class C. Placement waits up to 30 min for C_TOR lists.
+
+| step | class | deps | est (min) | start | end |
+|---|---|---|---|---|---|
+| setup (tools/setup.sh + tests) | - | - | 0 | 15:00 | 15:00 |
+| gt:sift | A | - | 1 | 15:00 | 15:01 |
+| graph:sift | A | - | 1 | 15:00 | 15:01 |
+| ef:sift_r90 | A | gt:sift | 1 | 15:01 | 15:02 |
+| g5 | C | ef:sift_r90 | 2 | 15:02 | 15:04 |
+| trace:sift_r90 | A | ef:sift_r90 | 1 | 15:04 | 15:05 |
+| pebs:sift_r90 | B | trace:sift_r90 | 2 | 15:05 | 15:07 |
+| calib:sift_r90 | C | trace:sift_r90 | 1 | 15:07 | 15:08 |
+| counters:sift_r90 | C | calib:sift_r90 | 2 | 15:08 | 15:10 |
+| signals:sift_r90 | A | trace:sift_r90, pebs:sift_r90, calib:sift_r90 | 1 | 15:10 | 15:11 |
+| ctor:sift_r90 | A | signals:sift_r90, counters:sift_r90, g5 | 1 | 15:11 | 15:12 |
+| place:sift_r90 | C | signals:sift_r90, ctor:sift_r90 (soft) | 3 | 15:12 | 15:15 |
+| analysis:sift_r90 | A | place:sift_r90, counters:sift_r90, graph:sift | 1 | 15:15 | 15:16 |
+| figures | A | analysis:sift_r90 | 1 | 15:16 | 15:17 |
+
+Smoke run: about 17 min (target < 20 min); outputs in results/campaigns/smoke/ (not results, excluded from aggregation).
+<!-- smoke plan: end -->

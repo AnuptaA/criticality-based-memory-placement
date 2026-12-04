@@ -25,6 +25,7 @@ Time guards: a step running longer than 1.5x its estimate logs a warning; at
 Usage (via exp/run_all.sh):
   run_all.sh [--campaign ID] [--scope main|all] [--dry-run] [--start HH:MM]
              [--setup-minutes 35] [--only STEP] [--prep-jobs N]
+  run_all.sh --smoke [--dry-run]     SIFT only, every step at tiny sizes (not results)
 """
 import argparse
 import datetime as dt
@@ -66,6 +67,14 @@ CLASS = {"index": "A", "prepare": "A", "gt": "A", "ef": "A", "trace": "A", "grap
          "signals": "A", "ctor": "A", "analysis": "A", "figures": "A", "aggregate": "A",
          "pebs": "B", "g5": "C", "calib": "C", "counters": "C", "place": "C"}
 SHARED = {"index", "prepare", "gt", "ef", "trace", "graph"}  # class A outputs shared across campaigns
+# Smoke run (--smoke): SIFT main only, tiny sizes (2,000 training / 500 evaluation queries, fixed PEBS
+# period, 1 calibration round, 1 counter round, 2 placement rounds). Minutes on the server.
+# Basis: 10k exact SIFT ground truth 63 s on 6 container cores (shared with the full run; skipped if present);
+# ef scan on 2k queries < 30 s; 2k-query trace < 10 s; G5 = 6 chase runs of 2e7 loads (~5 s each) + 2 short
+# search runs; placement runs ~5 s each (8 calibration, 10 counter, 34 placement runs).
+EST_SMOKE = {"gt": 1, "graph": 1, "ef": 1, "trace": 1, "g5": 2, "pebs": 2, "calib": 1, "counters": 2,
+             "signals": 1, "ctor": 1, "place": 3, "analysis": 1, "figures": 1}
+SMOKE_TARGET_MIN = 20
 
 
 class Step:
@@ -91,7 +100,8 @@ def build_steps(scope="all", est_scale=1.0):
             return
         seen.add(name)
         fam = family(workload) if workload else None
-        steps.append(Step(name, kind, CLASS[kind], EST[(kind, fam)] * est_scale, deps, soft, config, workload,
+        est = EST_SMOKE[kind] if scope == "smoke" else EST[(kind, fam)] * est_scale
+        steps.append(Step(name, kind, CLASS[kind], est, deps, soft, config, workload,
                           [x for x in (kind, workload, config) if x]))
 
     cfgs = wl.configs(scope)
@@ -213,7 +223,7 @@ def dry_run(a):
     steps = build_steps(a.scope)
     setup = a.setup_minutes
     times = simulate(steps, prep_jobs=a.prep_jobs)
-    lines = [f"# Plan: campaign {a.campaign}, scope {a.scope}, setup {setup} min, prep jobs {a.prep_jobs}",
+    lines = [f"# Plan: campaign {a.campaign}, scope {a.scope}, setup {setup:g} min, prep jobs {a.prep_jobs}",
              "", "Times are wall clock from setup start" + (f" ({a.start})" if a.start else "") + ".",
              "Prep lane runs class A at full speed when the measurement lane is idle, half speed during class B",
              "(node-1 cores only) and is paused during class C. Placement waits up to 30 min for C_TOR lists.",
@@ -225,25 +235,36 @@ def dry_run(a):
         dep = ", ".join(s.deps + [f"{x} (soft)" for x in s.soft]) or "-"
         lines.append(f"| {s.name} | {s.cls} | {dep} | {s.est:g} | {fmt_clock(a.start, setup + st)} | "
                      f"{fmt_clock(a.start, setup + en)} |")
-    lines += ["", "Milestones (from setup start):"]
-    for k, v in milestones(times, a.scope).items():
-        lines.append(f"- {k}: {fmt_clock(a.start, setup + v)} ({(setup + v) / 60:.1f} h after setup start)")
+    if a.smoke:
+        total = max(e for _, e in times.values())
+        lines += ["", f"Smoke run: about {total:.0f} min (target < {SMOKE_TARGET_MIN} min); outputs in "
+                  "results/campaigns/smoke/ (not results, excluded from aggregation)."]
+    else:
+        lines += ["", "Milestones (from setup start):"]
+        for k, v in milestones(times, a.scope).items():
+            lines.append(f"- {k}: {fmt_clock(a.start, setup + v)} ({(setup + v) / 60:.1f} h after setup start)")
+        sm = max(e for _, e in simulate(build_steps("smoke"), prep_jobs=a.prep_jobs).values())
+        lines.append(f"- optional smoke run before the campaign (`exp/run_all.sh --smoke`): ~{sm:.0f} min, "
+                     "not included above")
     text = "\n".join(lines) + "\n"
     print(text)
     if a.write_runbook:
-        update_runbook(text)
+        update_runbook(text, "smoke" if a.smoke else "plan")
     return 0
 
 
-def update_runbook(text):
+def update_runbook(text, which="plan"):
     path = os.path.join(REPO, "docs", "RUNBOOK.md")
-    begin, end = "<!-- dry-run plan: begin -->", "<!-- dry-run plan: end -->"
+    tag = "dry-run plan" if which == "plan" else "smoke plan"
+    begin, end = f"<!-- {tag}: begin -->", f"<!-- {tag}: end -->"
     doc = open(path).read() if os.path.exists(path) else ""
     block = f"{begin}\n{text}{end}"
     if begin in doc and end in doc:
         doc = doc[:doc.index(begin)] + block + doc[doc.index(end) + len(end):]
     else:
-        doc = doc.rstrip() + "\n\n## Planned schedule (`exp/run_all.sh --dry-run`)\n\n" + block + "\n"
+        title = ("Planned schedule (`exp/run_all.sh --dry-run`)" if which == "plan"
+                 else "Smoke run plan (`exp/run_all.sh --smoke --dry-run`)")
+        doc = doc.rstrip() + f"\n\n## {title}\n\n" + block + "\n"
     with open(path, "w") as f:
         f.write(doc)
 
@@ -272,7 +293,8 @@ class Runner:
 
     # bookkeeping
     def ck(self, s):
-        return os.path.join(self.ck_shared if s.kind in SHARED else self.ck_camp, s.name.replace(":", "_") + ".done")
+        shared = s.kind in SHARED and not self.a.smoke  # smoke never reuses or creates shared checkpoints
+        return os.path.join(self.ck_shared if shared else self.ck_camp, s.name.replace(":", "_") + ".done")
 
     def is_done(self, s):
         return os.path.exists(self.ck(s))
@@ -289,6 +311,8 @@ class Runner:
             e["CONFIG"] = s.config
         if s.workload:
             e["WORKLOAD"] = s.workload
+        if self.a.smoke:
+            e["SMOKE"] = "1"
         return e
 
     # prep-lane control
@@ -435,7 +459,7 @@ class Runner:
             self.resume_prep()
         else:
             self.set_prep_affinity(False)
-        if s.kind in ("place", "analysis") and not self.a.no_push:
+        if s.kind in ("place", "analysis") and not self.a.no_push and not self.a.smoke:
             subprocess.run([os.path.join(REPO, "tools", "git_push.sh"), f"results: {s.name} ({self.a.campaign})"],
                            capture_output=True)
 
@@ -504,7 +528,7 @@ def cpu_lists():
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--campaign", default="c1")
-    ap.add_argument("--scope", choices=["main", "all"], default="all")
+    ap.add_argument("--scope", choices=["main", "all", "smoke"], default="all")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--start", help="setup start time HH:MM for the printed plan")
     ap.add_argument("--setup-minutes", type=float, default=35)
@@ -516,7 +540,11 @@ def main(argv=None):
     ap.add_argument("--step-cmd", nargs="+", help=argparse.SUPPRESS)  # tests: replace exp/steps.sh
     ap.add_argument("--steps-json", help=argparse.SUPPRESS)  # tests: custom step table
     ap.add_argument("--no-push", action="store_true")
+    ap.add_argument("--smoke", action="store_true",
+                    help="SIFT only, every step at tiny sizes, into results/campaigns/smoke/ (not results)")
     a = ap.parse_args(argv)
+    if a.smoke:
+        a.campaign, a.scope, a.setup_minutes = "smoke", "smoke", 0
     a.node1_cpus, a.all_cpus = cpu_lists()
     if a.steps_json:
         steps = [Step(**d) for d in json.load(open(a.steps_json))]

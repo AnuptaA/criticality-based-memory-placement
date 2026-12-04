@@ -66,9 +66,12 @@ def config_id(workload, target):
 
 
 def configs(scope="all"):
+    """scope: all | main (SIFT and GIST main) | smoke (SIFT main only, for the smoke run)."""
     out = []
     for w, t, role in CONFIGS:
         if scope == "main" and role != "main":
+            continue
+        if scope == "smoke" and (w, t) != ("sift", 0.90):
             continue
         out.append({"id": config_id(w, t), "workload": w, "target": t, "role": role})
     return out

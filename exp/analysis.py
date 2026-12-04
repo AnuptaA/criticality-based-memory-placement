@@ -335,8 +335,10 @@ def summary(campaign):
         parts = [pd.read_csv(p) for p in sorted(glob.glob(os.path.join(base, "*", "out", n)))]
         tables[n] = pd.concat(parts, ignore_index=True)
         tables[n].to_csv(os.path.join(out, n), index=False, float_format="%.6g")
-    if os.path.exists(os.path.join(RES, "configs.csv")):
-        tables["configs.csv"] = pd.read_csv(os.path.join(RES, "configs.csv"))
+    cfg_csv = next((p for p in (os.path.join(base, "configs.csv"), os.path.join(RES, "configs.csv"))
+                    if os.path.exists(p)), None)
+    if cfg_csv:
+        tables["configs.csv"] = pd.read_csv(cfg_csv)
         tables["configs.csv"].to_csv(os.path.join(out, "configs.csv"), index=False)
     g5p = os.path.join(base, "G5.json")
     if os.path.exists(g5p):
@@ -444,8 +446,12 @@ def write_summary(campaign, out):
         L += ["**14. Trace validation.** " + "; ".join(
             f"{r.config}: vector reads = ndis + nq {bool(r.vec_ok)}, expansions = nhops {bool(r.exp_ok)}"
             for r in tv.itertuples()), ""]
-    with open(os.path.join(RES, "SUMMARY.md"), "w") as f:
-        f.write("\n".join(L) + "\n")
+    text = "\n".join(L) + "\n"
+    with open(os.path.join(os.path.dirname(out), "SUMMARY.md"), "w") as f:
+        f.write(text)
+    if campaign != "smoke":  # smoke outputs are not results
+        with open(os.path.join(RES, "SUMMARY.md"), "w") as f:
+            f.write(text)
 
 
 def main(argv=None):

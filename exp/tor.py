@@ -311,7 +311,7 @@ def cmd_g5(a):
         res.update({"outcome": "fail", "reason": f"G5 measurement error: {e}"})
     with open(a.out, "w") as f:
         json.dump(res, f, indent=1)
-    gates = os.path.join(REPO, "results", "gates")
+    gates = os.environ.get("GATES", os.path.join(REPO, "results", "gates"))
     os.makedirs(gates, exist_ok=True)
     with open(os.path.join(gates, "G5.md"), "w") as f:
         f.write(f"# Gate G5: TOR counters\n\nOutcome: **{res['outcome']}**. {res.get('reason', '')}\n\n"

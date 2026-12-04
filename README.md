@@ -17,6 +17,7 @@ Full documentation: [docs/DESIGN.md](docs/DESIGN.md) (definitions), [docs/RUNBOO
 tools/setup.sh                                   # packages, FAISS, programs, SIFT1M, GIST1M, SIFT index
 tests/run_all.sh                                 # unit and integration tests
 exp/run_all.sh --dry-run --start 15:00           # planned schedule
+exp/run_all.sh --smoke                           # pipeline check: SIFT, every step, tiny sizes (~17 min; not results)
 exp/run_all.sh --campaign c1 --scope all         # one full campaign (resumable)
 ```
 

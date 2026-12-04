@@ -10,7 +10,7 @@ For every analysis table:
 ranking_stability.csv      per configuration and signal: Spearman of the page ranking between
                            every pair of campaigns (from signals.csv.gz), and the mean
 
-Usage: aggregate.py [--campaigns c1,c2]   (default: every campaign with a csv/ directory)
+Usage: aggregate.py [--campaigns c1,c2]   (default: every campaign with a csv/ directory, except smoke)
 """
 import argparse
 import glob
@@ -70,7 +70,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     base = os.path.join(a.root, "campaigns")
     camps = a.campaigns.split(",") if a.campaigns else sorted(
-        os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(base, "*", "csv")))
+        c for c in (os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(base, "*", "csv")))
+        if c != "smoke")  # the smoke run checks the pipeline; its outputs are not results
     if not camps:
         print("aggregate: no campaigns with csv/ found")
         return 1

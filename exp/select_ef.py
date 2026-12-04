@@ -80,13 +80,14 @@ def run(cid):
         sys.exit(f"unknown configuration {cid}")
     w = c["workload"]
     os.makedirs(EF_DIR, exist_ok=True)
-    gt = np.load(os.path.join(wl.data_dir(w), "gt", "train10k.npy"))
+    n_gt = int(os.environ.get("EF_NQ", wl.N_TRAIN_GT))  # smoke run: 2,000
+    gt = np.load(os.path.join(wl.data_dir(w), "gt", "train10k.npy"))[:n_gt]
     path, cache = sweep_cache(w)
     tmp = os.path.join(EF_DIR, f".{cid}_ids.npy")
 
     def recall_of(ef):
         if ef not in cache:
-            I, _ = search(w, ef, "learn", wl.N_TRAIN_GT, tmp)
+            I, _ = search(w, ef, "learn", n_gt, tmp)
             cache[ef] = recall_at_10(I, gt)
             with open(path, "w") as f:
                 f.write("ef,train_recall\n" + "".join(f"{e},{cache[e]:.6f}\n" for e in sorted(cache)))
@@ -95,13 +96,13 @@ def run(cid):
     ef, r, scanned = choose_ef(c["target"], recall_of)
     if ef is None:
         sys.exit(f"{cid}: no ef in the grid reaches recall {c['target']} (max {scanned[-1]})")
-    _, info = search(w, ef, "query", 0, tmp)
+    _, info = search(w, ef, "query", int(os.environ.get("EVAL_NQ", 0) or 0), tmp)
     for p in (tmp, tmp + ".json"):
         if os.path.exists(p):
             os.remove(p)
     man = json.load(open(wl.index_path(w) + ".manifest.json"))
     out = dict(c, config=cid, ef=ef, train_recall=r, eval_recall=info["recall10"], scanned=scanned,
-               n_train_gt=wl.N_TRAIN_GT, n_eval=info["nq"], index_sha256=man.get("index_sha256"))
+               n_train_gt=n_gt, n_eval=info["nq"], index_sha256=man.get("index_sha256"))
     with open(os.path.join(EF_DIR, f"{cid}.json"), "w") as f:
         json.dump(out, f, indent=1)
     print(f"{cid}: ef={ef} train_recall={r:.4f} eval_recall={info['recall10']:.4f}")
