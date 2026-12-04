@@ -12,4 +12,40 @@
 - 2026-12-04 13:42:14 [smoke] FAILED gt:sift (rc -9) after 3.0 min; log results/logs/smoke/gt_sift.log
 - 2026-12-04 13:42:14 [smoke] skipped (dependency failed): analysis:sift_r90, calib:sift_r90, counters:sift_r90, ctor:sift_r90, ef:sift_r90, figures, g5, pebs:sift_r90, place:sift_r90, signals:sift_r90, trace:sift_r90
 - 2026-12-04 13:42:14 [smoke] run_all finished: 1 failed, 11 skipped
-- 2026-12-04 13:55 fix (exact ground truth): `gt:sift` was killed by the time guard in the smoke run (reached 8192/10000 queries in 3 min). Cause: OpenBLAS's own thread pool on top of 64 OpenMP threads oversubscribed the cores (2,048 SIFT queries: 68 s default vs 9.5 s with OPENBLAS_NUM_THREADS=1). `exp/workloads.py` now runs `knn_exact` with OPENBLAS_NUM_THREADS=1 (exact kNN only; timed binaries unchanged). T12 extended to check the environment. tests/run_all.sh: 15 passed, 0 failed.
+- 2026-12-04 13:46 fix (exact ground truth): `gt:sift` was killed by the time guard in the smoke run (reached 8192/10000 queries in 3 min). Cause: OpenBLAS's own thread pool on top of 64 OpenMP threads oversubscribed the cores (2,048 SIFT queries: 68 s default vs 9.5 s with OPENBLAS_NUM_THREADS=1). `exp/workloads.py` now runs `knn_exact` with OPENBLAS_NUM_THREADS=1 (exact kNN only; timed binaries unchanged). T12 extended to check the environment. tests/run_all.sh: 15 passed, 0 failed.
+- 2026-12-04 13:47:10 [smoke] run_all start: scope smoke, 13 steps
+- 2026-12-04 13:47:10 [smoke] start gt:sift (class A, est 1 min)
+- 2026-12-04 13:47:10 [smoke] start graph:sift (class A, est 1 min)
+- 2026-12-04 13:47:12 [smoke] done graph:sift in 0.0 min (est 1)
+- 2026-12-04 13:47:54 [smoke] done gt:sift in 0.7 min (est 1)
+- 2026-12-04 13:47:54 [smoke] start ef:sift_r90 (class A, est 1 min)
+- 2026-12-04 13:48:02 [smoke] done ef:sift_r90 in 0.1 min (est 1)
+- 2026-12-04 13:48:02 [smoke] start trace:sift_r90 (class A, est 1 min)
+- 2026-12-04 13:48:02 [smoke] prep lane paused (1 job(s): trace:sift_r90) for g5
+- 2026-12-04 13:48:02 [smoke] start g5 (class C, est 2 min)
+- G5 outcome (smoke): fail (remote chase: inserts 2.258e+07 (own filter) and 7.303e+07 (other) vs 2.143e+07 core L3 misses (need >= 90% and < 5%))
+- 2026-12-04 13:48:58 [smoke] done g5 in 0.9 min (est 2)
+- 2026-12-04 13:48:58 [smoke] prep lane resumed
+- 2026-12-04 13:49:14 [smoke] done trace:sift_r90 in 1.2 min (est 1)
+- 2026-12-04 13:49:14 [smoke] prep lane confined to node-1 cores (1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63); overlapping prep jobs: none running
+- 2026-12-04 13:49:14 [smoke] start pebs:sift_r90 (class B, est 2 min)
+- 2026-12-04 13:49:26 [smoke] done pebs:sift_r90 in 0.2 min (est 2)
+- 2026-12-04 13:49:26 [smoke] prep lane on all cores
+- 2026-12-04 13:49:26 [smoke] start calib:sift_r90 (class C, est 1 min)
+- 2026-12-04 13:49:44 [smoke] done calib:sift_r90 in 0.3 min (est 1)
+- 2026-12-04 13:49:44 [smoke] start signals:sift_r90 (class A, est 1 min)
+- 2026-12-04 13:49:44 [smoke] prep lane paused (1 job(s): signals:sift_r90) for counters:sift_r90
+- 2026-12-04 13:49:44 [smoke] start counters:sift_r90 (class C, est 2 min)
+- 2026-12-04 13:50:16 [smoke] done counters:sift_r90 in 0.5 min (est 2)
+- 2026-12-04 13:50:16 [smoke] prep lane resumed
+- 2026-12-04 13:50:24 [smoke] done signals:sift_r90 in 0.7 min (est 1)
+- 2026-12-04 13:50:24 [smoke] start ctor:sift_r90 (class A, est 1 min)
+- 2026-12-04 13:50:26 [smoke] done ctor:sift_r90 in 0.0 min (est 1)
+- 2026-12-04 13:50:26 [smoke] start place:sift_r90 (class C, est 3 min)
+- 2026-12-04 13:51:16 [smoke] done place:sift_r90 in 0.8 min (est 3)
+- 2026-12-04 13:51:16 [smoke] start analysis:sift_r90 (class A, est 1 min)
+- 2026-12-04 13:51:28 [smoke] done analysis:sift_r90 in 0.2 min (est 1)
+- 2026-12-04 13:51:28 [smoke] start figures (class A, est 1 min)
+- 2026-12-04 13:51:36 [smoke] done figures in 0.1 min (est 1)
+- 2026-12-04 13:51:36 [smoke] run_all finished: 0 failed, 0 skipped
+- 2026-12-04 13:52 [smoke] smoke run (rerun after the ground-truth fix) 13:47–13:51: 0 failed, 0 skipped. G5 outcome: fail (C_TOR dropped). Check 1 failed: the pointer chase is counted for the whole process, which includes a 512 MB node-0 index shuffle before the timed loop (remote chase: 57.3M core local-DRAM misses, 73.0M local-filter TOR inserts; remote filter 22.6M vs 21.4M core remote misses). Check 2 passed (TOR remote latency 151.3 ns vs chase 164.5 ns). Search all-remote MLP_tor 1.21 vs core MLP 5.00. G5 measurement unchanged pending a decision.
