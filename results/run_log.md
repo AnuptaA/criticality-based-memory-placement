@@ -119,3 +119,12 @@
 - 2026-12-04 14:13:50 [c1] start calib:sift_r90 (class C, est 5 min)
 - 2026-12-04 14:15 [c1] gate fix (G5; changes no measured quantity): each pointer-chase run is now counted in its timed loop only (perf control FIFO; `numa/chase.c` enables counting around the timed loop), so the buffer setup (512 MB index shuffle on node 0) and warm-up are outside the window. Thresholds unchanged. The counters step now runs the TOR group whatever the G5 outcome, so lat_rem, MLP_tor and AOL_tor per array are always reported. T13 extended (FIFO window in the chase perf commands; server half: windowed remote chase of 2e7 loads gives core remote 1.931e7, core local 366, TOR inserts rem 1.936e7, loc 2.719e4). Only `build/chase` rebuilt. tests/run_all.sh: 15 passed, 0 failed. Commit 4909ded.
 - 2026-12-04 14:15 [c1] driver held at the boundary before calib:sift_r90 (scheduler stopped before the step launched; no step or prep job running) to apply the gate fix; c1 G5 checkpoint removed so G5 reruns before counters:sift_r90. Earlier c1 G5 result (fail, whole-process counts) is in the entry at 13:54.
+- 2026-12-04 14:20:07 [c1] done calib:sift_r90 in 6.3 min (est 5)
+- 2026-12-04 14:20:07 [c1] start signals:sift_r90 (class A, est 3 min)
+- 2026-12-04 14:20:07 [c1] prep lane paused (1 job(s): signals:sift_r90) for g5
+- 2026-12-04 14:20:07 [c1] start g5 (class C, est 10 min)
+- G5 outcome (c1): latency_only (MLP_tor 1.211 < 1.5 (per-CHA counting hides overlap); C_TOR uses lat_rem)
+- 2026-12-04 14:22:17 [c1] done g5 in 2.2 min (est 10)
+- 2026-12-04 14:22:17 [c1] prep lane resumed
+- 2026-12-04 14:22:17 [c1] prep lane paused (1 job(s): signals:sift_r90) for counters:sift_r90
+- 2026-12-04 14:22:17 [c1] start counters:sift_r90 (class C, est 8 min)
