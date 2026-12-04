@@ -258,25 +258,33 @@ def run_search(placement, tier, ef, nq, raw):
     return d
 
 
-def run_chase(node, steps, tier=None, core=False, raw=None):
-    """Whole-process counts of the pointer chase (buffer on `node`, CPU on node 0)."""
-    chase = [os.path.join(os.environ.get("BIN", REPO + "/build"), "chase"), str(node), str(steps)]
+def chase_perf_cmd(node, steps, tier, core, out, fifo):
+    """perf stat command for one pointer-chase run, counted only in the timed chase loop (control FIFO):
+    the chase's buffer setup (a 512 MB index shuffle on node 0) and warm-up are outside the window."""
+    chase = [os.path.join(os.environ.get("BIN", REPO + "/build"), "chase"), str(node), str(steps), f"{fifo[0]},{fifo[1]}"]
     cmd = ["numactl", "--cpunodebind=0"] + chase
     perf = os.environ.get("PERF", "perf")
-    out = os.path.join(raw, f"chase{node}_{tier or 'core'}.perf.csv")
     if core:
-        pc = [perf, "stat", "-x", ",", "-o", out, "-e",
-              "mem_load_l3_miss_retired.remote_dram,mem_load_l3_miss_retired.local_dram", "--"] + cmd
-    else:
-        pc = perf_stat_tor(event_list(read_pmus(), tier), cmd, out)
-    t0 = time.time()
-    r = subprocess.run(pc, capture_output=True, text=True)
-    el = time.time() - t0
+        return [perf, "stat", "-x", ",", "-o", out, "-e",
+                "mem_load_l3_miss_retired.remote_dram,mem_load_l3_miss_retired.local_dram",
+                "-D", "-1", "--control", f"fifo:{fifo[0]},{fifo[1]}", "--"] + cmd
+    return perf_stat_tor(event_list(read_pmus(), tier), cmd, out, fifo)
+
+
+def run_chase(node, steps, tier=None, core=False, raw=None):
+    """Counts of the pointer chase's timed loop (buffer on `node`, CPU on node 0)."""
+    out = os.path.join(raw, f"chase{node}_{tier or 'core'}.perf.csv")
+    tmp = tempfile.mkdtemp(prefix="chasectl_")
+    ctl, ack = os.path.join(tmp, "ctl"), os.path.join(tmp, "ack")
+    os.mkfifo(ctl)
+    os.mkfifo(ack)
+    r = subprocess.run(chase_perf_cmd(node, steps, tier, core, out, (ctl, ack)), capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError(f"chase perf failed: {r.stderr[-400:]}")
     ns = float(re.search(r"([0-9.]+) ns", r.stdout).group(1))
     vals = parse_stat(open(out).read())
-    return {"vals": vals, "seconds": el, "chase_ns": ns}
+    # seconds of the counted window (the timed loop), for the uncore clock rate
+    return {"vals": vals, "seconds": ns * steps / 1e9, "chase_ns": ns}
 
 
 def cmd_g5(a):

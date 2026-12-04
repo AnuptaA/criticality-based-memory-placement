@@ -85,9 +85,9 @@ case "$kind" in
       done
     done
     python3 "$REPO/exp/collect_runs.py" e4 --runs-dir "$D" --out "$C/calib_runs.csv" ;;
-  counters)  # class C: core groups (+ TOR unless G5 failed) on local, remote and the three "only a remote" placements
+  counters)  # class C: core groups + TOR (always, whatever the G5 outcome) on local, remote and the three "only a remote" placements
     need_ef; "$REPO/exp/perf_probe.sh" || exit $?
-    mkdir -p "$C"; TOR_OK=1; [ -f "$G5" ] && [ "$(jq -r .outcome "$G5")" = fail ] && TOR_OK=0
+    mkdir -p "$C"; TOR_OK=1
     for r in $(seq 0 $((CNT_ROUNDS - 1))); do
       for item in $(shuffle "$((2000 + r))" local remote only_codes_remote only_neighbors_remote only_offsets_remote); do
         case "$item" in local|remote) place="$item" ;; *) place="pages:$PREP/calib/$item.txt" ;; esac

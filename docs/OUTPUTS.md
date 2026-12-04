@@ -45,7 +45,7 @@ The smoke run (`exp/run_all.sh --smoke`, RUNBOOK §6) writes the same layout und
 |---|---|---|
 | 1 | `configs.csv` | operating points (above) |
 | 2 | `chase.csv` | pointer chase: `local_ns, remote_ns, ratio, g5_outcome` |
-| 3 | `counters.csv` | per configuration and placement (local, remote, only_<a>_remote): `stall_share`, `stall_cycles_per_query`, `nonstall_cycles_per_query`, `remote_dram_per_query`, `latency_cycles` (A2/A3), `mlp` (A2/A1), `aol_cycles` (A1/A3), `tor_{rem,loc}_{lat,mlp,aol,lat_ns}`. A row `remote/local` gives the ratios; non-stalled cycles should be ≈ 1, and stall cycles can be compared with latency. |
+| 3 | `counters.csv` | per configuration and placement (local, remote, only_<a>_remote): `stall_share`, `stall_cycles_per_query`, `nonstall_cycles_per_query`, `remote_dram_per_query`, `latency_cycles` (A2/A3), `mlp` (A2/A1), `aol_cycles` (A1/A3), `tor_{rem,loc}_{lat,mlp,aol,lat_ns}`. A row `remote/local` gives the ratios; non-stalled cycles should be ≈ 1, and stall cycles can be compared with latency. The TOR columns are present in every configuration, whatever the G5 outcome. In the only_<a>_remote rows, `tor_rem_lat`, `tor_rem_mlp` and `tor_rem_aol` are lat_rem(a), MLP_tor(a) and AOL_tor(a), next to the core `mlp`. |
 | 4 | `cost_per_miss.csv` | per array: `w_us_per_miss, w_se, remote_misses_per_query, saving_us, additivity_ratio, aol_rem_cycles, lat_rem_cycles, mlp_rem, c_tor_variant` |
 | 5 | `rank_agreement.csv` | per signal pair: `spearman, jaccard_top1, jaccard_top5, jaccard_top10` |
 | 6 | `misses_per_access.csv` | per array and H bucket (top 0.1%, top 1%, top 10%, rest; within-array rank): `pages, H_per_query, M_per_query, misses_per_access` |
@@ -59,6 +59,8 @@ The smoke run (`exp/run_all.sh --smoke`, RUNBOOK §6) writes the same layout und
 | 12 | `ablation_recall.csv` | the same across SIFT recall targets {0.80, 0.90, 0.95} |
 | 13 | `pebs_validation.csv` | `period, nq, samples_ranked, sampled_misses_per_query` (N × samples / n), `counted_remote_dram_per_query`, `sampled_over_counted`, throttle and lost counts, `split_half_spearman`, `spearman_brown` |
 | 14 | `trace_validation.csv` | `traced_vec_reads` vs `ndis_plus_nq`, `traced_expansions` vs `nhops`. Tests T1 (clean vs traced IDs) and T3 (1 vs N threads) cover the rest. |
+
+**TOR MLP vs core MLP.** MLP_tor = ΣT1/ΣT2 sums occupancy and busy cycles over the CHAs of socket 0. One core's misses are spread over all CHAs, so each CHA rarely holds more than one of them at a time. MLP_tor therefore measures per-CHA overlap, not the core's overlap. It comes out far below the core MLP (A2/A1): ~1.2 vs ~5.0 for the SIFT all-remote search. The gap is reported as an output: compare `tor_rem_mlp` with `mlp` in `counters.csv`, and `search_all_remote.mlp` with `core_mlp` in `G5.json`. Below 1.5 it gives G5's "latency only" outcome, and C_TOR then weights M by lat_rem(a).
 
 In `results/csv/` each table is aggregated over campaigns:
 - `<name>.csv` has, per key, the mean of every numeric column, plus `_se` (across campaigns), `_sd`, `_min`, `_max` and `campaigns`.

@@ -142,7 +142,9 @@ Ties are broken by global page index, ascending (codes, then neighbors, then off
   - `man libpfm_intel_skx_unc_cha`: the `loc`, `rem` and threshold `t` modifiers.
   - Linux `arch/x86/events/intel/uncore_snbep.c` (SKX CHA format and filter mask).
 
-**Gate G5** checks these counters once per session and chooses the C_TOR variant automatically (RUNBOOK §4).
+**Gate G5** checks these counters once per session and chooses the C_TOR variant automatically (RUNBOOK §4). The pointer-chase runs it uses are counted in the chase's timed loop only, through the control FIFO.
+
+The TOR group runs in every counter run, whatever the G5 outcome, so the per-array lat_rem, MLP_tor and AOL_tor are always reported. Under the "latency only" outcome C_TOR uses lat_rem, and from then on it is placed like the other policies.
 
 **Units:**
 - TOR latency and AOL are in **uncore** (CHA) clock cycles; the conversion to ns uses the measured CHA clock (CLK ÷ elapsed time).

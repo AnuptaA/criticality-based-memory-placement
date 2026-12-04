@@ -109,7 +109,7 @@ Exit codes: G0=10, G1=11, G2=12, G3=13, G4=14; SKIP=77. A step exiting with a G0
 - **G3, placement:** any page on the wrong node after placement, or drift during a run (`hnsw_run` exit 3). Stop.
 - **G4, tests:** any test failure or implausible result. Stop.
 - **G5, TOR counters (non-blocking, automatic fallback):**
-  - Runs once per session before the first counter run. Pointer chase with its buffer on node 1, then node 0, CPU on node 0.
+  - Runs once per session before the first counter run. Pointer chase with its buffer on node 1, then node 0, CPU on node 0. Every chase run is counted in its timed loop only (perf control FIFO); the buffer setup and warm-up are outside the window.
   - Check 1: remote-filter inserts ≥ 90% of the chase's L3 misses, and local-filter inserts < 5% (mirror for the local chase).
   - Check 2: remote-filter ΣT1/ΣI in ns within ±30% of the chase's measured remote latency.
   - Then MLP_tor vs core MLP on the SIFT all-remote search.

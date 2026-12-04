@@ -232,6 +232,18 @@ def t_tor(out):
     check(tor.g5_decide(dict(good_r, ins_rem=80), good_l, 2.5)["outcome"] == "fail", "G5 check 1 (inserts < 90%)")
     check(tor.g5_decide(good_r, dict(good_l, ins_rem=6), 2.5)["outcome"] == "fail", "G5 check 1 (other filter >= 5%)")
     check(tor.g5_decide(dict(good_r, lat_ns=200), good_l, 2.5)["outcome"] == "fail", "G5 check 2 (latency +43%)")
+    # G5 pointer chase: counted only in the timed loop (control FIFO), never the whole process
+    fifo = ("/x/ctl", "/x/ack")
+    real_pmus = tor.read_pmus
+    tor.read_pmus = lambda root=None: pmus
+    try:
+        for core, tier in ((True, None), (False, "rem"), (False, "loc")):
+            c = tor.chase_perf_cmd(1, 1000, tier, core, "/x/out.csv", fifo)
+            check(c[c.index("-D") + 1] == "-1" and c[c.index("--control") + 1] == "fifo:/x/ctl,/x/ack",
+                  f"chase perf must start disabled with the control FIFO ({tier or 'core'}): {c}")
+            check(c[-1] == "/x/ctl,/x/ack" and c[-4].endswith("chase"), f"chase must get the FIFO spec: {c[-4:]}")
+    finally:
+        tor.read_pmus = real_pmus
     # per-array summary and variant
     rows = [{"label": f"only_{a}_remote", "filter": "rem", "aol": str(x), "lat": str(2 * x), "mlp": "2"}
             for a, x in (("codes", 10), ("neighbors", 20), ("offsets", 30)) for _ in range(2)]
