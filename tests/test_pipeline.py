@@ -3,6 +3,8 @@
 
   test_pipeline.py workloads OUTDIR   T12: Zipf generator determinism and
                                       popularity ~ 1/rank^s; ef selection
+  test_pipeline.py tor OUTDIR         T13: TOR event encodings, perf stat
+                                      parser, G5 decision, C_TOR variant
   test_pipeline.py scheduler OUTDIR   T14: class rules (prep paused during
                                       class C), C_TOR soft wait, dry-run
                                       simulation on a toy table
@@ -141,9 +143,80 @@ esac
     return "dry-run simulation (toy table, soft 30-min wait, milestones <= 4 h / 8 h), prep paused during class C, C_TOR timeout"
 
 
+def t_tor(out):
+    import tor
+    # fake sysfs: kernel 5.15 SKX CHA format (two CHAs)
+    root = os.path.join(out, "sysfs")
+    fmt = {"event": "config:0-7", "umask": "config:8-15", "thresh8": "config:24-31", "filter_rem": "config1:32",
+           "filter_loc": "config1:33", "filter_all_op": "config1:35", "filter_nm": "config1:36",
+           "filter_not_nm": "config1:37", "filter_opc_0": "config1:41-50", "filter_opc_1": "config1:51-60"}
+    for i in (0, 1, 10):
+        d = os.path.join(root, f"uncore_cha_{i}", "format")
+        os.makedirs(d, exist_ok=True)
+        for k, v in fmt.items():
+            open(os.path.join(d, k), "w").write(v + "\n")
+    pmus = tor.read_pmus(root)
+    check(list(pmus) == ["uncore_cha_0", "uncore_cha_1", "uncore_cha_10"], f"PMU order {list(pmus)}")
+    f0 = pmus["uncore_cha_0"]
+    both = dict(tor.tor_filter("rem"), loc=1)
+    # perfmon SKX: TOR IA_MISS_DRD filter FILTER1 = 0x40433 (rem|loc|nm|not_nm|opc0=0x202), in config1[63:32]
+    check(tor.encode(f0, both)["config1"] == 0x40433 << 32, f"filter both tiers {tor.encode(f0, both)['config1']:#x}")
+    check(tor.encode(f0, tor.tor_filter("rem"))["config1"] == 0x40431 << 32, "remote-only filter")
+    check(tor.encode(f0, tor.tor_filter("loc"))["config1"] == 0x40432 << 32, "local-only filter")
+    check(tor.encode(f0, {"event": 0x1F, "thresh": 1})["config"] == 0x0100001F, "COUNTER0_OCCUPANCY thresh 1")
+    check(tor.encode(f0, {"event": 0x36, "umask": 0x21})["config"] == 0x2136, "TOR_OCCUPANCY.IA_MISS")
+    check(tor.parse_format("config:0-7,21") == ("config", [(0, 7), (21, 21)]), "split format field")
+    check(tor.encode({"x": ("config", [(0, 3), (8, 9)])}, {}) == {}, "empty encode")
+    evs = tor.event_list(pmus, "rem")
+    names = [n for n, _ in evs]
+    check(len(evs) == 3 * 3 + 1 and names.count("clk_cha0") == 1, f"event list {names}")
+    check(evs[0][1] == "uncore_cha_0/config=0x2136,config1=%#x,name=t1_cha0/" % (0x40431 << 32), f"event string {evs[0][1]}")
+    try:
+        tor.encode(f0, {"umask": 0x1FF})
+        check(False, "oversized value must raise")
+    except ValueError:
+        pass
+    # canned perf stat -x, output (two CHAs) -> sums and derived values
+    canned = """# started on Fri Dec  4 15:00:00 2026
+
+6000,,t1_cha0,1000000,100.00,,
+3000,,t2_cha0,1000000,100.00,,
+100,,ins_cha0,1000000,100.00,,
+2000000000,,clk_cha0,1000000,100.00,,
+2000,,t1_cha1,1000000,100.00,,
+1000,,t2_cha1,1000000,100.00,,
+100,,ins_cha1,1000000,100.00,,
+<not counted>,,t1_cha10,0,0.00,,
+"""
+    v = tor.parse_stat(canned)
+    check(v["t1_cha0"] == 6000 and v["t1_cha10"] is None, "parse_stat")
+    d = tor.derive(v, seconds=1.0)
+    check(d["T1"] == 8000 and d["T2"] == 4000 and d["I"] == 200 and d["missing"] == ["t1_cha10"], f"derive sums {d}")
+    check(abs(d["lat"] - 40) < 1e-9 and abs(d["mlp"] - 2) < 1e-9 and abs(d["aol"] - 20) < 1e-9, "lat/mlp/aol")
+    check(abs(d["unc_ghz"] - 2.0) < 1e-9 and abs(d["lat_ns"] - 20) < 1e-9, "uncore GHz and ns")
+    # G5 decision on canned numbers
+    good_r = {"ins_rem": 95, "ins_loc": 2, "core_rem": 100, "core_loc": 1, "lat_ns": 130, "chase_ns": 140}
+    good_l = {"ins_rem": 1, "ins_loc": 96, "core_rem": 1, "core_loc": 100, "lat_ns": 80, "chase_ns": 90}
+    check(tor.g5_decide(good_r, good_l, 2.5)["outcome"] == "pass", "G5 pass")
+    check(tor.g5_decide(good_r, good_l, 1.2)["outcome"] == "latency_only", "G5 latency only")
+    check(tor.g5_decide(dict(good_r, ins_rem=80), good_l, 2.5)["outcome"] == "fail", "G5 check 1 (inserts < 90%)")
+    check(tor.g5_decide(good_r, dict(good_l, ins_rem=6), 2.5)["outcome"] == "fail", "G5 check 1 (other filter >= 5%)")
+    check(tor.g5_decide(dict(good_r, lat_ns=200), good_l, 2.5)["outcome"] == "fail", "G5 check 2 (latency +43%)")
+    # per-array summary and variant
+    rows = [{"label": f"only_{a}_remote", "filter": "rem", "aol": str(x), "lat": str(2 * x), "mlp": "2"}
+            for a, x in (("codes", 10), ("neighbors", 20), ("offsets", 30)) for _ in range(2)]
+    s = tor.arrays_summary(rows, {"outcome": "pass"})
+    check(s["variant"] == "aol" and s["arrays"]["neighbors"]["aol_rem"] == 20 and s["arrays"]["codes"]["rounds"] == 2,
+          "arrays summary (pass)")
+    check(tor.arrays_summary(rows, {"outcome": "latency_only"})["variant"] == "lat", "variant lat")
+    check(tor.arrays_summary(rows, {"outcome": "fail", "reason": "x"})["variant"] == "none", "variant none on fail")
+    check(tor.arrays_summary(rows[:2], {"outcome": "pass"})["variant"] == "none", "variant none on missing arrays")
+    return "sysfs encodings (= perfmon FILTER1 0x40433), event list, perf stat parser, derived lat/MLP/AOL/ns, G5 outcomes, C_TOR variant"
+
+
 def main():
     which, out = sys.argv[1], sys.argv[2]
-    msg = {"workloads": t_workloads, "scheduler": t_scheduler}[which](out)
+    msg = {"workloads": t_workloads, "scheduler": t_scheduler, "tor": t_tor}[which](out)
     if FAILS:
         print("FAIL: " + "; ".join(FAILS))
         return 1

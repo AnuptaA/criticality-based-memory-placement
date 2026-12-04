@@ -1,3 +1,5 @@
+/* Pointer chase: dependent loads over a 512 MB random cycle on memory node
+ * argv[1], CPU on node 0. Prints ns per load. Usage: chase NODE [STEPS] */
 #define _GNU_SOURCE
 #include <numa.h>
 #include <stdio.h>
@@ -41,7 +43,7 @@ int main(int argc, char **argv) {
     int mem_node = argc > 1 ? atoi(argv[1]) : 0;
     numa_run_on_node(0);
     size_t bytes = 512UL << 20;
-    long steps = 300000000;
-    printf("CPU node0 -> mem node%d: %.1f ns\n", mem_node, measure(mem_node, bytes, steps));
+    long steps = argc > 2 ? atol(argv[2]) : 300000000;
+    printf("CPU node0 -> mem node%d: %.1f ns (%ld steps)\n", mem_node, measure(mem_node, bytes, steps), steps);
     return 0;
 }

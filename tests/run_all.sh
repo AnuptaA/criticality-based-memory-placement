@@ -7,10 +7,10 @@
 #   tests/run_all.sh --only T3          one test (T2 runs first for T3)
 cd "$(dirname "$0")/.."
 source tools/env.sh
-ALL=(T0 T1 T2 T3 T5 T6 T7 T8 T9 T10 T11 T12 T14); SERVER=(T5 T6 T7 T8 T11)
+ALL=(T0 T1 T2 T3 T5 T6 T7 T8 T9 T10 T11 T12 T13 T14); SERVER=(T5 T6 T7 T8 T11)
 declare -A FILE=([T0]=t00_build [T1]=t01_recall [T2]=t02_trace_invariants [T3]=t03_trace_threads
   [T5]=t05_placement [T6]=t06_perf_window [T7]=t07_pebs_mapping [T8]=t08_timing_noise
-  [T9]=t09_split_hygiene [T10]=t10_analysis [T11]=t11_page_identity [T12]=t12_workloads [T14]=t14_scheduler)
+  [T9]=t09_split_hygiene [T10]=t10_analysis [T11]=t11_page_identity [T12]=t12_workloads [T13]=t13_tor [T14]=t14_scheduler)
 SEL=("${ALL[@]}"); REQ=0
 while [ $# -gt 0 ]; do case "$1" in
   --server-only) SEL=("${SERVER[@]}"); shift ;; --require-server) REQ=1; shift ;;

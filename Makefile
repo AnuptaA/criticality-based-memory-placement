@@ -45,7 +45,7 @@ PLACE_SRC := src/numa_place.cpp src/perf_ctl.cpp
 
 CLEAN_BINS := $(B)/hnsw_run $(B)/build_index $(B)/search_ids_clean $(B)/knn_exact $(B)/graph_dump
 TRACE_BINS := $(B)/trace_run2 $(B)/search_ids_trace
-TEST_BINS := $(B)/pebs_synth $(B)/t11_convert $(B)/vecs_info
+TEST_BINS := $(B)/pebs_synth $(B)/t11_convert $(B)/vecs_info $(B)/chase
 
 .PHONY: all clean
 all: $(CLEAN_BINS) $(TRACE_BINS) $(TEST_BINS)
@@ -69,7 +69,9 @@ $(B)/trace_run2: src/trace_run2.cpp $(PLACE_SRC) $(HDRS) $(TRACE_LIB) | $(B)
 $(B)/search_ids_trace: src/search_ids.cpp $(PLACE_SRC) $(HDRS) $(TRACE_LIB) | $(B)
 	$(CXX) $(CXXFLAGS) $(TRACE_DEFS) -DTRACE_BUILD -o $@ src/search_ids.cpp $(PLACE_SRC) $(TRACE_LIB) $(LDLIBS)
 
-# Test helpers (no FAISS).
+# Pointer-chase latency probe and test helpers (no FAISS).
+$(B)/chase: numa/chase.c | $(B)
+	$(CC) -O2 -Wall -o $@ $< -lnuma
 $(B)/pebs_synth: tests/pebs_synth.c | $(B)
 	$(CC) -O1 -g -Wall -o $@ $< -lnuma
 $(B)/t11_convert: tests/t11_convert.cpp src/numa_place.cpp src/numa_place.h src/common.h | $(B)
