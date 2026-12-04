@@ -2,13 +2,14 @@
 """Collect hnsw_run JSONL lines into a CSV.
 
   collect_runs.py a2 --runs-dir DIR --out results/csv/a2_baseline.csv
-  collect_runs.py e4 --runs-dir DIR --out results/csv/e4_placement.csv
+  collect_runs.py e4 --runs-dir DIR --out placement_runs.csv
 
 File names encode the configuration:
   a2: r{round}_{placement}_ef{ef}.jsonl
-  e4: r{round}_{policy}[_{budget}][_seed{s}]_ef{ef}.jsonl, where policy is
-      local | remote | random | H | C_proxy | B | M | W | C_hw
-E4 headroom_frac = (T_remote - T_P) / (T_remote - T_local) using the local and
+  e4: r{round}_{policy}[_{budget}]_ef{ef}.jsonl, where policy is local |
+      remote | H | C_proxy | M | C_cal | C_TOR (placement) or only_<array> |
+      only_<array>_remote (calibration)
+headroom_frac = (T_remote - T_P) / (T_remote - T_local) using the local and
 remote bound runs of the same round (T = mean latency over evaluation queries).
 """
 import argparse
@@ -20,7 +21,8 @@ import sys
 
 import pandas as pd
 
-E4_RE = re.compile(r"r(?P<round>\d+)_(?P<policy>local|remote|random|only_codes|only_neighbors|only_offsets|H_thin_s\d+|H_cache|C_hw_long|M_long|C_cal16|C_cal|H|C_proxy|B|M|W|C_hw)"
+E4_RE = re.compile(r"r(?P<round>\d+)_(?P<policy>only_(?:codes|neighbors|offsets)_remote|only_(?:codes|neighbors|offsets)"
+                   r"|local|remote|C_proxy|C_cal|C_TOR|H|M)"
                    r"(?:_(?P<budget>\d+))?(?:_seed(?P<seed>\d+))?_ef(?P<ef>\d+)\.jsonl$")
 A2_RE = re.compile(r"r(?P<round>\d+)_(?P<placement>local|remote)_ef(?P<ef>\d+)\.jsonl$")
 

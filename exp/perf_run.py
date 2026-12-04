@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Run hnsw_run under `perf stat` with one counter group; append CSV rows.
 
-Modes (R3; NOTES.md gate G1):
+Modes (gate G1 in docs/RUNBOOK.md):
   fifo        (default) perf stat -D -1 --control fifo:CTL,ACK; hnsw_run enables
               counters right before the timed loop and disables them right after.
               Requires a passing exp/perf_probe.sh (marker file); otherwise this
               script stops with the G1 exit code. Never falls back on its own.
-  amortized   (only when PERF_MODE=amortized is set explicitly, after A approves)
+  amortized   (only when PERF_MODE=amortized is set explicitly, after review)
               whole-run counting with the query set repeated so that setup is
               < 2% of counted cycles; setup_frac = cycles of a --load-only run /
               counted cycles, measured per run; rows above 2% are flagged.
@@ -15,7 +15,7 @@ Modes (R3; NOTES.md gate G1):
 
 Every row records perf_mode and setup_frac.
 
-Usage: perf_run.py --group G1 --csv OUT.csv --run-id ID --placement local --ef 64
+Usage: perf_run.py --group CORE_A --csv OUT.csv --run-id ID --placement local --ef 64
                    [--threads 1] [--search-mode perquery] [--queries query] [--nq N]
                    [--repeat 0] [--tag STR] [--dry-run]
 """
@@ -36,20 +36,14 @@ EXIT_G1, EXIT_SKIP = 11, 77
 A1 = "offcore_requests_outstanding.cycles_with_demand_data_rd"
 A2 = "offcore_requests_outstanding.demand_data_rd"
 A3 = "offcore_requests.demand_data_rd"
+# Core counter groups: <= 4 programmable events each (no multiplexing), plus the
+# fixed counters (cycles, instructions). Uncore TOR counters: exp/tor.py.
 GROUPS = {
-    "G1": [[A1], [A2], [A3]],
-    "G2": [["cycle_activity.stalls_l3_miss"], ["mem_load_l3_miss_retired.local_dram"],
-           ["mem_load_l3_miss_retired.remote_dram"]],
-    "G3": [["mem_load_retired.l3_hit"], ["mem_load_retired.l3_miss"],
-           ["dtlb_load_misses.walk_active", "dtlb_load_misses.miss_causes_a_walk"]],
-    # uncore, system-wide; UPI data flits and DRAM CAS reads
-    "G4": [["unc_upi_txl_flits.all_data"], ["unc_upi_rxl_flits.all_data"], ["unc_m_cas_count.rd"]],
-    # optional step 7 (A, 2026-12-02 morning): load-latency event counted (not sampled) next to retired loads,
-    # to test X1 (PEBS ldlat samples x N ~ 1.1% of counted loads)
-    "G5": [["cpu/mem-loads,ldlat=30/"], ["mem_inst_retired.all_loads"], ["mem_load_retired.l1_miss"],
-           ["mem_load_retired.l3_miss"]],
+    "CORE_A": [["cycle_activity.stalls_l3_miss"], ["mem_load_l3_miss_retired.local_dram"],
+               ["mem_load_l3_miss_retired.remote_dram"]],
+    "CORE_B": [[A1], [A2], [A3]],
 }
-OPTIONAL = {"G5"}  # not required by perf_events_check (G1 gate); run only on request
+OPTIONAL = set()
 FIXED = ["cycles", "instructions"]
 
 
@@ -130,8 +124,6 @@ def hnsw_cmd(a, out_jsonl, extra):
 
 def perf_stat(perf, events, group, cmd, outfile, fifo=None):
     pc = [perf, "stat", "-x", ",", "-o", outfile, "-e", ",".join(FIXED + events)]
-    if group == "G4":
-        pc.append("-a")
     if fifo:
         pc += ["-D", "-1", "--control", f"fifo:{fifo[0]},{fifo[1]}"]
     return pc + ["--"] + cmd

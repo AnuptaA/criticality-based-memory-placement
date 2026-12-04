@@ -2,10 +2,10 @@
 # Gate G1 probe: can perf start counters disabled (-D -1) and toggle them via
 # --control fifo:CTL,ACK with acks, so that counts outside the window are
 # excluded? Uses build/pebs_synth probe (known spin outside and inside).
-#   Then exp/perf_events_check.py: every G1-G4 counter event is in `perf list`
-#   and both PEBS events open; otherwise G1 (PERF_ALLOW_MISSING=1 after A approves).
+#   Then exp/perf_events_check.py: every core counter event is in `perf list`
+#   and the PEBS event opens; otherwise G1.
 #   pass  -> writes $PERF_DIR/.perf_probe_ok and results/env/<host>/perf_probe.json
-#   fail  -> writes results/gates/G1.md and exits 11 (stop and report to A;
+#   fail  -> writes results/gates/G1.md and exits 11 (stop and report;
 #            never fall back on our own)
 #   no PMU in a container -> SKIP (77)
 # Env: PERF (perf binary), PERF_PROBE_FORCE=1 to run even without a PMU (tests).
@@ -36,19 +36,19 @@ c1=$(count "$X"); c2=$(count $((2 * X))); c0=$(count 0)
 detail="instructions counted: inside=X -> $c1, inside=2X -> $c2, inside=0 -> $c0 (outside spin = 10X, X=$X); perf $ver"
 if ! [[ "$c1" =~ ^[0-9]+$ && "$c2" =~ ^[0-9]+$ && "$c0" =~ ^[0-9]+$ ]]; then
   gate $EXIT_G1 G1 "perf rejected the control-FIFO invocation or counts were unreadable. $detail. Log: $(tail -5 "$tmp/log" | tr '\n' ' ')
-Approved fallbacks (only after A says so): PERF_MODE=amortized, then PERF_MODE=subtracted."
+Approved fallbacks (only after review): PERF_MODE=amortized, then PERF_MODE=subtracted."
 fi
 ok=$(python3 -c "c0,c1,c2=$c0,$c1,$c2; r=c2/c1 if c1 else 0; print(int(abs(r-2)<=0.1 and c0 < 0.01*c1))")
 if [ "$ok" != 1 ]; then
   gate $EXIT_G1 G1 "perf control FIFO accepted but counts are not restricted to the window. $detail.
-Approved fallbacks (only after A says so): PERF_MODE=amortized, then PERF_MODE=subtracted."
+Approved fallbacks (only after review): PERF_MODE=amortized, then PERF_MODE=subtracted."
 fi
 d="$REPO/results/env/$(hostname -s)"; mkdir -p "$d"
-# Every counter (G1-G4) and PEBS event must exist / open on this machine.
+# Every core counter and PEBS event must exist / open on this machine.
 if ! evmsg=$(python3 "$REPO/exp/perf_events_check.py" --perf "$PERF" --out "$d/perf_events.json" 2>&1); then
   gate $EXIT_G1 G1 "perf events missing on this machine (details: results/env/$(hostname -s)/perf_events.json).
 $evmsg
-Options for A: approve PERF_ALLOW_MISSING=1 (missing events are skipped and recorded per row in missing_events), or substitute event names."
+Substitute event names or fix the perf installation, then rerun."
 fi
 echo "$evmsg"
 touch "$PERF_DIR/.perf_probe_ok"

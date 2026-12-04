@@ -52,8 +52,7 @@ EST = {
     ("trace", "sift"): 3, ("trace", "gist"): 10, ("trace", "zipf"): 3,
     ("graph", "sift"): 1, ("graph", "gist"): 2, ("graph", "zipf"): 1,
     ("g5", None): 10,
-    ("pebs", "sift"): 15, ("pebs", "gist"): 60, ("pebs", "zipf"): 15,
-    ("parse", "sift"): 10, ("parse", "gist"): 30, ("parse", "zipf"): 10,
+    ("pebs", "sift"): 25, ("pebs", "gist"): 85, ("pebs", "zipf"): 25,  # pilot + main run + parsing
     ("calib", "sift"): 5, ("calib", "gist"): 13, ("calib", "zipf"): 5,
     ("counters", "sift"): 8, ("counters", "gist"): 15, ("counters", "zipf"): 8,
     ("signals", "sift"): 3, ("signals", "gist"): 5, ("signals", "zipf"): 3,
@@ -62,7 +61,7 @@ EST = {
     ("analysis", "sift"): 3, ("analysis", "gist"): 5, ("analysis", "zipf"): 3,
     ("figures", None): 3, ("aggregate", None): 2,
 }
-CLASS = {"index": "A", "prepare": "A", "gt": "A", "ef": "A", "trace": "A", "graph": "A", "parse": "A",
+CLASS = {"index": "A", "prepare": "A", "gt": "A", "ef": "A", "trace": "A", "graph": "A",
          "signals": "A", "ctor": "A", "analysis": "A", "figures": "A", "aggregate": "A",
          "pebs": "B", "g5": "C", "calib": "C", "counters": "C", "place": "C"}
 SHARED = {"index", "prepare", "gt", "ef", "trace", "graph"}  # class A outputs shared across campaigns
@@ -110,11 +109,10 @@ def build_steps(scope="all", est_scale=1.0):
         add(f"trace:{cid}", "trace", deps=[f"ef:{cid}"], config=cid, workload=w)
         if not any(s.kind == "g5" for s in steps):
             add("g5", "g5", deps=["ef:sift_r90"] if any(x["id"] == "sift_r90" for x in cfgs) else [])
-        add(f"pebs:{cid}", "pebs", deps=[f"ef:{cid}"], config=cid, workload=w)
-        add(f"parse:{cid}", "parse", deps=[f"pebs:{cid}"], config=cid, workload=w)
+        add(f"pebs:{cid}", "pebs", deps=[f"trace:{cid}"], config=cid, workload=w)
         add(f"calib:{cid}", "calib", deps=[f"trace:{cid}"], config=cid, workload=w)
         add(f"counters:{cid}", "counters", deps=[f"calib:{cid}"], config=cid, workload=w)
-        add(f"signals:{cid}", "signals", deps=[f"trace:{cid}", f"parse:{cid}", f"calib:{cid}"],
+        add(f"signals:{cid}", "signals", deps=[f"trace:{cid}", f"pebs:{cid}", f"calib:{cid}"],
             config=cid, workload=w)
         add(f"ctor:{cid}", "ctor", deps=[f"signals:{cid}", f"counters:{cid}", "g5"], config=cid, workload=w)
         add(f"place:{cid}", "place", deps=[f"signals:{cid}"], soft=[f"ctor:{cid}"], config=cid, workload=w)

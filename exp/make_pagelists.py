@@ -1,32 +1,32 @@
 #!/usr/bin/env python3
 """Build fast-memory page lists from per-page metrics.
 
-Budgets: {5, 10, 25}% of the page universe (codes + neighbors + offsets pages).
-Policies: random (seeds 0, 1, 2) and H, C_proxy, B, M, W, C_hw (descending,
-ties by (array, page_index)). Policies whose metric column is empty (e.g. no
-PEBS data) are skipped with a message, unless named in --require (then fatal).
+Budgets: {1, 5, 10}% of the page universe (codes + neighbors + offsets pages).
+Policies: the signal columns H, C_proxy, M, C_cal, C_TOR of exp/signals.py
+(descending; ties by global page index: codes, neighbors, offsets, each by
+page index). Policies whose column is empty (e.g. C_TOR when G5 failed) are
+skipped with a message, unless named in --require (then fatal).
 
 Output format (R1): one line per page,
     array byte_start byte_end page_index_ref
 where [byte_start, byte_end) is the page's array-relative byte range under the
-reference layout (that of the page_metrics run) and page_index_ref is for
+reference layout (that of the signals run) and page_index_ref is for
 humans only. hnsw_run converts the byte ranges to its own pages at runtime.
 Each list has <list>.manifest.json with ref_base_mod_page, query_set (must be
-learn: T9) and source checksums.
+learn) and source checksums.
 
 Also: --vectors ID[,ID...] writes a list covering the given vectors' codes
 bytes and their level-0 neighbor lists (T11 server half; query_set
 "synthetic").
 
-Morning plan v2 (A, 2026-12-02 morning): --policies, --budgets, --seeds select other
-metric columns (e.g. H_thin_s1, H_cache, M_long, C_hw_long, C_cal), budgets
-(1,2,5,10,25) and random seeds; --whole-array A writes one list with every
-page of array A (C_cal calibration placements "only A local").
+Calibration placements: --whole-array A writes only_A.txt with every page of
+array A ("only A local"); --all-but-array A writes only_A_remote.txt with
+every page of the other two arrays ("only A remote").
 
 Usage:
-  make_pagelists.py --metrics results/csv/page_metrics_ef64.csv --out-dir exp/pagelists
-  make_pagelists.py --metrics M.csv --out-dir D --policies H,M_long --budgets 1,2,5 --seeds 0
-  make_pagelists.py --metrics M.csv --out-dir D --whole-array codes
+  make_pagelists.py --metrics signals.csv --out-dir D [--policies H,M] [--budgets 1,5]
+  make_pagelists.py --metrics signals.csv --out-dir D --whole-array codes
+  make_pagelists.py --metrics signals.csv --out-dir D --all-but-array codes
   make_pagelists.py --vectors 5,77,1234 --layout L.json --offsets offsets.npy --cum 0,32,48 --out FILE
 """
 import argparse
@@ -39,8 +39,8 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(__file__))
 import analysis_lib as al  # noqa: E402
 
-BUDGETS = (5, 10, 25)
-METRIC_POLICIES = ("H", "C_proxy", "B", "M", "W", "C_hw")
+BUDGETS = (1, 5, 10)
+METRIC_POLICIES = ("H", "C_proxy", "M", "C_cal", "C_TOR")
 SEEDS = (0, 1, 2)
 
 
@@ -88,21 +88,24 @@ def from_metrics(args):
     base_manifest = {"query_set": "learn", "source_metrics": os.path.abspath(args.metrics),
                      "source_metrics_sha256": al.sha256_file(args.metrics), "ref_base_mod_page": ref_mod,
                      "ref_bytes": ref_bytes, "universe": universe, "ef": pm.get("ef"),
-                     "index_sha256": pm.get("index_sha256"), "ldlat_threshold": pm.get("ldlat_threshold"),
-                     "period_remote_miss": pm.get("period_remote_miss"), "period_ldlat": pm.get("period_ldlat")}
+                     "index_sha256": pm.get("index_sha256"), "period": pm.get("period"), "nq_pebs": pm.get("nq_pebs")}
     policies = [x for x in args.policies.split(",") if x] if args.policies else list(METRIC_POLICIES)
     budgets = [int(x) for x in args.budgets.split(",")] if args.budgets else list(BUDGETS)
-    seeds = [int(x) for x in args.seeds.split(",") if x != ""] if args.seeds is not None else list(SEEDS)
-    if args.whole_array:
-        a = args.whole_array
+    seeds = [int(x) for x in args.seeds.split(",") if x != ""] if args.seeds is not None else []
+    if args.whole_array or args.all_but_array:
+        a = args.whole_array or args.all_but_array
         if a not in al.RANKED_ARRAYS:
-            al.die(f"--whole-array: unknown array {a}")
-        sel = df[df.array == a].sort_values("page_index")
-        name = f"only_{a}.txt"
+            al.die(f"unknown array {a}")
+        keep = (df.array == a) if args.whole_array else (df.array != a)
+        sel = df[keep]
+        order = np.lexsort((sel["page_index"].to_numpy(), [al.ARRAY_ORDER[x] for x in sel["array"]]))
+        sel = sel.iloc[order]
+        name = f"only_{a}.txt" if args.whole_array else f"only_{a}_remote.txt"
         rows = list(zip(sel["array"], sel["page_index"].astype(int)))
+        desc = f"only {a} local" if args.whole_array else f"only {a} remote (all other arrays local)"
         write_list(os.path.join(args.out_dir, name), rows, ref_mod, ref_bytes,
-                   [f"whole array {a}: {len(rows)} pages (C_cal calibration, A 2026-12-02 morning)"],
-                   dict(base_manifest, policy=f"only_{a}", budget_pct=None, seed=None, budget_pages=len(rows)))
+                   [f"calibration placement: {desc}; {len(rows)} pages"],
+                   dict(base_manifest, policy=name[:-4], budget_pct=None, seed=None, budget_pages=len(rows)))
         print(f"make_pagelists: wrote {name} ({len(rows)} pages)")
         return
     required = [x for x in (args.require or "").split(",") if x]
@@ -161,10 +164,11 @@ def main(argv=None):
     ap.add_argument("--cum")
     ap.add_argument("--out")
     ap.add_argument("--require", help="comma-separated metric policies that must have data (else fatal)")
-    ap.add_argument("--policies", help="comma-separated metric columns (default H,C_proxy,B,M,W,C_hw)")
-    ap.add_argument("--budgets", help="comma-separated budget percents (default 5,10,25)")
-    ap.add_argument("--seeds", help="comma-separated random seeds (default 0,1,2; '' = no random lists)")
+    ap.add_argument("--policies", help="comma-separated signal columns (default H,C_proxy,M,C_cal,C_TOR)")
+    ap.add_argument("--budgets", help="comma-separated budget percents (default 1,5,10)")
+    ap.add_argument("--seeds", help="comma-separated seeds for random lists (default none)")
     ap.add_argument("--whole-array", help="write only_<array>.txt with every page of that array")
+    ap.add_argument("--all-but-array", help="write only_<array>_remote.txt with every page of the other arrays")
     a = ap.parse_args(argv)
     if a.vectors:
         from_vectors(a)

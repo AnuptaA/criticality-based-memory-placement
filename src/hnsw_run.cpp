@@ -18,16 +18,15 @@ using namespace hc;
 
 static const char* USAGE =
         "hnsw_run --index PATH --data SIFT_DIR --ef N [--k 10] [--threads 1]\n"
-        "         [--queries query|learn] [--nq N] [--repeats 1] [--warmup 1000]\n"
+        "         [--queries query|learn] [--nq N] [--repeats 1] [--warmup 1000] [--warmup-queries learn|query]\n"
         "         [--search-mode perquery|batched] [--placement local|remote|pages:FILE]\n"
         "         [--perf-ctl CTL_FIFO,ACK_FIFO] [--layout PATH] --out JSONL\n"
-        "         [--per-query-out CSV.GZ] [--load-only] [--verify-ranges] [--tag STR]\n"
-        "         [--ldlat CYCLES]   (metadata: load-latency threshold of an enclosing PEBS run)\n";
+        "         [--per-query-out CSV.GZ] [--load-only] [--verify-ranges] [--tag STR]\n";
 
 int main(int argc, char** argv) {
     Args a(argc, argv,
            {"index", "data", "ef", "k", "threads", "queries", "nq", "repeats", "warmup", "search-mode", "placement",
-            "perf-ctl", "layout", "out", "per-query-out", "tag", "ldlat"},
+            "perf-ctl", "layout", "out", "per-query-out", "tag", "warmup-queries"},
            {"load-only", "verify-ranges", "help"});
     if (a.has("help")) {
         printf("%s", USAGE);
@@ -152,6 +151,7 @@ int main(int argc, char** argv) {
             .s("index", index_path)
             .s("index_sha256", sha256_file(index_path))
             .s("query_set", qset)
+            .s("warmup_query_set", a.str("warmup-queries", qset))
             .u("nq", nq)
             .i("ef", ef)
             .i("k", k)
@@ -173,8 +173,6 @@ int main(int argc, char** argv) {
             .s("tag", a.str("tag"));
     // Load-latency sampling threshold (cycles) of an enclosing `perf record`
     // run, or null when this run is not load-latency sampled.
-    if (a.has("ldlat")) man.i("ldlat_threshold", a.num("ldlat", 0));
-    else man.null("ldlat_threshold");
 
     // perf control FIFO (no-op when not given).
     PerfCtl perf;
@@ -182,9 +180,24 @@ int main(int argc, char** argv) {
 
     std::vector<faiss::idx_t> I(nq * k);
     std::vector<float> D(nq * k);
-    // Warm-up on the first `warmup` queries (not timed, not counted).
-    size_t nw = std::min<size_t>(warmup, nq);
-    if (nw > 0) index->search(nw, xq.data(), k, D.data(), I.data(), &params);
+    // Warm-up (not timed, not counted): the first `warmup` queries of the
+    // --warmup-queries set (default: the timed set). Placement runs warm up on
+    // training queries so evaluation queries are used only for timing.
+    const std::string wset = a.str("warmup-queries", qset);
+    if (wset != "query" && wset != "learn") fatal("--warmup-queries must be query or learn", EXIT_USAGE);
+    size_t nw = 0;
+    if (wset == qset) {
+        nw = std::min<size_t>(warmup, nq);
+        if (nw > 0) index->search(nw, xq.data(), k, D.data(), I.data(), &params);
+    } else if (warmup > 0) {
+        size_t nwq, dw;
+        auto xw = read_vecs<float>(data + (wset == "query" ? "/sift_query.fvecs" : "/sift_learn.fvecs"), nwq, dw,
+                                   (size_t)warmup);
+        nw = nwq;
+        std::vector<faiss::idx_t> Iw(nw * k);
+        std::vector<float> Dw(nw * k);
+        index->search(nw, xw.data(), k, Dw.data(), Iw.data(), &params);
+    }
     double setup_s = (now_ns() - t_start) / 1e9;
 
     JObj pinfo;

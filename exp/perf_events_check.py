@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
-"""Runtime check that every perf event this project uses is available.
+"""Runtime check that every perf event the pipeline needs is available.
 
-Called by exp/perf_probe.sh (start of E1a and E3). Checks:
-  - counter groups G1-G4 (exp/perf_run.py GROUPS): each slot must resolve to an
-    event listed by `perf list` (refreshes the cached listing perf_run.py uses);
-  - PEBS events (exp/pebs.py EVENTS): each must actually open under
-    `perf record -e EV -c 1000003 -d -W -- true` (precise modifiers, ldlat).
-Writes a JSON report to --out. Exit 0 if all present, 11 (G1) otherwise;
-PERF_ALLOW_MISSING=1 (only after A approves) downgrades missing *uncore*
-events (`unc_*`, group G4) to a warning (perf_run.py then skips them and
-records them in `missing_events`). A missing core or PEBS event still stops
-at G1 (A, 2026-12-01: pre-approved for uncore UPI/IMC events only).
+Called by exp/perf_probe.sh before the first counter or PEBS run. Checks:
+  - core counter groups (exp/perf_run.py GROUPS): each event must be listed by
+    `perf list` (refreshes the cached listing perf_run.py uses);
+  - PEBS events (exp/pebs.py EVENTS): each must open under
+    `perf record -e EV -c 1000003 -d -W -- true`.
+Writes a JSON report to --out. Exit 0 if all present, 11 (gate G1) otherwise.
+Uncore CHA TOR events are checked separately by gate G5 (exp/tor.py), which
+falls back automatically instead of stopping.
 """
 import argparse
 import json
@@ -51,15 +49,6 @@ def main(argv=None):
         json.dump(report, f, indent=1)
     if report["missing"]:
         print("perf_events_check: missing or unopenable events: " + ", ".join(report["missing"]), file=sys.stderr)
-        non_uncore = [m for m in report["missing"] if not m.split(":", 1)[1].startswith("unc_")]
-        if os.environ.get("PERF_ALLOW_MISSING") == "1":
-            if non_uncore:
-                print("perf_events_check: PERF_ALLOW_MISSING=1 covers uncore events only; still missing: "
-                      + ", ".join(non_uncore), file=sys.stderr)
-                return perf_run.EXIT_G1
-            print("perf_events_check: PERF_ALLOW_MISSING=1, continuing (missing uncore events are skipped and recorded)",
-                  file=sys.stderr)
-            return 0
         return perf_run.EXIT_G1
     print(f"perf_events_check: all {sum(len(v['chosen']) for v in report['groups'].values())} counter events "
           f"and {len(report['pebs'])} PEBS events available")

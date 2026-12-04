@@ -1,34 +1,28 @@
 #!/usr/bin/env python3
-"""PEBS sampling for E3: record + parse, and sampling-period auto-tuning.
+"""PEBS sampling of remote-DRAM misses (signal M): pilot, tuning, main run.
 
-  pebs.py record --event remote_miss|ldlat --period N --placement remote|local
-                 --nq NQ --out PREFIX [--ef 64]
-      perf record (started disabled, toggled by hnsw_run via the control FIFO)
-      of hnsw_run on training queries, then parse_perf.py -> PREFIX.pages.csv,
-      PREFIX.nodes.csv, PREFIX.summary.json; hnsw_run's line -> PREFIX.run.jsonl.
+  pebs.py record --period N --placement remote --nq NQ --out PREFIX --ef EF
+      perf record (started disabled, toggled by hnsw_run via the control FIFO,
+      so only the search phase is sampled) of hnsw_run on training queries,
+      then parse_perf.py -> PREFIX.pages.csv, PREFIX.nodes.csv,
+      PREFIX.summary.json; hnsw_run's line -> PREFIX.run.jsonl.
 
-  pebs.py tune --metrics TRACE_PAGE_METRICS.csv --pilot-dir DIR --out tune.json
-      Pilot run per event under `remote`, then choose the period N (and the
-      query count, repeating the training set if needed) so that the pages in
-      the top 10% by THE PILOT'S OWN SAMPLE COUNT for that event each receive
-      >= 50 samples in the main run, with each main run capped at ~45 min.
-      (remote_miss: top 10% by remote-miss samples; ldlat: top 10% by
-      load-latency samples.) If the 10%-boundary page got no pilot sample at
-      all, the pilot is too sparse to extrapolate and is repeated at a 4x
-      smaller period (at most twice). G2 (exit 12, results/gates/G2.md) fires
-      only if even these pages cannot reach the target within the cap.
-      The number and fraction of top-10%-by-H pages with zero / < 5 pilot
-      remote-miss samples are recorded as a result (H4 evidence), not a gate.
+  pebs.py tune --metrics TRACE_PAGES.csv --pilot-dir DIR --out tune.json --ef EF
+      Pilot run under `remote`, then choose the period N and the query count
+      so that the pages in the top 10% of the universe by the pilot's own
+      sample count each receive >= 50 samples, without throttling. A pilot
+      whose 10%-boundary page got no sample is repeated at a 4x smaller period
+      (at most twice). G2 (exit 12, results/gates/G2.md) fires only if even
+      these pages cannot reach the target within the cap.
 
-  pebs.py summarize --metrics PAGE_METRICS.csv --tune tune.json --out e3_summary.json
-      E3 summary: periods, query counts, ldlat threshold, and the H4 counts
-      from the main remote-miss run.
+  pebs.py main --tune tune.json --out PREFIX --ef EF [--factor 4] [--cap-min 50]
+      The main run: the tuned period with `factor` x the pilot-derived query
+      count (capped at --cap-min minutes from the pilot's time per query), then
+      `verify` (boundary samples, no throttling or lost samples).
 
-Events:
-  remote_miss : mem_load_l3_miss_retired.remote_dram:pp   (-d -W)
-  ldlat       : cpu/mem-loads,ldlat=30/P                  (-d -W), threshold LDLAT=30 cycles
-                (perf mem's default; an L3 hit on Skylake-SP is ~50-70 cycles,
-                so L3 hits are kept and L1/L2 hits are excluded by design)
+  pebs.py verify --prefix PREFIX --metrics TRACE_PAGES.csv
+
+Event: mem_load_l3_miss_retired.remote_dram:pp (-d -W).
 """
 import argparse
 import json
@@ -45,8 +39,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import analysis_lib as al  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-LDLAT = 30  # load-latency threshold in cycles, recorded in every manifest
-EVENTS = {"remote_miss": "mem_load_l3_miss_retired.remote_dram:pp", "ldlat": f"cpu/mem-loads,ldlat={LDLAT}/P"}
+EVENTS = {"remote_miss": "mem_load_l3_miss_retired.remote_dram:pp"}
 TARGET = 50          # samples per page in the main run
 TOP_FRAC = 0.10      # top 10% of the page universe
 CAP_S = 45 * 60      # per-configuration cap on the main run
@@ -55,7 +48,7 @@ NQ_LEARN = 100000
 # Keep the expected sample rate at or below this fraction of the kernel's
 # perf_event_max_sample_rate: above it the kernel throttles the event every
 # tick, the run silently delivers fewer samples than planned, and M = N x
-# samples no longer estimates the miss count (E3 ef 64 v1, Dec 1 23:50 ET).
+# samples no longer estimates the miss count (seen in earlier runs).
 RATE_FRAC = 0.5
 RERUN_MARGIN = 1.25
 
@@ -128,8 +121,8 @@ def record(event, period, placement, nq, out, ef=64, dry=False):
     pdir = os.path.join(env("PERF_DIR", "/tmp"), "pebs")
     os.makedirs(pdir, exist_ok=True)
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-    # raw perf.data name carries ef for ef != 64 (E3 at ef 16/256 must not overwrite ef 64's raw data)
-    data = os.path.join(pdir, os.path.basename(out) + ("" if int(ef) == 64 else f"_ef{int(ef)}") + ".perf.data")
+    data = out + ".perf.data" if env("PERF_DATA_NEXT_TO_OUT", "1") == "1" else \
+        os.path.join(pdir, os.path.basename(out) + ".perf.data")
     jsonl = out + ".run.jsonl"
     layout = out + ".layout.json"
     for p in (jsonl,):
@@ -144,8 +137,6 @@ def record(event, period, placement, nq, out, ef=64, dry=False):
           "--search-mode", "perquery", "--queries", "learn", "--nq", str(nq), "--placement", placement,
           "--repeats", "1", "--out", jsonl, "--layout", layout, "--perf-ctl", f"{ctl},{ack}",
           "--tag", f"pebs:{event}:{placement}:N={period}"]
-    if event == "ldlat":
-        hn += ["--ldlat", str(LDLAT)]
     cmd = [perf, "record", "-e", EVENTS[event], "-c", str(int(period)), "-d", "-W", "-o", data,
            "-D", "-1", "--control", f"fifo:{ctl},{ack}", "--"] + hn
     if dry:
@@ -166,7 +157,6 @@ def record(event, period, placement, nq, out, ef=64, dry=False):
     run = json.loads(open(jsonl).read().splitlines()[-1])
     summ.update(perf_stats(perf, data))
     summ.update({"event": event, "period": period, "placement": placement, "nq": nq, "ef": int(ef),
-                 "ldlat_threshold": LDLAT if event == "ldlat" else None,
                  "timed_s": run["timed_s"], "throttle_or_lost_in_log": throttled, "perf_data": data})
     al.write_json(out + ".summary.json", summ)
     if env("KEEP_PERF_DATA", "1") != "1":
@@ -220,7 +210,7 @@ def tune(a):
         al.die(f"tune --ef {a.ef} but {a.metrics} is for ef {pm_ef}")
     os.makedirs(a.pilot_dir, exist_ok=True)
     res, report, failed = {}, [], False
-    for event, period_p in (("remote_miss", a.pilot_period_remote), ("ldlat", a.pilot_period_ldlat)):
+    for event, period_p in (("remote_miss", a.pilot_period_remote),):
         attempts = []
         for attempt in range(3):
             pre = os.path.join(a.pilot_dir, f"pilot_{event}_{attempt}")
@@ -260,15 +250,15 @@ def tune(a):
         failed |= status != "ok"
     if a.dry_run:
         return 0
-    al.write_json(a.out, {"ef": int(a.ef), "target": TARGET, "top_frac": TOP_FRAC, "cap_s": CAP_S, "ldlat_threshold": LDLAT,
+    al.write_json(a.out, {"ef": int(a.ef), "target": TARGET, "top_frac": TOP_FRAC, "cap_s": CAP_S,
                           "criterion": "top 10% of pages by the pilot's own sample count for the event",
                           "events": res})
     if failed:
         msg = (f"ef {a.ef}: PEBS sample target unreachable: even the top 10% of pages by pilot sample count cannot reach "
                f"{TARGET} samples each within ~{CAP_S // 60} min per configuration.\n\n" + "\n".join(report) +
-               "\n\nOptions for A: coarser regions (e.g. 64 KB) or top-pages-only analysis.")
+               "\n\nOptions: coarser regions (e.g. 64 KB) or top-pages-only analysis.")
         os.makedirs(os.path.join(REPO, "results", "gates"), exist_ok=True)
-        gname = "G2.md" if int(a.ef) == 64 else f"G2_ef{int(a.ef)}.md"
+        gname = f"G2_{os.environ.get('CONFIG', 'ef' + str(int(a.ef)))}.md"
         with open(os.path.join(REPO, "results", "gates", gname), "w") as f:
             f.write("# Decision gate G2\n\n" + msg + "\n")
         print(msg, file=sys.stderr)
@@ -277,22 +267,36 @@ def tune(a):
     return 0
 
 
-def summarize(a):
-    pm = pd.read_csv(a.metrics)
-    man = al.load_json(a.metrics + ".manifest.json")
-    tune_ = al.load_json(a.tune) if a.tune and os.path.exists(a.tune) else {}
-    out = {"ef": man.get("ef"), "ldlat_threshold": man.get("ldlat_threshold"), "period_remote_miss": man.get("period_remote_miss"),
-           "period_ldlat": man.get("period_ldlat"), "h4_main": man.get("h4"), "tune": tune_,
-           "served_from_note": "L1/L2 fractions are ~0 by construction (ldlat threshold 30 cycles)"}
-    for c in ("frac_l1", "frac_l2", "frac_lfb", "frac_l3", "frac_local_dram", "frac_remote_dram", "frac_remote_cache"):
-        for suf in ("", "_local"):
-            col = c + suf
-            if col in pm and "samples_ldlat" + suf in pm:
-                w = pm["samples_ldlat" + suf].fillna(0)
-                out[f"overall_{col}"] = float((pm[col].fillna(0) * w).sum() / max(w.sum(), 1))
-    al.write_json(a.out, out)
-    print(json.dumps(out.get("h4_main")))
-    return 0
+def main_plan(choice, tq, factor=4, cap_s=50 * 60):
+    """Main-run query count: factor x the pilot-derived count, capped by time."""
+    nq = int(choice["nq"]) * factor
+    capped = False
+    if nq * tq > cap_s:
+        nq = max(int(choice["nq"]), int(cap_s / tq) // 1000 * 1000)
+        capped = True
+    return {"period": int(choice["period"]), "nq": int(nq), "factor": factor, "capped": capped,
+            "est_seconds": nq * tq}
+
+
+def main_run(a):
+    t = al.load_json(a.tune)
+    ev = t["events"]["remote_miss"]
+    att = [x for x in ev["pilot_attempts"] if x.get("status") == "ok"][-1]
+    plan = main_plan(ev["main"], att["time_per_query_us"] / 1e6, a.factor, a.cap_min * 60)
+    print(f"pebs main: {plan}")
+    summ = record("remote_miss", plan["period"], "remote", plan["nq"], a.out, ef=a.ef)
+    summ["plan"] = plan
+    al.write_json(a.out + ".summary.json", summ)
+    rc = verify(argparse.Namespace(prefix=a.out, metrics=a.metrics))
+    if rc == 3:  # one corrective run (more queries; larger period if throttled)
+        info = al.load_json(a.out + ".verify.json")
+        print(f"pebs main: corrective run {info}")
+        summ = record("remote_miss", info["period"], "remote", info["nq"], a.out, ef=a.ef)
+        summ["plan"] = dict(plan, corrective=info)
+        al.write_json(a.out + ".summary.json", summ)
+        rc = verify(argparse.Namespace(prefix=a.out, metrics=a.metrics))
+        rc = EXIT_G2 if rc == 3 else rc
+    return rc
 
 
 def verify(a):
@@ -311,7 +315,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("record")
-    r.add_argument("--event", required=True, choices=sorted(EVENTS))
+    r.add_argument("--event", default="remote_miss", choices=sorted(EVENTS))
     r.add_argument("--period", type=int, required=True)
     r.add_argument("--placement", required=True, choices=["local", "remote"])
     r.add_argument("--nq", type=int, default=NQ_LEARN)
@@ -325,18 +329,20 @@ def main(argv=None):
     t.add_argument("--pilot-nq", type=int, default=20000)
     t.add_argument("--ef", type=int, default=64)
     t.add_argument("--pilot-period-remote", type=int, default=200)
-    t.add_argument("--pilot-period-ldlat", type=int, default=500)
     t.add_argument("--dry-run", action="store_true")
     v = sub.add_parser("verify")
     v.add_argument("--prefix", required=True)
     v.add_argument("--metrics", required=True)
-    u = sub.add_parser("summarize")
+    u = sub.add_parser("main")
+    u.add_argument("--tune", required=True)
     u.add_argument("--metrics", required=True)
-    u.add_argument("--tune")
     u.add_argument("--out", required=True)
+    u.add_argument("--ef", type=int, required=True)
+    u.add_argument("--factor", type=int, default=4)
+    u.add_argument("--cap-min", type=float, default=50)
     a = ap.parse_args(argv)
-    if a.cmd == "summarize":
-        return summarize(a)
+    if a.cmd == "main":
+        return main_run(a)
     if a.cmd == "verify":
         return verify(a)
     if a.cmd == "record":
