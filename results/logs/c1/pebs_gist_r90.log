@@ -3,3 +3,6 @@ perf_events_check: all 6 counter events and 1 PEBS events available
 perf_probe: PASS (instructions counted: inside=X -> 250000185, inside=2X -> 500000200, inside=0 -> 168 (outside spin = 10X, X=50000000); perf 5.15)
 parse_perf: 3511226 lines, 3511226 parsed, 3511226 for pid 52595, 3511185 mapped ({'codes': 3431456, 'offsets': 31832, 'neighbors': 47897, '<unmapped>': 41})
 - remote_miss: attempts [{'period': 200, 'nq': 20000, 'status': 'ok', 'boundary_samples': 9.0, 'pages_with_samples': 756118, 'time_per_query_us': 3623.0364865, 'pilot_throttle_or_lost': 0, 'event_rate_per_s': 9691390.11733218, 'max_sample_rate': 100000, 'min_period_rate': 194}]; choice: {'period': 200, 'nq': 200000, 'est_seconds': 724.6072973, 'est_boundary_samples': 90.0}; H4 (pilot): {'top10_by_H_pages': 97174, 'zero_samples': 600, 'lt5_samples': 14596, 'frac_zero': 0.006174491119023607, 'frac_lt5': 0.15020478728878095}
+parse_perf: 139374370 lines, 139374370 parsed, 139374370 for pid 52841, 139371929 mapped ({'codes': 136201402, 'offsets': 1262375, 'neighbors': 1908152, '<unmapped>': 2441})
+pebs main: {'period': 200, 'nq': 800000, 'factor': 4, 'capped': False, 'est_seconds': 2898.4291892}
+{"boundary_samples": 337.0, "target": 50, "throttle_or_lost": 3, "period": 400, "nq": 800000, "est_seconds": 2889.457055, "status": "unreachable"}

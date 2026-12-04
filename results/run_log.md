@@ -136,3 +136,9 @@
 - 2026-12-04 14:25:31 [c1] done signals:sift_r90 in 5.4 min (est 3)
 - 2026-12-04 14:25:31 [c1] start ctor:sift_r90 (class A, est 1 min)
 - 2026-12-04 14:25:40 [c1] done ctor:sift_r90 in 0.1 min (est 1)
+- 2026-12-04 16:24:39 [c1] FAILED pebs:gist_r90 (rc 12) after 119.3 min; log results/logs/c1/pebs_gist_r90.log
+- 2026-12-04 16:24:39 [c1] GATE G2 at pebs:gist_r90: stopping; see results/gates/ and the step log
+- 2026-12-04 16:24:39 [c1] skipped (dependency failed): analysis:gist_r90, ctor:gist_r90, figures, place:gist_r90, signals:gist_r90
+- 2026-12-04 16:24:39 [c1] prep lane on all cores
+- 2026-12-04 16:24:39 [c1] run_all stopped at gate G2 (pebs:gist_r90)
+- 2026-12-04 16:24 [c1] G2 at pebs:gist_r90 (driver stopped, exit 12; no G2 report file is written on this path). Main run: period 200, 800,000 training queries, 2889.5 s timed, 139,374,370 samples (139,371,929 mapped: codes 136.2M, neighbors 1.91M, offsets 1.26M), boundary page (top 10%) 337 samples vs target 50. perf: 0 throttle events, 3 LOST records totalling 8,231 samples (2,483 + 3,604 + 2,144; 0.0059% of samples). Verify asked for one corrective run (period 400, 800,000 queries, est 2889 s) and marked it unreachable against the 45-min verify cap (CAP_S in exp/pebs.py; the main-run cap is 50 min). Kernel lowered perf_event_max_sample_rate from 100000 to 79500 at 15:23:47 ("perf: interrupt took too long (2508 > 2500)"). Parsing (exp/parse_perf.py) took ~66 min; `perf script` alone reads the file in < 2 min. Waiting for a decision.
