@@ -49,3 +49,18 @@
 - 2026-12-04 13:51:36 [smoke] done figures in 0.1 min (est 1)
 - 2026-12-04 13:51:36 [smoke] run_all finished: 0 failed, 0 skipped
 - 2026-12-04 13:52 [smoke] smoke run (rerun after the ground-truth fix) 13:47–13:51: 0 failed, 0 skipped. G5 outcome: fail (C_TOR dropped). Check 1 failed: the pointer chase is counted for the whole process, which includes a 512 MB node-0 index shuffle before the timed loop (remote chase: 57.3M core local-DRAM misses, 73.0M local-filter TOR inserts; remote filter 22.6M vs 21.4M core remote misses). Check 2 passed (TOR remote latency 151.3 ns vs chase 164.5 ns). Search all-remote MLP_tor 1.21 vs core MLP 5.00. G5 measurement unchanged pending a decision.
+- 2026-12-04 13:51:50 [c1] run_all start: scope all, 79 steps
+- 2026-12-04 13:51:50 [c1] start gt:sift (class A, est 2 min)
+- 2026-12-04 13:51:50 [c1] start graph:sift (class A, est 1 min)
+- 2026-12-04 13:51:52 [c1] done gt:sift in 0.0 min (est 2)
+- 2026-12-04 13:51:52 [c1] done graph:sift in 0.0 min (est 1)
+- 2026-12-04 13:51:52 [c1] start ef:sift_r90 (class A, est 3 min)
+- 2026-12-04 13:51:52 [c1] start index:gist (class A, est 6 min)
+- 2026-12-04 13:52:02 [c1] done ef:sift_r90 in 0.2 min (est 3)
+- 2026-12-04 13:52:02 [c1] start trace:sift_r90 (class A, est 3 min)
+- 2026-12-04 13:52:02 [c1] prep lane paused (2 job(s): index:gist, trace:sift_r90) for g5
+- 2026-12-04 13:52:02 [c1] start g5 (class C, est 10 min)
+- G5 outcome (c1): fail (remote chase: inserts 1.067e+08 (own filter) and 7.302e+07 (other) vs 1.063e+08 core L3 misses (need >= 90% and < 5%))
+- 2026-12-04 13:54:13 [c1] done g5 in 2.2 min (est 10)
+- 2026-12-04 13:54:13 [c1] prep lane resumed
+- 2026-12-04 13:54 [c1] G5 outcome: fail (C_TOR dropped for c1). Remote chase: remote-filter inserts 106.7M vs 106.3M core remote misses; local-filter inserts 73.0M and core local-DRAM misses 57.3M, unchanged from the smoke run at 5x fewer chase steps (fixed per-process setup traffic). TOR remote latency 154.1 ns vs chase 168.4 ns; local 89.0 vs 105.3 ns. Search all-remote: TOR lat 157.5 ns, MLP_tor 1.21 vs core MLP 5.02, AOL_tor 312 uncore cycles.
