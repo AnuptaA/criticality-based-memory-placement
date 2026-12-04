@@ -124,13 +124,13 @@ esac
              dict(name="place", kind="x", cls="C", est=5, deps=["sig", "c1"], soft=["ctor"], args=["place"])]
     tj = os.path.join(out, "table.json")
     json.dump(table, open(tj, "w"))
-    env = dict(os.environ, PYTHONPATH=os.path.join(REPO, "exp"))
+    env = dict(os.environ, PYTHONPATH=os.path.join(REPO, "exp"), RESULTS_DIR=os.path.join(out, "results"))
+    subprocess.run(["rm", "-rf", os.path.join(out, "results")])
     res = os.path.join(out, "res")
     r = subprocess.run([sys.executable, os.path.join(REPO, "exp", "scheduler.py"), "--campaign", "tst",
                         "--steps-json", tj, "--step-cmd", fake, "--poll", "0.2", "--no-push",
                         "--soft-scale", str(2.0 / (30 * 60))], capture_output=True, text=True, env=env,
                        cwd=out, timeout=120)
-    # scheduler writes results/ under REPO; clean what this test created
     states = open(os.path.join(out, "states")).read().split() if os.path.exists(os.path.join(out, "states")) else []
     check(r.returncode == 0, f"scheduler run failed: {r.stdout[-400:]} {r.stderr[-400:]}")
     st = states[1::2]
@@ -139,9 +139,22 @@ esac
     po = open(os.path.join(out, "place.out")).read().strip() if os.path.exists(os.path.join(out, "place.out")) else ""
     check(po == "no_ctor" and "running without C_TOR" in r.stdout,
           f"placement should run without C_TOR after the soft wait (got {po!r})")
-    for d in ("results/.checkpoints/tst", "results/campaigns/tst", "results/logs/tst"):
-        subprocess.run(["rm", "-rf", os.path.join(REPO, d)])
-    return "dry-run simulation (toy table, soft 30-min wait, milestones <= 4 h / 8 h), prep paused during class C, C_TOR timeout"
+    # (3) a gate exit code stops the run with that code; later steps do not run
+    gfake = os.path.join(out, "gate_step.sh")
+    open(gfake, "w").write("#!/bin/bash\ncase $1 in gate) exit 13 ;; after) touch %s/after.ran ;; esac\n" % out)
+    os.chmod(gfake, 0o755)
+    if os.path.exists(os.path.join(out, "after.ran")):
+        os.remove(os.path.join(out, "after.ran"))
+    gt = os.path.join(out, "gate_table.json")
+    json.dump([dict(name="g", kind="x", cls="C", est=5, args=["gate"]),
+               dict(name="later", kind="x", cls="C", est=5, args=["after"])], open(gt, "w"))
+    r2 = subprocess.run([sys.executable, os.path.join(REPO, "exp", "scheduler.py"), "--campaign", "tst", "--steps-json",
+                         gt, "--step-cmd", gfake, "--poll", "0.2", "--no-push"], capture_output=True, text=True,
+                        env=env, cwd=out, timeout=60)
+    check(r2.returncode == 13 and "GATE G3" in r2.stdout and not os.path.exists(os.path.join(out, "after.ran")),
+          f"gate exit must stop the run (rc {r2.returncode}): {r2.stdout[-300:]}")
+    return ("dry-run simulation (toy table, soft 30-min wait, milestones <= 4 h / 8 h), prep paused during class C, "
+            "C_TOR timeout, gate exit stops the run")
 
 
 def t_tor(out):

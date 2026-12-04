@@ -43,6 +43,9 @@ case "$kind" in
     done ;;
   pebs)      # class B: pilot + tuning (gate G2), then the main run (4x pilot-derived queries, capped), parsed and verified
     need_ef; "$REPO/exp/perf_probe.sh" || exit $?
+    # G0: the index must be the one ef was selected on (a rebuilt index invalidates the configuration)
+    want=$(jq -r .index_sha256 "$REPO/results/ef/$CID.json"); have=$(sha256sum "$INDEX" | cut -d' ' -f1)
+    [ "$want" = "$have" ] || gate $EXIT_G0 G0 "index sha256 $have differs from the one ef was selected on ($want) for $CID"
     P="$RAW/pebs"; mkdir -p "$P" "$C"
     [ -f "$P/tune.json" ] || python3 "$REPO/exp/pebs.py" tune --metrics "$TP" --pilot-dir "$P/pilot" --out "$P/tune.json" \
       --ef "$EF" || exit $?
@@ -136,7 +139,8 @@ case "$kind" in
       done
     done
     python3 "$REPO/exp/collect_runs.py" e4 --runs-dir "$D" --out "$C/placement_runs.csv" ;;
-  analysis)  python3 "$REPO/exp/analysis.py" config --campaign "$CAMPAIGN" --config "$CID" ;;
+  analysis)  python3 "$REPO/exp/analysis.py" config --campaign "$CAMPAIGN" --config "$CID" || exit 1
+             python3 "$REPO/exp/figures.py" --campaign "$CAMPAIGN" || echo "figures failed (analysis CSVs kept)" ;;
   figures)   python3 "$REPO/exp/analysis.py" summary --campaign "$CAMPAIGN" && python3 "$REPO/exp/figures.py" --campaign "$CAMPAIGN" ;;
   *) echo "unknown step kind '$kind'"; exit 2 ;;
 esac

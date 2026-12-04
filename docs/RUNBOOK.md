@@ -96,9 +96,9 @@ Rules:
 
 ## 4. Gates
 
-Exit codes: G0=10, G1=11, G2=12, G3=13, G4=14; SKIP=77.
+Exit codes: G0=10, G1=11, G2=12, G3=13, G4=14; SKIP=77. A step exiting with a G0–G4 code stops `run_all.sh` with that code (running prep jobs finish first). The report is in `results/gates/` and the run log. Fix the cause, then re-run the same command to resume. Other step failures don't stop the run: their dependents are skipped and listed, and the driver continues.
 
-- **G0, index sanity:** recall@10 differs from the index manifest, or the index SHA-256 changed. Stop.
+- **G0, index sanity:** the index SHA-256 differs from the one the configuration's ef was selected on (checked at the start of each PEBS step), or recall@10 differs from the index manifest (test T1). Stop.
 - **G1, perf:**
   - The control-FIFO probe fails (counters must be limited to the search window), or a required core or PEBS event is missing.
   - Stop and report. With approval, `PERF_ALLOW_MISSING=1` covers missing uncore events only.

@@ -40,6 +40,7 @@ import workloads as wl  # noqa: E402
 
 REPO = wl.REPO
 SOFT_WAIT_MIN = 30
+GATES = {10: "G0", 11: "G1", 12: "G2", 13: "G3", 14: "G4"}  # stop the run (G5 never stops)
 WARN_FACTOR, KILL_FACTOR = 1.5, 3.0
 
 # Estimated minutes per step kind and workload family (basis: earlier runs on
@@ -254,7 +255,7 @@ class Runner:
     def __init__(self, a, steps):
         self.a, self.steps = a, steps
         self.by = {s.name: s for s in steps}
-        self.res = os.path.join(REPO, "results")
+        self.res = os.environ.get("RESULTS_DIR", os.path.join(REPO, "results"))
         self.camp = os.path.join(self.res, "campaigns", a.campaign)
         self.ck_shared = os.path.join(self.res, ".checkpoints", "shared")
         self.ck_camp = os.path.join(self.res, ".checkpoints", a.campaign)
@@ -266,6 +267,7 @@ class Runner:
         self.confined = False
         self.failed, self.skipped = set(), set()
         self.soft_since = {}
+        self.gate = None
         self.cmd = a.step_cmd or [os.path.join(REPO, "exp", "steps.sh")]
 
     # bookkeeping
@@ -361,6 +363,9 @@ class Runner:
         else:
             self.failed.add(s.name)
             self.log(f"FAILED {s.name} (rc {rc}) after {mins:.1f} min; log {os.path.relpath(self.step_log(s), REPO)}")
+            if rc in GATES:
+                self.gate = (GATES[rc], s.name)
+                self.log(f"GATE {GATES[rc]} at {s.name}: stopping; see results/gates/ and the step log")
             self.skip_dependents(s.name)
 
     def skip_dependents(self, name):
@@ -465,6 +470,12 @@ class Runner:
         self.log(f"run_all start: scope {self.a.scope}, {len(self.steps)} steps")
         while True:
             self.poll_prep()
+            if self.gate:
+                for p in list(self.prep.values()):
+                    p.wait()
+                self.poll_prep()
+                self.log(f"run_all stopped at gate {self.gate[0]} ({self.gate[1]})")
+                return {v: k for k, v in GATES.items()}[self.gate[0]]
             self.launch_prep()
             s = self.next_measurement()
             if s is not None:
