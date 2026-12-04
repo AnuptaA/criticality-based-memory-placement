@@ -1,2 +1,0 @@
-{"commit": "0c269acddb19bb77ad1c0d149b71a022c12d857b", "opt_level": "avx2", "patch_sha256": "none", "lib": "libfaiss_avx2.a", "target": "faiss_avx2"}
-{"commit": "0c269acddb19bb77ad1c0d149b71a022c12d857b", "opt_level": "avx2", "patch_sha256": "94eecf06e71ac3a4687161f6a5499325ee9c46b6aad75ffca42e979a1dc3b9be", "lib": "libfaiss_avx2.a", "target": "faiss_avx2"}

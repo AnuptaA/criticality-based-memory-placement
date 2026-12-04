@@ -1,7 +1,0 @@
-a,b,budget_pct,diff_headroom,se,rounds,verdict
-M_long,H,1,0.0180629,0.000853863,5,confirmed
-M_long,H,5,0.0357021,0.000734056,5,confirmed
-M_long,H,25,-0.00507493,0.000900535,5,refuted
-C_cal,H,1,0.00422348,0.00189228,5,confirmed
-C_cal,H,5,0.0241609,0.00169861,5,confirmed
-C_cal,H,25,-0.00324061,0.000847194,5,refuted

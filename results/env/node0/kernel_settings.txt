@@ -1,5 +1,0 @@
-thp_enabled: always [madvise] never
-thp_defrag: always defer defer+madvise [madvise] never
-numa_balancing: 1
-perf_event_paranoid: 4
-governor: schedutil

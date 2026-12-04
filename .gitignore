@@ -14,3 +14,6 @@ results/logs/*.tmp
 tests/out/
 results/csv/v2/gist/metrics_v2.csv
 results/csv/v2/gist/page_metrics_ef64.csv
+
+# private working notes (not part of the codebase)
+private/
