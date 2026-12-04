@@ -113,13 +113,26 @@ case "$kind" in
     fi
     mapfile -t LISTS < <(grep -v '^#' "$POL")
     echo "place: $PLACE_ROUNDS rounds x (${#LISTS[@]} lists + local + remote), eval queries, warm-up on training queries"
+    ROLE=$(python3 -c "import sys; sys.path.insert(0,'$REPO/exp'); import workloads as w; print(next(c['role'] for c in w.configs() if c['id']=='$CID'))")
+    T0=$(date +%s); DUR="$D/durations.txt"; touch "$DUR"
     for r in $(seq 0 $((PLACE_ROUNDS - 1))); do
+      # ablation configurations (never main ones) stop after 6 rounds when running slower than estimated
+      if [ "$ROLE" != main ] && [ "$r" = 6 ] && [ -n "${STEP_EST_MIN:-}" ] && \
+         [ $(( $(date +%s) - T0 )) -gt "$(python3 -c "print(int(${STEP_EST_MIN} * 60 * 6 / $PLACE_ROUNDS))")" ]; then
+        echo "- $(date '+%F %T') [$CAMPAIGN] place:$CID: rounds slower than estimated; ablation configuration reduced to 6 rounds" \
+          | tee -a "$REPO/results/run_log.md"; break
+      fi
       for item in $(shuffle "$((3000 + r))" local remote "${LISTS[@]}"); do
         case "$item" in local|remote) place="$item" ;; *) place="pages:$RAW/pagelists/$item.txt" ;; esac
         f="$D/r${r}_${item}_ef${EF}.jsonl"; [ -s "$f" ] && continue
+        t1=$(date +%s.%N)
         hnsw --ef "$EF" --placement "$place" --queries query --repeats 1 --warmup "$WARMUP" --warmup-queries learn \
           --out "$f.tmp" --tag "place:$CID" || gate $EXIT_G3 G3 "placement $item failed ($CID round $r)"
         mv "$f.tmp" "$f"
+        dt=$(python3 -c "import time; print(f'{time.time() - $t1:.2f}')"); echo "$dt" >>"$DUR"
+        med=$(sort -n "$DUR" | awk '{a[NR]=$1} END {print a[int((NR+1)/2)]}')
+        python3 -c "import sys; sys.exit(0 if $dt > 2 * $med and $(wc -l <"$DUR") >= 5 else 1)" && \
+          echo "- $(date '+%F %T') [$CAMPAIGN] place:$CID: run r$r $item took ${dt}s (> 2x median ${med}s)" | tee -a "$REPO/results/run_log.md"
       done
     done
     python3 "$REPO/exp/collect_runs.py" e4 --runs-dir "$D" --out "$C/placement_runs.csv" ;;

@@ -1,4 +1,4 @@
-// FAISS-dependent helpers: build/SIMD info for manifests (R2), index
+// FAISS-dependent helpers: build/SIMD info for manifests, index
 // loading, index-array regions, CPU pinning.
 #pragma once
 

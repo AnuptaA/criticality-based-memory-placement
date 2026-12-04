@@ -13,7 +13,7 @@ Anchoring: each anchor must occur exactly once inside the named function
 Idempotence: if the v2 sentinel is already present the script changes
 nothing and exits 0; if the v1 patch is present it aborts.
 
-Hooks (see NOTES.md, "FAISS source findings"):
+Hooks (FAISS source at the pinned commit):
   * search_impl: entry-point distance qdis(entry_point) -> VEC, batch 1,
     step 0, flag EP. Not counted in hnsw_stats.ndis (T2 expects ndis + nq).
   * greedy_update_nearest_impl: each iteration step++, NBR + OFF for

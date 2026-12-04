@@ -120,7 +120,7 @@ def main(argv=None):
     kev = ge.astype(np.int64) * GROUP + me
     man = {"workload": "simZipf (after Aker et al., PVLDB 2026, Sec. 5.1)", "s": a.s, "group_size": GROUP,
            "lam": "U(0, 0.5)", "n_groups": nq, "seeds": {"group": a.group_seed, "rank": a.rank_seed,
-                                                       "train (A)": a.train_seed, "eval (B)": a.eval_seed},
+                                                       "train": a.train_seed, "eval": a.eval_seed},
            "train": stats(gt_, mt), "eval": stats(ge, me),
            "eval_requests_also_in_train_frac": float(np.isin(kev, list(ktr)).mean()),
            "persistent_popularity": "train and eval share groups and popularity by design; both may contain repeats",

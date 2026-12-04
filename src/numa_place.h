@@ -1,10 +1,10 @@
 // Page placement of the HNSW index arrays across NUMA nodes.
 //
-// Definitions (NOTES.md, "Definitions"):
+// Definitions (docs/DESIGN.md):
 //   page = 4 KB virtual page of an index array; page_index =
 //   (addr >> 12) - (base >> 12). Page lists are stored as array-relative
 //   byte ranges [byte_start, byte_end) and converted to this process's pages
-//   at runtime (R1), so they stay correct even if base % 4096 differs
+//   at runtime, so they stay correct even if base % 4096 differs
 //   between the process that made the list and the one applying it.
 #pragma once
 

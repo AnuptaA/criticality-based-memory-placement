@@ -282,7 +282,7 @@ class Runner:
             f.write(line + "\n")
 
     def env(self, s):
-        e = dict(os.environ, CAMPAIGN=self.a.campaign, CAMPAIGN_DIR=self.camp, STEP=s.name)
+        e = dict(os.environ, CAMPAIGN=self.a.campaign, CAMPAIGN_DIR=self.camp, STEP=s.name, STEP_EST_MIN=str(s.est))
         if s.config:
             e["CONFIG"] = s.config
         if s.workload:

@@ -37,7 +37,7 @@ int main(int argc, char** argv) {
         d = index->d;
     } else {
         auto xb = read_vecs<float>(data + "/sift_base.fvecs", nb, d);
-        if (nb != 1000000 || (d != 128 && d != 960)) fatal("unexpected base shape");  // SIFT1M or GIST1M (A, 2026-12-02 morning)
+        if (nb != 1000000 || (d != 128 && d != 960)) fatal("unexpected base shape");  // SIFT1M or GIST1M
         omp_set_num_threads(threads);
         auto* h = new faiss::IndexHNSWFlat((int)d, M);
         h->hnsw.efConstruction = efc;

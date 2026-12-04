@@ -4,7 +4,7 @@
   make_fixtures.py OUT_DIR
 
 OUT_DIR/tiny/      tiny trace + PEBS runs (16 nodes) with hand-computed metrics
-OUT_DIR/mismatch/  same, but the PEBS run's codes base % 4096 differs (R1)
+OUT_DIR/mismatch/  same, but the PEBS run's codes base % 4096 differs
 OUT_DIR/t7/        perf script text where 97% of samples hit one known page
 OUT_DIR/plots/     csv/ + derived/ inputs for every figure F1..F10
 """

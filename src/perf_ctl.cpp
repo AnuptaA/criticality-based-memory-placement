@@ -43,9 +43,9 @@ bool PerfCtl::send(const char* cmd) {
     }
     // Wait for "ack\n".
     std::string got;
-    uint64_t deadline = now_ns() + (uint64_t)timeout_ms * 1000000ull;
+    uint64_t t_end = now_ns() + (uint64_t)timeout_ms * 1000000ull;
     while (got.find("ack\n") == std::string::npos) {
-        int left = (int)((deadline - std::min(deadline, now_ns())) / 1000000ull);
+        int left = (int)((t_end - std::min(t_end, now_ns())) / 1000000ull);
         if (left <= 0) {
             last_error = std::string("timeout waiting for ack of ") + cmd;
             return false;

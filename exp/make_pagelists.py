@@ -7,7 +7,7 @@ Policies: the signal columns H, C_proxy, M, C_cal, C_TOR of exp/signals.py
 page index). Policies whose column is empty (e.g. C_TOR when G5 failed) are
 skipped with a message, unless named in --require (then fatal).
 
-Output format (R1): one line per page,
+Output format: one line per page,
     array byte_start byte_end page_index_ref
 where [byte_start, byte_end) is the page's array-relative byte range under the
 reference layout (that of the signals run) and page_index_ref is for

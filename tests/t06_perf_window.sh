@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # T6: perf counts are restricted to the search window: doubling the query
 # count roughly doubles counts (+-5%); an (almost) empty window counts ~0.
-# Also: no silent fallback when FIFO control is unavailable (R3).
+# Also: no silent fallback when FIFO control is unavailable.
 TID=T6; source "$(dirname "$0")/lib.sh"
 O="$TEST_OUT/t6"; rm -rf "$O"; mkdir -p "$O/perfdir" "$O/gates"
 # --- local plumbing

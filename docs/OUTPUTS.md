@@ -1,0 +1,84 @@
+# Outputs
+
+Everything under `results/` and `figures/` is produced by the pipeline (`exp/run_all.sh`, `exp/aggregate.py`, `exp/figures.py`). Bulky raw data stays outside the repository under `$DATA_ROOT`:
+- traces: `traces/<config>/`;
+- shared prep: `prep/`;
+- per campaign: run JSONL, page lists, perf.data and full signals in `campaigns/<id>/<config>/`.
+
+No committed file exceeds 50 MB.
+
+## Shared (class A, all campaigns)
+
+| Path | Contents |
+|---|---|
+| `results/configs.csv` | `workload, role, target, ef, train_recall, eval_recall, config`. Roles: `main`, `ablation_skew`, `ablation_recall`. |
+| `results/ef/<config>.json`, `results/ef/<workload>_sweep.csv` | ef scan (ef, recall@10 on 10k training queries), chosen ef, evaluation recall, index SHA-256 |
+| `results/index/<workload>_index_manifest.json` (`sift_index_manifest.json` from setup) | index SHA-256, build threads, recall@10 at ef 16/64/256, FAISS library and SIMD level |
+| `results/workloads/<zipf>.json` | Zipf manifest: s, seeds, request statistics, share of evaluation requests also in training, file SHA-256s |
+| `results/run_log.md` | the run log: step start and end, outcome, warnings, prep pauses, overlaps, G5 outcome, slow runs, round reductions |
+| `results/gates/G*.md` | gate reports (G5 is informational: outcome and the C_TOR variant) |
+| `results/logs/<campaign>/<step>.log` | full output of each step |
+| `results/.checkpoints/` | `shared/<step>.done`, `<campaign>/<step>.done` |
+| `results/env/<host>/` | environment record, perf probe, available events |
+
+## Per campaign and configuration: `results/campaigns/<id>/<config>/`
+
+| File | Contents |
+|---|---|
+| `signals.csv.gz` (+ `signals.manifest.json`) | one row per page of the universe: `array, page_index, n_nodes, H, C_proxy, samples, M, C_cal, C_TOR`. The manifest has the reference base % 4096 per array, the PEBS period and query count, misses per query per array, the calibration (w(a) ± se, additivity) and the C_TOR variant. |
+| `pebs_tune.json`, `pebs_summary.json`, `pebs_verify.json`, `pebs_pages.csv.gz` | PEBS pilot attempts and choice; main-run totals, throttling and lost samples; the boundary check; samples per page |
+| `calib_runs.csv` | calibration runs: `round, policy` (local, remote, only_<a>, only_<a>_remote), `mean_us, p50_us, p99_us, recall10, pages_on_node0, verify_status, …` |
+| `counters.csv` | one row per core-counter run: `run_id` (`<config>_r<round>_<placement>_<group>`), `group, nq, cycles, instructions`, the events, derived `mlp, latency_cycles, aol_cycles, stall_frac, remote_miss_frac`, `perf_mode, setup_frac` |
+| `tor.csv` | one row per TOR run: `label, round, filter` (rem/loc), `n_cha, T1, T2, I, lat, mlp, aol, unc_ghz, lat_ns, timed_s, nq` |
+| `tor_arrays.json` | AOL_rem, lat_rem and MLP_rem per array; C_TOR variant (`aol`, `lat` or `none`) and reason |
+| `place_policies.txt` | the policy lists placed (fixed at round 0) |
+| `placement_runs.csv` | one row per placement run: `round, policy, budget_pct, mean_us, p50_us, p99_us, recall10, headroom_frac, pages_on_node0, pages_requested_node0, bytes_requested, pagelist_offset_match, verify_status, placement_seconds, …` |
+| `out/*.csv` | the analysis outputs below for this configuration (column `config`) |
+
+`results/campaigns/<id>/G5.json` holds the G5 measurements and outcome.
+
+## Analysis outputs: `results/campaigns/<id>/csv/` (all configurations) and `results/csv/` (aggregated)
+
+| # | File | Contents |
+|---|---|---|
+| 1 | `configs.csv` | operating points (above) |
+| 2 | `chase.csv` | pointer chase: `local_ns, remote_ns, ratio, g5_outcome` |
+| 3 | `counters.csv` | per configuration and placement (local, remote, only_<a>_remote): `stall_share`, `stall_cycles_per_query`, `nonstall_cycles_per_query`, `remote_dram_per_query`, `latency_cycles` (A2/A3), `mlp` (A2/A1), `aol_cycles` (A1/A3), `tor_{rem,loc}_{lat,mlp,aol,lat_ns}`. A row `remote/local` gives the ratios; non-stalled cycles should be ≈ 1, and stall cycles can be compared with latency. |
+| 4 | `cost_per_miss.csv` | per array: `w_us_per_miss, w_se, remote_misses_per_query, saving_us, additivity_ratio, aol_rem_cycles, lat_rem_cycles, mlp_rem, c_tor_variant` |
+| 5 | `rank_agreement.csv` | per signal pair: `spearman, jaccard_top1, jaccard_top5, jaccard_top10` |
+| 6 | `misses_per_access.csv` | per array and H bucket (top 0.1%, top 1%, top 10%, rest; within-array rank): `pages, H_per_query, M_per_query, misses_per_access` |
+| 7 | `value_per_access.csv` | as 6, plus `value_per_access_us` = misses per access × w(a), and `value_per_access_aol` = × AOL_rem(a) when C_TOR exists |
+| 8 | `hub_check.csv` | `set` (all nodes; top 1% codes pages by H; by M), `nodes, indeg_mean, indeg_median` (layer-0 in-degree) |
+| 9 | `latency.csv` | per policy × budget (bounds: budget −1): `rounds, mean_us, mean_se_us, median_us, p99_us` |
+| 10 | `headroom.csv` | per policy × budget: `headroom, headroom_se, slowdown, slowdown_se, diff_vs_H, diff_vs_H_se` (paired per round), `cv_local, cv_remote, cv_ok` |
+| 11 | `captured_share.csv` | `policy, metric` (C_cal, M), `budget_pct` (20 log-spaced points from 0.1% to 10%), `captured` |
+| 11 | `headroom_vs_captured.csv` | at 1/5/10%: `captured` C_cal share, measured `headroom`, linear fit `fit_slope, fit_intercept, fit_r2` |
+| 12 | `ablation_skew.csv` | headroom and difference vs H per policy and budget across Zipf s ∈ {0, 0.6, 0.8, 0.99} (s = 0 is SIFT) |
+| 12 | `ablation_recall.csv` | the same across SIFT recall targets {0.80, 0.90, 0.95} |
+| 13 | `pebs_validation.csv` | `period, nq, samples_ranked, sampled_misses_per_query` (N × samples / n), `counted_remote_dram_per_query`, `sampled_over_counted`, throttle and lost counts, `split_half_spearman`, `spearman_brown` |
+| 14 | `trace_validation.csv` | `traced_vec_reads` vs `ndis_plus_nq`, `traced_expansions` vs `nhops`. Tests T1 (clean vs traced IDs) and T3 (1 vs N threads) cover the rest. |
+
+In `results/csv/` each table is aggregated over campaigns:
+- `<name>.csv` has, per key, the mean of every numeric column, plus `_se` (across campaigns), `_sd`, `_min`, `_max` and `campaigns`.
+- `<name>_by_campaign.csv` has every campaign's rows.
+- `ranking_stability.csv` has, per configuration and signal, the Spearman of the page ranking between each pair of campaigns.
+
+`results/SUMMARY.md` has one paragraph per output above with the key numbers. It is rewritten after each workload's analysis.
+
+## Figures: `figures/<topic>/<name>.{pdf,png}`
+
+All figures come from the CSVs above (`exp/figures.py`; `--aggregate` uses `results/csv/`).
+
+| Figure | Shows |
+|---|---|
+| `placement/headroom_<config>`, `placement/headroom_all` | headroom vs budget per policy, ± standard error |
+| `value/value_per_access` (+ `_aol`) | value per access by array and H bucket: SIFT, GIST, SIFT-Zipf 0.99 |
+| `value/misses_per_access_<config>` | misses per access by array and H bucket |
+| `ranking/rank_agreement_<config>` | Spearman matrix of the signals |
+| `captured/captured_share_<config>` | share of total C_cal captured vs budget |
+| `captured/headroom_vs_captured` | headroom vs captured C_cal share, with fit and R² |
+| `counters/counters` | all-local vs all-remote stall share, latency, MLP, AOL |
+| `ablation/ablation_skew`, `ablation/ablation_recall` | difference vs H across Zipf s and recall targets |
+| `setup/chase` | pointer-chase latency |
+
+Policy colors are fixed in this order: H blue, C_proxy orange, M aqua, C_cal yellow, C_TOR pink. Bounds and references are gray.

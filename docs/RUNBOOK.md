@@ -141,93 +141,86 @@ Prep lane runs class A at full speed when the measurement lane is idle, half spe
 | setup (tools/setup.sh + tests) | - | - | 35 | 15:00 | 15:35 |
 | gt:sift | A | - | 2 | 15:35 | 15:37 |
 | graph:sift | A | - | 1 | 15:35 | 15:36 |
-| index:gist | A | - | 6 | 15:36 | 15:54 |
+| index:gist | A | - | 6 | 15:36 | 15:52 |
 | ef:sift_r90 | A | gt:sift | 3 | 15:37 | 15:40 |
 | g5 | C | ef:sift_r90 | 10 | 15:40 | 15:50 |
-| trace:sift_r90 | A | ef:sift_r90 | 3 | 15:50 | 15:56 |
-| pebs:sift_r90 | B | ef:sift_r90 | 15 | 15:50 | 16:05 |
-| gt:gist | A | index:gist | 13 | 15:54 | 16:25 |
-| graph:gist | A | index:gist | 2 | 15:56 | 16:00 |
-| prepare:zipf099 | A | - | 1 | 16:00 | 16:02 |
-| gt:zipf099 | A | prepare:zipf099 | 3 | 16:02 | 16:19 |
-| calib:sift_r90 | C | trace:sift_r90 | 5 | 16:05 | 16:10 |
-| counters:sift_r90 | C | calib:sift_r90 | 8 | 16:10 | 16:18 |
-| parse:sift_r90 | A | pebs:sift_r90 | 10 | 16:19 | 16:29 |
-| ef:gist_r90 | A | gt:gist, index:gist | 6 | 16:25 | 16:31 |
-| signals:sift_r90 | A | trace:sift_r90, parse:sift_r90, calib:sift_r90 | 3 | 16:29 | 16:33 |
-| trace:gist_r90 | A | ef:gist_r90 | 10 | 16:31 | 16:51 |
-| pebs:gist_r90 | B | ef:gist_r90 | 60 | 16:31 | 17:31 |
-| ctor:sift_r90 | A | signals:sift_r90, counters:sift_r90, g5 | 1 | 16:33 | 16:35 |
-| graph:zipf099 | A | prepare:zipf099 | 1 | 16:35 | 16:37 |
-| ef:zipf099_r90 | A | gt:zipf099, prepare:zipf099 | 3 | 16:37 | 16:43 |
-| trace:zipf099_r90 | A | ef:zipf099_r90 | 3 | 16:43 | 16:49 |
-| prepare:zipf08 | A | - | 1 | 16:49 | 16:51 |
-| gt:zipf08 | A | prepare:zipf08 | 3 | 16:51 | 16:57 |
-| graph:zipf08 | A | prepare:zipf08 | 1 | 16:51 | 16:53 |
-| prepare:zipf06 | A | - | 1 | 16:53 | 16:55 |
-| gt:zipf06 | A | prepare:zipf06 | 3 | 16:55 | 17:01 |
-| ef:zipf08_r90 | A | gt:zipf08, prepare:zipf08 | 3 | 16:57 | 17:03 |
-| graph:zipf06 | A | prepare:zipf06 | 1 | 17:01 | 17:03 |
-| trace:zipf08_r90 | A | ef:zipf08_r90 | 3 | 17:03 | 17:09 |
-| ef:zipf06_r90 | A | gt:zipf06, prepare:zipf06 | 3 | 17:03 | 17:09 |
-| trace:zipf06_r90 | A | ef:zipf06_r90 | 3 | 17:09 | 17:15 |
-| ef:sift_r80 | A | gt:sift | 3 | 17:09 | 17:15 |
-| trace:sift_r80 | A | ef:sift_r80 | 3 | 17:15 | 17:21 |
-| ef:sift_r95 | A | gt:sift | 3 | 17:15 | 17:21 |
-| trace:sift_r95 | A | ef:sift_r95 | 3 | 17:21 | 17:27 |
-| place:sift_r90 | C | signals:sift_r90, ctor:sift_r90 (soft) | 15 | 17:31 | 17:46 |
-| calib:gist_r90 | C | trace:gist_r90 | 13 | 17:46 | 17:59 |
-| counters:gist_r90 | C | calib:gist_r90 | 15 | 17:59 | 18:14 |
-| analysis:sift_r90 | A | place:sift_r90, counters:sift_r90, graph:sift | 3 | 18:14 | 18:20 |
-| parse:gist_r90 | A | pebs:gist_r90 | 30 | 18:14 | 20:08 |
-| pebs:zipf099_r90 | B | ef:zipf099_r90 | 15 | 18:14 | 18:29 |
-| calib:zipf099_r90 | C | trace:zipf099_r90 | 5 | 18:29 | 18:34 |
-| counters:zipf099_r90 | C | calib:zipf099_r90 | 8 | 18:34 | 18:42 |
-| parse:zipf099_r90 | A | pebs:zipf099_r90 | 10 | 18:42 | 19:15 |
-| pebs:zipf08_r90 | B | ef:zipf08_r90 | 15 | 18:42 | 18:57 |
-| calib:zipf08_r90 | C | trace:zipf08_r90 | 5 | 18:57 | 19:02 |
-| counters:zipf08_r90 | C | calib:zipf08_r90 | 8 | 19:02 | 19:10 |
-| pebs:zipf06_r90 | B | ef:zipf06_r90 | 15 | 19:10 | 19:25 |
-| signals:zipf099_r90 | A | trace:zipf099_r90, parse:zipf099_r90, calib:zipf099_r90 | 3 | 19:15 | 19:21 |
-| ctor:zipf099_r90 | A | signals:zipf099_r90, counters:zipf099_r90, g5 | 1 | 19:21 | 19:23 |
-| parse:zipf08_r90 | A | pebs:zipf08_r90 | 10 | 19:23 | 20:24 |
-| place:zipf099_r90 | C | signals:zipf099_r90, ctor:zipf099_r90 (soft) | 15 | 19:25 | 19:40 |
-| calib:zipf06_r90 | C | trace:zipf06_r90 | 5 | 19:40 | 19:45 |
-| counters:zipf06_r90 | C | calib:zipf06_r90 | 8 | 19:45 | 19:53 |
-| pebs:sift_r80 | B | ef:sift_r80 | 15 | 19:53 | 20:08 |
-| calib:sift_r80 | C | trace:sift_r80 | 5 | 20:08 | 20:13 |
-| counters:sift_r80 | C | calib:sift_r80 | 8 | 20:13 | 20:21 |
-| signals:gist_r90 | A | trace:gist_r90, parse:gist_r90, calib:gist_r90 | 5 | 20:21 | 20:31 |
-| pebs:sift_r95 | B | ef:sift_r95 | 15 | 20:21 | 20:36 |
-| analysis:zipf099_r90 | A | place:zipf099_r90, counters:zipf099_r90, graph:zipf099 | 3 | 20:24 | 20:30 |
-| signals:zipf08_r90 | A | trace:zipf08_r90, parse:zipf08_r90, calib:zipf08_r90 | 3 | 20:30 | 20:36 |
-| ctor:gist_r90 | A | signals:gist_r90, counters:gist_r90, g5 | 1 | 20:31 | 20:33 |
-| parse:zipf06_r90 | A | pebs:zipf06_r90 | 10 | 20:33 | 21:39 |
-| place:gist_r90 | C | signals:gist_r90, ctor:gist_r90 (soft) | 26 | 20:36 | 21:02 |
-| calib:sift_r95 | C | trace:sift_r95 | 5 | 21:02 | 21:07 |
-| counters:sift_r95 | C | calib:sift_r95 | 8 | 21:07 | 21:15 |
-| analysis:gist_r90 | A | place:gist_r90, counters:gist_r90, graph:gist | 5 | 21:15 | 21:20 |
-| ctor:zipf08_r90 | A | signals:zipf08_r90, counters:zipf08_r90, g5 | 1 | 21:20 | 21:21 |
-| place:zipf08_r90 | C | signals:zipf08_r90, ctor:zipf08_r90 (soft) | 15 | 21:21 | 21:36 |
-| analysis:zipf08_r90 | A | place:zipf08_r90, counters:zipf08_r90, graph:zipf08 | 3 | 21:36 | 21:39 |
-| signals:zipf06_r90 | A | trace:zipf06_r90, parse:zipf06_r90, calib:zipf06_r90 | 3 | 21:39 | 21:42 |
-| parse:sift_r80 | A | pebs:sift_r80 | 10 | 21:39 | 22:04 |
-| ctor:zipf06_r90 | A | signals:zipf06_r90, counters:zipf06_r90, g5 | 1 | 21:42 | 21:43 |
-| place:zipf06_r90 | C | signals:zipf06_r90, ctor:zipf06_r90 (soft) | 15 | 21:43 | 21:58 |
-| analysis:zipf06_r90 | A | place:zipf06_r90, counters:zipf06_r90, graph:zipf06 | 3 | 21:58 | 22:01 |
-| parse:sift_r95 | A | pebs:sift_r95 | 10 | 22:01 | 22:26 |
-| signals:sift_r80 | A | trace:sift_r80, parse:sift_r80, calib:sift_r80 | 3 | 22:04 | 22:07 |
-| ctor:sift_r80 | A | signals:sift_r80, counters:sift_r80, g5 | 1 | 22:07 | 22:08 |
-| place:sift_r80 | C | signals:sift_r80, ctor:sift_r80 (soft) | 15 | 22:08 | 22:23 |
-| analysis:sift_r80 | A | place:sift_r80, counters:sift_r80, graph:sift | 3 | 22:23 | 22:26 |
-| signals:sift_r95 | A | trace:sift_r95, parse:sift_r95, calib:sift_r95 | 3 | 22:26 | 22:29 |
-| ctor:sift_r95 | A | signals:sift_r95, counters:sift_r95, g5 | 1 | 22:29 | 22:30 |
-| place:sift_r95 | C | signals:sift_r95, ctor:sift_r95 (soft) | 15 | 22:30 | 22:45 |
-| analysis:sift_r95 | A | place:sift_r95, counters:sift_r95, graph:sift | 3 | 22:45 | 22:48 |
-| figures | A | analysis:sift_r90, analysis:gist_r90, analysis:zipf099_r90, analysis:zipf08_r90, analysis:zipf06_r90, analysis:sift_r80, analysis:sift_r95 | 3 | 22:48 | 22:51 |
+| trace:sift_r90 | A | ef:sift_r90 | 3 | 15:50 | 15:53 |
+| gt:gist | A | index:gist | 13 | 15:52 | 16:17 |
+| pebs:sift_r90 | B | trace:sift_r90 | 25 | 15:53 | 16:18 |
+| graph:gist | A | index:gist | 2 | 15:53 | 15:57 |
+| prepare:zipf099 | A | - | 1 | 15:57 | 15:59 |
+| gt:zipf099 | A | prepare:zipf099 | 3 | 15:59 | 16:05 |
+| graph:zipf099 | A | prepare:zipf099 | 1 | 16:05 | 16:07 |
+| ef:zipf099_r90 | A | gt:zipf099, prepare:zipf099 | 3 | 16:07 | 16:13 |
+| trace:zipf099_r90 | A | ef:zipf099_r90 | 3 | 16:13 | 16:31 |
+| ef:gist_r90 | A | gt:gist, index:gist | 6 | 16:17 | 16:41 |
+| calib:sift_r90 | C | trace:sift_r90 | 5 | 16:18 | 16:23 |
+| counters:sift_r90 | C | calib:sift_r90 | 8 | 16:23 | 16:31 |
+| signals:sift_r90 | A | trace:sift_r90, pebs:sift_r90, calib:sift_r90 | 3 | 16:31 | 16:37 |
+| pebs:zipf099_r90 | B | trace:zipf099_r90 | 25 | 16:31 | 16:56 |
+| ctor:sift_r90 | A | signals:sift_r90, counters:sift_r90, g5 | 1 | 16:37 | 16:39 |
+| prepare:zipf08 | A | - | 1 | 16:39 | 16:41 |
+| trace:gist_r90 | A | ef:gist_r90 | 10 | 16:41 | 17:27 |
+| gt:zipf08 | A | prepare:zipf08 | 3 | 16:41 | 16:47 |
+| graph:zipf08 | A | prepare:zipf08 | 1 | 16:47 | 16:49 |
+| ef:zipf08_r90 | A | gt:zipf08, prepare:zipf08 | 3 | 16:49 | 16:55 |
+| trace:zipf08_r90 | A | ef:zipf08_r90 | 3 | 16:55 | 17:27 |
+| place:sift_r90 | C | signals:sift_r90, ctor:sift_r90 (soft) | 15 | 16:56 | 17:11 |
+| calib:zipf099_r90 | C | trace:zipf099_r90 | 5 | 17:11 | 17:16 |
+| counters:zipf099_r90 | C | calib:zipf099_r90 | 8 | 17:16 | 17:24 |
+| analysis:sift_r90 | A | place:sift_r90, counters:sift_r90, graph:sift | 3 | 17:27 | 17:33 |
+| pebs:gist_r90 | B | trace:gist_r90 | 85 | 17:27 | 18:52 |
+| signals:zipf099_r90 | A | trace:zipf099_r90, pebs:zipf099_r90, calib:zipf099_r90 | 3 | 17:27 | 17:33 |
+| ctor:zipf099_r90 | A | signals:zipf099_r90, counters:zipf099_r90, g5 | 1 | 17:33 | 17:35 |
+| prepare:zipf06 | A | - | 1 | 17:33 | 17:35 |
+| gt:zipf06 | A | prepare:zipf06 | 3 | 17:35 | 17:41 |
+| graph:zipf06 | A | prepare:zipf06 | 1 | 17:35 | 17:37 |
+| ef:sift_r80 | A | gt:sift | 3 | 17:37 | 17:43 |
+| ef:zipf06_r90 | A | gt:zipf06, prepare:zipf06 | 3 | 17:41 | 17:47 |
+| trace:sift_r80 | A | ef:sift_r80 | 3 | 17:43 | 17:49 |
+| trace:zipf06_r90 | A | ef:zipf06_r90 | 3 | 17:47 | 17:53 |
+| ef:sift_r95 | A | gt:sift | 3 | 17:49 | 17:55 |
+| trace:sift_r95 | A | ef:sift_r95 | 3 | 17:55 | 18:01 |
+| calib:gist_r90 | C | trace:gist_r90 | 13 | 18:52 | 19:05 |
+| counters:gist_r90 | C | calib:gist_r90 | 15 | 19:05 | 19:20 |
+| place:zipf099_r90 | C | signals:zipf099_r90, ctor:zipf099_r90 (soft) | 15 | 19:20 | 19:35 |
+| signals:gist_r90 | A | trace:gist_r90, pebs:gist_r90, calib:gist_r90 | 5 | 19:35 | 19:45 |
+| analysis:zipf099_r90 | A | place:zipf099_r90, counters:zipf099_r90, graph:zipf099 | 3 | 19:35 | 19:41 |
+| pebs:zipf08_r90 | B | trace:zipf08_r90 | 25 | 19:35 | 20:00 |
+| ctor:gist_r90 | A | signals:gist_r90, counters:gist_r90, g5 | 1 | 19:45 | 19:47 |
+| place:gist_r90 | C | signals:gist_r90, ctor:gist_r90 (soft) | 26 | 20:00 | 20:26 |
+| calib:zipf08_r90 | C | trace:zipf08_r90 | 5 | 20:26 | 20:31 |
+| counters:zipf08_r90 | C | calib:zipf08_r90 | 8 | 20:31 | 20:39 |
+| analysis:gist_r90 | A | place:gist_r90, counters:gist_r90, graph:gist | 5 | 20:39 | 20:49 |
+| signals:zipf08_r90 | A | trace:zipf08_r90, pebs:zipf08_r90, calib:zipf08_r90 | 3 | 20:39 | 20:45 |
+| pebs:zipf06_r90 | B | trace:zipf06_r90 | 25 | 20:39 | 21:04 |
+| ctor:zipf08_r90 | A | signals:zipf08_r90, counters:zipf08_r90, g5 | 1 | 20:45 | 20:47 |
+| place:zipf08_r90 | C | signals:zipf08_r90, ctor:zipf08_r90 (soft) | 15 | 21:04 | 21:19 |
+| calib:zipf06_r90 | C | trace:zipf06_r90 | 5 | 21:19 | 21:24 |
+| counters:zipf06_r90 | C | calib:zipf06_r90 | 8 | 21:24 | 21:32 |
+| analysis:zipf08_r90 | A | place:zipf08_r90, counters:zipf08_r90, graph:zipf08 | 3 | 21:32 | 21:38 |
+| signals:zipf06_r90 | A | trace:zipf06_r90, pebs:zipf06_r90, calib:zipf06_r90 | 3 | 21:32 | 21:38 |
+| pebs:sift_r80 | B | trace:sift_r80 | 25 | 21:32 | 21:57 |
+| ctor:zipf06_r90 | A | signals:zipf06_r90, counters:zipf06_r90, g5 | 1 | 21:38 | 21:40 |
+| place:zipf06_r90 | C | signals:zipf06_r90, ctor:zipf06_r90 (soft) | 15 | 21:57 | 22:12 |
+| calib:sift_r80 | C | trace:sift_r80 | 5 | 22:12 | 22:17 |
+| counters:sift_r80 | C | calib:sift_r80 | 8 | 22:17 | 22:25 |
+| analysis:zipf06_r90 | A | place:zipf06_r90, counters:zipf06_r90, graph:zipf06 | 3 | 22:25 | 22:31 |
+| signals:sift_r80 | A | trace:sift_r80, pebs:sift_r80, calib:sift_r80 | 3 | 22:25 | 22:31 |
+| pebs:sift_r95 | B | trace:sift_r95 | 25 | 22:25 | 22:50 |
+| ctor:sift_r80 | A | signals:sift_r80, counters:sift_r80, g5 | 1 | 22:31 | 22:33 |
+| place:sift_r80 | C | signals:sift_r80, ctor:sift_r80 (soft) | 15 | 22:50 | 23:05 |
+| calib:sift_r95 | C | trace:sift_r95 | 5 | 23:05 | 23:10 |
+| counters:sift_r95 | C | calib:sift_r95 | 8 | 23:10 | 23:18 |
+| analysis:sift_r80 | A | place:sift_r80, counters:sift_r80, graph:sift | 3 | 23:18 | 23:21 |
+| signals:sift_r95 | A | trace:sift_r95, pebs:sift_r95, calib:sift_r95 | 3 | 23:18 | 23:21 |
+| ctor:sift_r95 | A | signals:sift_r95, counters:sift_r95, g5 | 1 | 23:21 | 23:22 |
+| place:sift_r95 | C | signals:sift_r95, ctor:sift_r95 (soft) | 15 | 23:22 | 23:37 |
+| analysis:sift_r95 | A | place:sift_r95, counters:sift_r95, graph:sift | 3 | 23:37 | 23:40 |
+| figures | A | analysis:sift_r90, analysis:gist_r90, analysis:zipf099_r90, analysis:zipf08_r90, analysis:zipf06_r90, analysis:sift_r80, analysis:sift_r95 | 3 | 23:40 | 23:43 |
 
 Milestones (from setup start):
-- SIFT main: 18:20 (3.3 h after setup start)
-- GIST main: 21:20 (6.3 h after setup start)
-- full campaign: 22:51 (7.8 h after setup start)
+- SIFT main: 17:33 (2.5 h after setup start)
+- GIST main: 20:49 (5.8 h after setup start)
+- full campaign: 23:43 (8.7 h after setup start)
 <!-- dry-run plan: end -->

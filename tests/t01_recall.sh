@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # T1: recall regression + result-ID identity (clean vs trace, 1 vs N threads,
-# perquery vs batched) + clean/trace build agreement (R6).
+# perquery vs batched) + clean/trace build agreement.
 TID=T1; source "$(dirname "$0")/lib.sh"
 MAN="$INDEX.manifest.json"
 [ -f "$INDEX" ] && [ -f "$MAN" ] || fail "index or manifest missing ($INDEX)"
@@ -30,7 +30,7 @@ if not np.array_equal(a, b): fail(f"clean vs trace ids differ in {(a != b).any(1
 if not np.array_equal(a, c): fail(f"1-thread perquery vs N-thread batched ids differ in {(a != c).any(1).sum()} queries")
 ic, it = (json.load(open(f"{O}/info_{f}.json")) for f in ("clean", "trace"))
 for k in ("faiss_opt_level", "simd_level", "simd_dispatched"):
-    if ic[k] != it[k]: fail(f"clean/trace builds differ in {k}: {ic[k]} vs {it[k]} (R6)")
+    if ic[k] != it[k]: fail(f"clean/trace builds differ in {k}: {ic[k]} vs {it[k]}")
 print(f"PASS T1: recall@10={got:.5f} (manifest {want:.5f}); ids identical clean/trace, 1/N threads, perquery/batched; "
       f"simd={ic['simd_level']} opt={ic['faiss_opt_level']}")
 PY

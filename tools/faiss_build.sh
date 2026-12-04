@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the two FAISS trees from the pinned commit, both with the SAME
-# FAISS_OPT_LEVEL (R6):
+# FAISS_OPT_LEVEL:
 #   $FAISS_CLEAN : unpatched, used for every timed run
 #   $FAISS_TRACE : trace patch v2 applied, used only for traces
 # Each install dir has stamp.json {commit, opt_level, patch_sha256, lib}.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# T11: cross-process page identity (R1). Local half: byte-range conversion on
+# T11: cross-process page identity. Local half: byte-range conversion on
 # synthetic layouts with base % 4096 in {0, 16, 2048, 4095}, and Python/C++
 # page math agreement. Server half: list built from process 1's layout,
 # applied in process 2; every page overlapping the chosen vectors' bytes must

@@ -1,11 +1,11 @@
 """Shared analysis helpers: page math, layouts, rankings, comparison metrics.
 
-Page definition (NOTES.md "Definitions"): a page is a 4 KB virtual page of an
+Page definition (docs/DESIGN.md): a page is a 4 KB virtual page of an
 index array; page_index = (addr >> 12) - (array_base >> 12). Equivalently, for
 an array-relative byte offset `off` and m = base % 4096:
     page_index = (m + off) // 4096
 Trace attribution (offset based) and PEBS attribution (address based) both go
-through page_of(), so they agree whenever the runs share base % 4096 (R1).
+through page_of(), so they agree whenever the runs share base % 4096.
 """
 import json
 import os
@@ -90,7 +90,7 @@ def check_base_mod_consistent(layouts, arrays=RANKED_ARRAYS):
         if len(set(sizes.values())) > 1:
             problems.append(f"array '{arr}': byte size differs across runs: {sizes}")
     if problems:
-        raise AnalysisError("page identity check failed (R1):\n  " + "\n  ".join(problems))
+        raise AnalysisError("page identity check failed:\n  " + "\n  ".join(problems))
 
 
 # ---------------------------------------------------------------- rankings
