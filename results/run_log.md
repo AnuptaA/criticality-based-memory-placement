@@ -317,3 +317,24 @@
 - 2026-12-04 21:48 [c1] campaign c1 finished (rerun 21:04-21:48: signals/ctor/place/analysis gist_r90, analysis sift_r80, figures; 0 failed). place:gist_r90 took 41.2 min vs est 26 (warning only). exp/aggregate.py run: 1 campaign, 17 tables. ranking_noise.csv covers all 7 c1 configurations.
 - 2026-12-04 21:48 machine settings: kernel.perf_cpu_time_max_percent 25 -> 0 (tools/machine_settings.sh), applied after c1 and before c2. perf_event_max_sample_rate=62500.
 - 2026-12-04 21:52 fix (machine settings, 83c571c): with perf_cpu_time_max_percent=0 the kernel refuses writes to perf_event_max_sample_rate (EINVAL), so the first application left the rate at 62500 (lowered by the kernel during the c1 rerun). machine_settings.sh now sets the rate to 100000 under the default percent (25) first, then sets 0, and verifies both. T13 checks it (fails with the earlier script). In effect now: perf_event_max_sample_rate=100000, perf_cpu_time_max_percent=0. The per-PEBS-step reset in steps.sh now gets EINVAL (ignored); its log line still records the value in effect. Changes no measured quantity. tests/run_all.sh: 15 passed.
+- 2026-12-04 21:52:49 [c2] run_all start: scope all, 79 steps
+- 2026-12-04 21:52:49 [c2] start g5 (class C, est 10 min)
+- G5 outcome (c2): latency_only (MLP_tor 1.209 < 1.5 (per-CHA counting hides overlap); C_TOR uses lat_rem)
+- 2026-12-04 21:55:01 [c2] done g5 in 2.2 min (est 10)
+- 2026-12-04 21:55:01 [c2] prep lane confined to node-1 cores (1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63); overlapping prep jobs: none running
+- 2026-12-04 21:55:01 [c2] start pebs:sift_r90 (class B, est 25 min)
+- 2026-12-04 21:55:09 [c2] pebs:sift_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
+- 2026-12-04 22:00:57 [c2] done pebs:sift_r90 in 5.9 min (est 25)
+- 2026-12-04 22:00:57 [c2] prep lane on all cores
+- 2026-12-04 22:00:57 [c2] start calib:sift_r90 (class C, est 5 min)
+- 2026-12-04 22:03:19 [c2] done calib:sift_r90 in 2.4 min (est 5)
+- 2026-12-04 22:03:19 [c2] start signals:sift_r90 (class A, est 3 min)
+- 2026-12-04 22:03:19 [c2] prep lane paused (1 job(s): signals:sift_r90) for counters:sift_r90
+- 2026-12-04 22:03:19 [c2] start counters:sift_r90 (class C, est 8 min)
+- 2026-12-04 22:06:26 [c2] done counters:sift_r90 in 3.1 min (est 8)
+- 2026-12-04 22:06:26 [c2] prep lane resumed
+- 2026-12-04 22:06:26 [c2] prep lane confined to node-1 cores (1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63); overlapping prep jobs: signals:sift_r90
+- 2026-12-04 22:06:26 [c2] start pebs:gist_r90 (class B, est 85 min)
+- 2026-12-04 22:06:36 [c2] done signals:sift_r90 in 0.2 min (est 3)
+- 2026-12-04 22:06:36 [c2] start ctor:sift_r90 (class A, est 1 min)
+- 2026-12-04 22:06:44 [c2] done ctor:sift_r90 in 0.1 min (est 1)
