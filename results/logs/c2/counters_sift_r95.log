@@ -1,0 +1,33 @@
+[2026-12-05 02:49:42] step counters W=sift CID=sift_r95 ef=64 campaign=c2
+perf_events_check: all 6 counter events and 1 PEBS events available
+perf_probe: PASS (instructions counted: inside=X -> 250000185, inside=2X -> 500000200, inside=0 -> 168 (outside spin = 10X, X=50000000); perf 5.15)
+perf_run: sift_r95_r0_only_offsets_remote_CORE_A CORE_A pages:/mydata/prep/sift_r95/calib/only_offsets_remote.txt ef=64 t=1 mode=fifo cycles=6.67e+09 mlp=nan stall=0.549
+perf_run: sift_r95_r0_only_offsets_remote_CORE_B CORE_B pages:/mydata/prep/sift_r95/calib/only_offsets_remote.txt ef=64 t=1 mode=fifo cycles=6.66e+09 mlp=4.46 stall=nan
+perf_run: sift_r95_r0_only_codes_remote_CORE_A CORE_A pages:/mydata/prep/sift_r95/calib/only_codes_remote.txt ef=64 t=1 mode=fifo cycles=8.82e+09 mlp=nan stall=0.658
+perf_run: sift_r95_r0_only_codes_remote_CORE_B CORE_B pages:/mydata/prep/sift_r95/calib/only_codes_remote.txt ef=64 t=1 mode=fifo cycles=8.82e+09 mlp=5.13 stall=nan
+perf_run: sift_r95_r0_remote_CORE_A CORE_A remote ef=64 t=1 mode=fifo cycles=9.06e+09 mlp=nan stall=0.667
+perf_run: sift_r95_r0_remote_CORE_B CORE_B remote ef=64 t=1 mode=fifo cycles=9.06e+09 mlp=5.01 stall=nan
+perf_run: sift_r95_r0_local_CORE_A CORE_A local ef=64 t=1 mode=fifo cycles=6.54e+09 mlp=nan stall=0.542
+perf_run: sift_r95_r0_local_CORE_B CORE_B local ef=64 t=1 mode=fifo cycles=6.54e+09 mlp=4.54 stall=nan
+perf_run: sift_r95_r0_only_neighbors_remote_CORE_A CORE_A pages:/mydata/prep/sift_r95/calib/only_neighbors_remote.txt ef=64 t=1 mode=fifo cycles=6.66e+09 mlp=nan stall=0.548
+perf_run: sift_r95_r0_only_neighbors_remote_CORE_B CORE_B pages:/mydata/prep/sift_r95/calib/only_neighbors_remote.txt ef=64 t=1 mode=fifo cycles=6.67e+09 mlp=4.49 stall=nan
+perf_run: sift_r95_r1_only_codes_remote_CORE_A CORE_A pages:/mydata/prep/sift_r95/calib/only_codes_remote.txt ef=64 t=1 mode=fifo cycles=8.81e+09 mlp=nan stall=0.658
+perf_run: sift_r95_r1_only_codes_remote_CORE_B CORE_B pages:/mydata/prep/sift_r95/calib/only_codes_remote.txt ef=64 t=1 mode=fifo cycles=8.83e+09 mlp=5.13 stall=nan
+perf_run: sift_r95_r1_only_neighbors_remote_CORE_A CORE_A pages:/mydata/prep/sift_r95/calib/only_neighbors_remote.txt ef=64 t=1 mode=fifo cycles=6.66e+09 mlp=nan stall=0.549
+perf_run: sift_r95_r1_only_neighbors_remote_CORE_B CORE_B pages:/mydata/prep/sift_r95/calib/only_neighbors_remote.txt ef=64 t=1 mode=fifo cycles=6.66e+09 mlp=4.48 stall=nan
+perf_run: sift_r95_r1_remote_CORE_A CORE_A remote ef=64 t=1 mode=fifo cycles=9.06e+09 mlp=nan stall=0.667
+perf_run: sift_r95_r1_remote_CORE_B CORE_B remote ef=64 t=1 mode=fifo cycles=9.07e+09 mlp=5.01 stall=nan
+perf_run: sift_r95_r1_local_CORE_A CORE_A local ef=64 t=1 mode=fifo cycles=6.53e+09 mlp=nan stall=0.542
+perf_run: sift_r95_r1_local_CORE_B CORE_B local ef=64 t=1 mode=fifo cycles=6.53e+09 mlp=4.55 stall=nan
+perf_run: sift_r95_r1_only_offsets_remote_CORE_A CORE_A pages:/mydata/prep/sift_r95/calib/only_offsets_remote.txt ef=64 t=1 mode=fifo cycles=6.67e+09 mlp=nan stall=0.548
+perf_run: sift_r95_r1_only_offsets_remote_CORE_B CORE_B pages:/mydata/prep/sift_r95/calib/only_offsets_remote.txt ef=64 t=1 mode=fifo cycles=6.66e+09 mlp=4.46 stall=nan
+perf_run: sift_r95_r2_remote_CORE_A CORE_A remote ef=64 t=1 mode=fifo cycles=9.06e+09 mlp=nan stall=0.668
+perf_run: sift_r95_r2_remote_CORE_B CORE_B remote ef=64 t=1 mode=fifo cycles=9.06e+09 mlp=5.02 stall=nan
+perf_run: sift_r95_r2_only_offsets_remote_CORE_A CORE_A pages:/mydata/prep/sift_r95/calib/only_offsets_remote.txt ef=64 t=1 mode=fifo cycles=6.68e+09 mlp=nan stall=0.548
+perf_run: sift_r95_r2_only_offsets_remote_CORE_B CORE_B pages:/mydata/prep/sift_r95/calib/only_offsets_remote.txt ef=64 t=1 mode=fifo cycles=6.66e+09 mlp=4.46 stall=nan
+perf_run: sift_r95_r2_only_neighbors_remote_CORE_A CORE_A pages:/mydata/prep/sift_r95/calib/only_neighbors_remote.txt ef=64 t=1 mode=fifo cycles=6.65e+09 mlp=nan stall=0.55
+perf_run: sift_r95_r2_only_neighbors_remote_CORE_B CORE_B pages:/mydata/prep/sift_r95/calib/only_neighbors_remote.txt ef=64 t=1 mode=fifo cycles=6.66e+09 mlp=4.48 stall=nan
+perf_run: sift_r95_r2_only_codes_remote_CORE_A CORE_A pages:/mydata/prep/sift_r95/calib/only_codes_remote.txt ef=64 t=1 mode=fifo cycles=8.82e+09 mlp=nan stall=0.658
+perf_run: sift_r95_r2_only_codes_remote_CORE_B CORE_B pages:/mydata/prep/sift_r95/calib/only_codes_remote.txt ef=64 t=1 mode=fifo cycles=8.82e+09 mlp=5.13 stall=nan
+perf_run: sift_r95_r2_local_CORE_A CORE_A local ef=64 t=1 mode=fifo cycles=6.56e+09 mlp=nan stall=0.541
+perf_run: sift_r95_r2_local_CORE_B CORE_B local ef=64 t=1 mode=fifo cycles=6.55e+09 mlp=4.54 stall=nan
