@@ -500,3 +500,7 @@
 - 2026-12-05 06:09:13 [c3] start ctor:sift_r90 (class A, est 1 min)
 - 2026-12-05 06:09:21 [c3] done ctor:sift_r90 in 0.1 min (est 1)
 - 2026-12-05 06:09:28 [c3] pebs:gist_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
+- 2026-12-05 07:10:10 [c3] done pebs:gist_r90 in 61.1 min (est 85)
+- 2026-12-05 07:10:10 [c3] prep lane on all cores
+- 2026-12-05 07:10:10 [c3] start place:sift_r90 (class C, est 15 min)
+- 2026-12-05 07:20:01 [c3] done place:sift_r90 in 9.8 min (est 15)
