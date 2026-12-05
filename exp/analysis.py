@@ -7,6 +7,8 @@
         cost_per_miss.csv       per array: w(a), AOL_rem(a), lat_rem(a), MLP_rem(a), misses/query, additivity
         rank_agreement.csv      Spearman of every signal pair; top-k Jaccard at 1/5/10%
                                 (with the rank-only C_TOR_aol = M x AOL_rem(a) when TOR data exists)
+        ranking_noise.csv       C_cal and M at 1/5/10%: PEBS samples of the marginal top-k pages and the
+                                split-half Jaccard of the top-k set
         misses_per_access.csv   M/H by array and H bucket
         value_per_access.csv    (M/H) x w(a) (and x AOL_rem(a)) by array and H bucket
         hub_check.csv           layer-0 in-degree of nodes on the top-1% codes pages by H and by M vs all nodes
@@ -20,6 +22,9 @@
       concatenates every configuration's outputs into results/campaigns/ID/csv/<name>.csv
       (column `config`), adds configs.csv, chase.csv (pointer chase), ablation_skew.csv and
       ablation_recall.csv, and writes results/SUMMARY.md.
+  analysis.py noise --campaign ID --config CID
+      writes only out/ranking_noise.csv (backfill for configurations analysed before it existed);
+      run `analysis.py summary` afterwards to refresh csv/ranking_noise.csv.
 """
 import argparse
 import glob
@@ -145,13 +150,53 @@ def linear_fit(x, y):
     return float(k), float(c), float(1 - ss / st) if st > 0 else float("nan")
 
 
-def split_half(samples, seed=0):
-    """Split each page's samples into two random halves (binomial thinning); Spearman of the halves
-    and the Spearman-Brown corrected reliability 2r / (1 + r)."""
+def halves(samples, seed=0):
+    """Split each page's samples into two random halves (binomial thinning, p = 0.5)."""
     s = np.asarray(samples, dtype=np.int64)
     a = np.random.default_rng(seed).binomial(s, 0.5)
-    r = al.spearman(a, s - a)
+    return a, s - a
+
+
+def split_half(samples, seed=0):
+    """Spearman of the two halves (halves()) and the Spearman-Brown corrected reliability 2r / (1 + r)."""
+    a, b = halves(samples, seed)
+    r = al.spearman(a, b)
     return r, 2 * r / (1 + r) if r == r else float("nan")
+
+
+MARGIN = 0.10  # marginal pages: the last max(1, round(MARGIN * k)) pages of a top-k set
+
+
+def ranking_noise(df, signals=("C_cal", "M"), fracs=(0.01, 0.05, 0.10), seed=0):
+    """Ranking-noise diagnostic for sample-based signals, per signal and cutoff k = round(frac x pages):
+    PEBS samples of the marginal pages (the last pages of the signal's top-k, and the k-th page), and the
+    split-half Jaccard of the top-k when the signal is recomputed from each half of the samples (the
+    halves of split_half). Each signal must be a per-array multiple of the samples (M, C_cal, C_TOR)."""
+    s = df.samples.fillna(0).to_numpy(np.int64)
+    a, b = halves(s, seed)
+    arr, pg = df.array.to_numpy(), df.page_index.to_numpy()
+    rows = []
+    for sig in signals:
+        if sig not in df or df[sig].isna().all():
+            continue
+        v = df[sig].fillna(0).to_numpy(float)
+        tot = pd.DataFrame({"a": arr, "v": v, "s": s}).groupby("a")[["v", "s"]].sum()
+        fac = pd.Series(arr).map((tot.v / tot.s.where(tot.s > 0)).fillna(0)).to_numpy(float)
+        dev = np.abs(v - s * fac) / np.maximum(np.abs(v), 1e-300)
+        if np.any(dev[s > 0] > 1e-4) or np.any(v[s == 0] != 0):
+            raise al.AnalysisError(f"ranking_noise: {sig} is not a per-array multiple of the PEBS samples")
+        order, oa, ob = (al.rank_order(x, arr, pg) for x in (v, a * fac, b * fac))
+        for fr in fracs:
+            n = max(1, int(round(fr * len(df))))
+            m = max(1, int(round(MARGIN * n)))
+            marg = s[order[n - m:n]]
+            ta, tb = set(oa[:n].tolist()), set(ob[:n].tolist())
+            rows.append({"signal": sig, "budget_pct": int(round(100 * fr)), "k": n,
+                         "topk_samples_median": float(np.median(s[order[:n]])), "kth_samples": int(s[order[n - 1]]),
+                         "marginal_pages": m, "marginal_samples_min": int(marg.min()),
+                         "marginal_samples_median": float(np.median(marg)), "marginal_samples_mean": float(marg.mean()),
+                         "split_half_jaccard": len(ta & tb) / len(ta | tb)})
+    return pd.DataFrame(rows)
 
 
 def hub_check(df, indeg, lay):
@@ -269,6 +314,9 @@ def config_outputs(campaign, cid):
         df = df.assign(C_TOR_aol=df["M"] * df["array"].map(aol_a))
         sig_rank.append("C_TOR_aol")
     put("rank_agreement.csv", rank_agreement(df, sig_rank))
+    # 5b ranking noise: marginal-page samples and split-half top-k Jaccard for C_cal and M
+    if "samples" in df and any(s in sig for s in ("C_cal", "M")):
+        put("ranking_noise.csv", ranking_noise(df, [s for s in ("C_cal", "M") if s in sig]))
     # 6, 7 misses / value per access
     if "M" in sig:
         mpa = misses_per_access(df, nq_trace, w_a, aol)
@@ -329,6 +377,19 @@ def config_outputs(campaign, cid):
             "exp_ok": st.get("traced_expansions") == st.get("hnsw_nhops")}]))
     print(f"analysis {campaign}/{cid}: {', '.join(written)}")
     return written
+
+
+def noise_outputs(campaign, cid):
+    """Backfill: write only out/ranking_noise.csv for a configuration whose analysis already ran
+    (same signals and halves as config_outputs; no other output is touched)."""
+    C = os.path.join(RES, "campaigns", campaign, cid)
+    df, _ = load_signals(C)
+    sig = [s for s in ("C_cal", "M") if s in df and df[s].notna().any()]
+    d = ranking_noise(df, sig)
+    d.insert(0, "config", cid)
+    os.makedirs(os.path.join(C, "out"), exist_ok=True)
+    d.to_csv(os.path.join(C, "out", "ranking_noise.csv"), index=False, float_format="%.6g")
+    print(f"analysis noise {campaign}/{cid}: ranking_noise.csv")
 
 
 # --------------------------------------------------------------- campaign summary
@@ -463,10 +524,13 @@ def write_summary(campaign, out):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["config", "summary"])
+    ap.add_argument("cmd", choices=["config", "summary", "noise"])
     ap.add_argument("--campaign", default="c1")
     ap.add_argument("--config")
     a = ap.parse_args(argv)
+    if a.cmd == "noise":
+        noise_outputs(a.campaign, a.config)
+        return 0
     if a.cmd == "config":
         config_outputs(a.campaign, a.config)
         summary(a.campaign)

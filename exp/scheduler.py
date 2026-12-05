@@ -342,12 +342,16 @@ class Runner:
         else:
             raise RuntimeError(f"prep processes still runnable after SIGSTOP: {running}")
         self.paused = True
+        self.paused_at = time.time()
         self.log(f"prep lane paused ({len(self.prep)} job(s): {', '.join(self.prep)}) for {why}")
 
     def resume_prep(self):
         if not self.paused:
             return
+        # time spent paused does not count towards a prep job's time guard or duration
+        dt = time.time() - getattr(self, "paused_at", time.time())
         for p in self.prep.values():
+            p.t0 += dt
             try:
                 os.killpg(p.pid, signal.SIGCONT)
             except ProcessLookupError:
