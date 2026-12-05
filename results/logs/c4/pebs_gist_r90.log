@@ -2,3 +2,5 @@
 perf_events_check: all 6 counter events and 1 PEBS events available
 perf_probe: PASS (instructions counted: inside=X -> 250000185, inside=2X -> 500000200, inside=0 -> 168 (outside spin = 10X, X=50000000); perf 5.15)
 - 2026-12-05 11:27:16 [c4] pebs:gist_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
+parse_perf: 3507503 lines, 3507503 parsed, 3507503 for pid 431163, 3507473 mapped ({'codes': 3428772, 'neighbors': 47181, 'offsets': 31520, '<unmapped>': 30})
+- remote_miss: attempts [{'period': 200, 'nq': 20000, 'status': 'ok', 'boundary_samples': 9.0, 'pages_with_samples': 755999, 'time_per_query_us': 3617.7334570000003, 'pilot_throttle_or_lost': 0, 'event_rate_per_s': 9695305.20058985, 'max_sample_rate': 100000, 'min_period_rate': 194}]; choice: {'period': 200, 'nq': 200000, 'est_seconds': 723.5466914, 'est_boundary_samples': 90.0}; H4 (pilot): {'top10_by_H_pages': 97174, 'zero_samples': 600, 'lt5_samples': 14693, 'frac_zero': 0.006174491119023607, 'frac_lt5': 0.15120299668635642}
