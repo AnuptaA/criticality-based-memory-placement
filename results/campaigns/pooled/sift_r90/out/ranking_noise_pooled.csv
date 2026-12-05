@@ -1,0 +1,7 @@
+config,signal,budget_pct,k,split,split_half_jaccard,kth_samples,marginal_samples_min,marginal_samples_median,ref_signal,jaccard_vs_ref,jaccard_vs_H
+sift_r90,M_pool,1,1592,c1+c2 vs c3+c4,0.447931,641,641,644,M (c4),0.532243,0.0361211
+sift_r90,M_pool,5,7962,c1+c2 vs c3+c4,0.580232,538,538,542,M (c4),0.651011,0.370042
+sift_r90,M_pool,10,15924,c1+c2 vs c3+c4,0.643513,482,482,487,M (c4),0.704286,0.591127
+sift_r90,C_cal_pool,1,1592,c1+c2 vs c3+c4,0.878466,348,348,359,C_cal (c4),0.855478,0.315159
+sift_r90,C_cal_pool,5,7962,c1+c2 vs c3+c4,0.644362,555,223,559,C_cal (c4),0.701464,0.543322
+sift_r90,C_cal_pool,10,15924,c1+c2 vs c3+c4,0.665952,490,490,495,C_cal (c4),0.725711,0.667522

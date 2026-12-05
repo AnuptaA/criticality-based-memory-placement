@@ -1,0 +1,96 @@
+{
+ "definition": "M_pool = sum_c samples_c / sum_c (nq_c / period_c); C_cal_pool = M_pool * mean_c w_c(a)",
+ "ef": 32,
+ "halves": [
+  [
+   "c1",
+   "c2"
+  ],
+  [
+   "c3",
+   "c4"
+  ]
+ ],
+ "index_sha256": "4ee4b03d9477efd8d78f7a62e28b6f725ce1917019ea26c7df0d89f640b8690a",
+ "n_pages": {
+  "codes": 125001,
+  "neighbors": 32290,
+  "offsets": 1954
+ },
+ "nq_pebs": null,
+ "nq_per_campaign": {
+  "c1": 1200000.0,
+  "c2": 1200000.0,
+  "c3": 1200000.0,
+  "c4": 1200000.0
+ },
+ "nq_trace": 100000,
+ "period": null,
+ "periods": {
+  "c1": 400.0,
+  "c2": 219.0,
+  "c3": 217.0,
+  "c4": 219.0
+ },
+ "pooled_from": [
+  "c1",
+  "c2",
+  "c3",
+  "c4"
+ ],
+ "query_set": "learn",
+ "ref_base_mod_page": {
+  "codes": 16,
+  "neighbors": 16,
+  "offsets": 16
+ },
+ "ref_bytes": {
+  "codes": 512000000,
+  "neighbors": 132258112,
+  "offsets": 8000008
+ },
+ "reference_campaign": "c4",
+ "sampled_query_units": 19488.858026639733,
+ "samples_total": 45448281.0,
+ "signals": [
+  "H",
+  "C_proxy",
+  "M",
+  "C_cal",
+  "M_pool",
+  "C_cal_pool"
+ ],
+ "spearman_H_C_cal": 0.9559594902333391,
+ "spearman_H_C_cal_pool": 0.9762003041410943,
+ "spearman_H_M": 0.9482998932643832,
+ "spearman_H_M_pool": 0.9687349234062129,
+ "trace_dir": "/mydata/traces/sift_r90",
+ "universe": 159245,
+ "w_mean": {
+  "codes": 0.02033115996551739,
+  "neighbors": 0.038756188104232855,
+  "offsets": 0.05119262453895978
+ },
+ "w_per_campaign": {
+  "c1": {
+   "codes": 0.02023848564550575,
+   "neighbors": 0.039677846013366457,
+   "offsets": 0.05508153038975187
+  },
+  "c2": {
+   "codes": 0.020421038450924415,
+   "neighbors": 0.03849644653688413,
+   "offsets": 0.04827127229007843
+  },
+  "c3": {
+   "codes": 0.02030633197996157,
+   "neighbors": 0.03957514409747316,
+   "offsets": 0.054134181040383984
+  },
+  "c4": {
+   "codes": 0.020358783785677823,
+   "neighbors": 0.03727531576920769,
+   "offsets": 0.047283514435624834
+  }
+ }
+}

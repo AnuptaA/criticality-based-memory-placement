@@ -389,6 +389,19 @@ def t10(fix, work):
         check(False, "ranking_noise must refuse a signal that is not a multiple of the samples")
     except al.AnalysisError:
         pass
+    import pooled as po
+    import collect_runs as cr
+    s1, s2 = np.array([4.0, 0.0, 2.0]), np.array([2.0, 6.0, 0.0])
+    check(np.allclose(po.pool_m([s1], [100], [200]), 100 * s1 / 200), "pool_m on one campaign must equal M")
+    check(np.allclose(po.pool_m([s1, s2], [100, 50], [200, 200]), (s1 + s2) / (2 + 4)), "pool_m over two periods")
+    pa, pp = np.array(["codes"] * 100), np.arange(100)
+    v = np.arange(100, 0, -1).astype(float)
+    check(po.topk_jaccard(v, v, pa, pp, 0.10) == (10, 1.0), "topk_jaccard identical rankings")
+    check(close(po.topk_jaccard(v, v[::-1], pa, pp, 0.10)[1], 0.0), "topk_jaccard disjoint top-k")
+    for f, pol in (("r3_M_pool_5_ef32.jsonl", "M_pool"), ("r3_C_cal_pool_10_ef32.jsonl", "C_cal_pool"),
+                   ("r3_C_cal_10_ef32.jsonl", "C_cal"), ("r3_M_1_ef32.jsonl", "M")):
+        m = cr.E4_RE.match(f)
+        check(m is not None and m["policy"] == pol, f"collect_runs name {f} -> {m and m['policy']}")
     cnt = []
     for lab, cyc, st, a1, a2, a3 in (("local", 1000, 200, 100, 300, 10), ("remote", 1500, 700, 100, 500, 10)):
         cnt.append({"run_id": f"x_r0_{lab}_CORE_A", "group": "CORE_A", "nq": 10, "cycles": cyc,
@@ -401,7 +414,7 @@ def t10(fix, work):
           and close(ct.loc["remote/local", "stall_cycles_per_query"], 3.5), f"counter table {ct}")
     return "rankings and ties, data_src, signals H/C_proxy/M/C_cal/C_TOR on the tiny trace, calibration and " \
            "additivity, base-mod mismatch fatal, PEBS tuning and main plan, counters, headroom/captured share/" \
-           "buckets/split-half"
+           "buckets/split-half, pooled signals"
 
 
 def t7(fix, work):

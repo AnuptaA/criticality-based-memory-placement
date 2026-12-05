@@ -22,7 +22,7 @@ import sys
 import pandas as pd
 
 E4_RE = re.compile(r"r(?P<round>\d+)_(?P<policy>only_(?:codes|neighbors|offsets)_remote|only_(?:codes|neighbors|offsets)"
-                   r"|local|remote|C_proxy|C_cal|C_TOR|H|M)"
+                   r"|local|remote|C_proxy|C_cal_pool|C_cal|C_TOR|H|M_pool|M)"
                    r"(?:_(?P<budget>\d+))?(?:_seed(?P<seed>\d+))?_ef(?P<ef>\d+)\.jsonl$")
 A2_RE = re.compile(r"r(?P<round>\d+)_(?P<placement>local|remote)_ef(?P<ef>\d+)\.jsonl$")
 
