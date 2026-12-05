@@ -1,0 +1,13 @@
+config,array,bucket,pages,H_per_query,M_per_query,misses_per_access
+sift_r95,codes,top 0.1%,125,47.9304,3.15825,0.0658925
+sift_r95,codes,top 1%,1125,36.2372,56.4188,1.55693
+sift_r95,codes,top 10%,11250,190.51,547.58,2.87428
+sift_r95,codes,rest,112501,1008.98,3239.27,3.21043
+sift_r95,neighbors,top 0.1%,32,5.03326,0.414184,0.0822894
+sift_r95,neighbors,top 1%,291,2.98733,2.93816,0.98354
+sift_r95,neighbors,top 10%,2906,10.8421,18.4354,1.70036
+sift_r95,neighbors,rest,29061,56.79,103.68,1.82566
+sift_r95,offsets,top 0.1%,2,2.36609,0.0837675,0.0354033
+sift_r95,offsets,top 1%,18,2.92282,0.859301,0.293997
+sift_r95,offsets,top 10%,175,10.2266,10.0351,0.981281
+sift_r95,offsets,rest,1759,60.1372,70.1843,1.16707

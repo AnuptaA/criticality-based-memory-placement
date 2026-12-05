@@ -468,3 +468,12 @@
 - 2026-12-05 02:54:04 [c2] start place:sift_r95 (class C, est 15 min)
 - 2026-12-05 03:07:49 [c2] done place:sift_r95 in 13.7 min (est 15)
 - 2026-12-05 03:07:49 [c2] prep lane resumed
+- 2026-12-05 03:07:50 [c2] start analysis:sift_r95 (class A, est 3 min)
+- 2026-12-05 03:08:04 [c2] done analysis:sift_r80 in 0.6 min (est 3)
+- 2026-12-05 03:08:24 [c2] done analysis:sift_r95 in 0.6 min (est 3)
+- 2026-12-05 03:08:24 [c2] start figures (class A, est 3 min)
+- 2026-12-05 03:08:48 [c2] done figures in 0.4 min (est 3)
+- 2026-12-05 03:08:48 [c2] run_all finished: 0 failed, 0 skipped
+- 2026-12-05 03:08 [c2] campaign c2 finished (started 21:52 on 12-04; 0 failed, 0 skipped). G5 outcome latency_only (chase remote 169.7 ns, local 107.2 ns). All 7 PEBS steps passed verify on the first main run with perf_event_max_sample_rate 100000 throughout, no throttling, no lost samples. Time-guard warnings only: calib:gist_r90 26.3 min (est 13), counters:gist_r90 30.5 min (est 15), place:gist_r90 40.0 min (est 26); same durations as c1.
+- 2026-12-05 03:10 exp/aggregate.py: 2 campaigns (c1, c2), 17 tables -> results/csv/.
+- 2026-12-05 03:12 c3 not started: the reservation expires 2026-12-05 12:10 UTC (05:10 server time). c3 --scope main needs about 3 h at c2's durations (GIST PEBS 61 + calib 26 + counters 31 + place 40 min), and --scope has no SIFT-only option.
