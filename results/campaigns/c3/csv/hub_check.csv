@@ -5,6 +5,9 @@ gist_r90,top 1% codes pages by M,9556,51.6612,39
 sift_r90,all nodes,1000000,22.1293,21
 sift_r90,top 1% codes pages by H,10000,24.8579,23
 sift_r90,top 1% codes pages by M,10000,29.9746,28
+zipf06_r90,all nodes,1000000,22.1293,21
+zipf06_r90,top 1% codes pages by H,10000,26.975,25
+zipf06_r90,top 1% codes pages by M,10000,30.1102,29
 zipf08_r90,all nodes,1000000,22.1293,21
 zipf08_r90,top 1% codes pages by H,10000,25.5406,24
 zipf08_r90,top 1% codes pages by M,10000,29.6805,28
