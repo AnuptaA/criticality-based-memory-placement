@@ -1,0 +1,6 @@
+[2026-12-05 02:06:24] step pebs W=sift CID=sift_r80 ef=20 campaign=c2
+perf_events_check: all 6 counter events and 1 PEBS events available
+perf_probe: PASS (instructions counted: inside=X -> 250000185, inside=2X -> 500000200, inside=0 -> 168 (outside spin = 10X, X=50000000); perf 5.15)
+- 2026-12-05 02:06:32 [c2] pebs:sift_r80: perf_event_max_sample_rate in effect 100000 (setup value 100000)
+parse_perf: 173602 lines, 173602 parsed, 173602 for pid 266420, 173602 mapped ({'codes': 165760, 'neighbors': 4815, 'offsets': 3027})
+- remote_miss: attempts [{'period': 200, 'nq': 20000, 'status': 'ok', 'boundary_samples': 3.0, 'pages_with_samples': 94308, 'time_per_query_us': 159.99830459999998, 'pilot_throttle_or_lost': 0, 'event_rate_per_s': 10850239.971855301, 'max_sample_rate': 100000, 'min_period_rate': 218}]; choice: {'period': 218, 'nq': 400000, 'est_seconds': 63.99932183999999, 'est_boundary_samples': 55.045871559633035}; H4 (pilot): {'top10_by_H_pages': 15924, 'zero_samples': 2291, 'lt5_samples': 14794, 'frac_zero': 0.14387088671188145, 'frac_lt5': 0.9290379301682994}
