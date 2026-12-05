@@ -214,3 +214,12 @@
 - 2026-12-04 18:55:35 [c1] WARN analysis:zipf099_r90 at 7.5 min exceeds 1.5x its estimate (3 min)
 - 2026-12-04 18:55:35 [c1] prep lane confined to node-1 cores (1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63); overlapping prep jobs: analysis:zipf099_r90, signals:zipf08_r90
 - 2026-12-04 18:55:35 [c1] start pebs:zipf06_r90 (class B, est 25 min)
+- 2026-12-04 18:55:44 [c1] pebs:zipf06_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
+- 2026-12-04 18:55:45 [c1] done signals:zipf08_r90 in 4.3 min (est 3)
+- 2026-12-04 18:55:45 [c1] start ctor:zipf08_r90 (class A, est 1 min)
+- 2026-12-04 18:55:53 [c1] done ctor:zipf08_r90 in 0.1 min (est 1)
+- 2026-12-04 18:55:57 [c1] done analysis:zipf099_r90 in 7.8 min (est 3)
+- 2026-12-04 19:12:53 [c1] done pebs:zipf06_r90 in 17.3 min (est 25)
+- 2026-12-04 19:12:53 [c1] prep lane on all cores
+- 2026-12-04 19:12:53 [c1] start place:zipf08_r90 (class C, est 15 min)
+- 2026-12-04 19:27:10 [c1] done place:zipf08_r90 in 14.3 min (est 15)

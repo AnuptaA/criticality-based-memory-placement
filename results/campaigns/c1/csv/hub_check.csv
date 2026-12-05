@@ -2,3 +2,6 @@ config,set,nodes,indeg_mean,indeg_median
 sift_r90,all nodes,1000000,22.1293,21
 sift_r90,top 1% codes pages by H,10000,24.8579,23
 sift_r90,top 1% codes pages by M,10000,29.6619,28
+zipf099_r90,all nodes,1000000,22.1293,21
+zipf099_r90,top 1% codes pages by H,10000,24.461,23
+zipf099_r90,top 1% codes pages by M,10000,28.4251,27
