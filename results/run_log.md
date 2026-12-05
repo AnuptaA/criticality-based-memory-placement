@@ -570,3 +570,11 @@
 - 2026-12-05 09:48:09 [c3] prep lane on all cores
 - 2026-12-05 09:48:09 [c3] start place:zipf08_r90 (class C, est 15 min)
 - 2026-12-05 10:02:26 [c3] done place:zipf08_r90 in 14.3 min (est 15)
+- 2026-12-05 10:02:27 [c3] start analysis:zipf08_r90 (class A, est 3 min)
+- 2026-12-05 10:02:27 [c3] prep lane paused (1 job(s): analysis:zipf08_r90) for calib:zipf06_r90
+- 2026-12-05 10:02:27 [c3] start calib:zipf06_r90 (class C, est 5 min)
+- 2026-12-05 10:05:47 [c3] done calib:zipf06_r90 in 3.3 min (est 5)
+- 2026-12-05 10:05:47 [c3] prep lane resumed
+- 2026-12-05 10:05:47 [c3] start signals:zipf06_r90 (class A, est 3 min)
+- 2026-12-05 10:05:48 [c3] prep lane paused (2 job(s): analysis:zipf08_r90, signals:zipf06_r90) for counters:zipf06_r90
+- 2026-12-05 10:05:48 [c3] start counters:zipf06_r90 (class C, est 8 min)
