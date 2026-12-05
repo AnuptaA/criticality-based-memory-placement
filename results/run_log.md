@@ -267,3 +267,4 @@
 - 2026-12-04 20:20:55 [c1] prep lane on all cores
 - 2026-12-04 20:20:55 [c1] start place:sift_r80 (class C, est 15 min)
 - 2026-12-04 20:29:14 [c1] done place:sift_r80 in 8.3 min (est 15)
+- 2026-12-04 20:29:15 [c1] start analysis:sift_r80 (class A, est 3 min)
