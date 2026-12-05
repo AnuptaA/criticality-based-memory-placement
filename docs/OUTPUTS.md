@@ -102,3 +102,7 @@ All figures come from the CSVs above (`exp/figures.py`; `--aggregate` uses `resu
 | `setup/chase` | pointer-chase latency |
 
 Policy colors are fixed in this order: H blue, C_proxy orange, M aqua, C_cal yellow, C_TOR pink. Bounds and references are gray.
+
+## Key-number summary: `results/report_numbers.md`
+
+`exp/report_numbers.py` compiles it from existing outputs only: the `results/csv/*_by_campaign.csv` tables, the per-campaign `signals.csv.gz`, the trace manifests, the Zipf workload parameters, the FAISS build stamps and `results/campaigns/pooled/`. It uses SIFT main and GIST main from c1–c4 and the other configurations from c1–c3, and each section names its source. Captured-share fits for H (section 11) and the per-query data-read figures (section 7) are computed there and are not stored elsewhere.
