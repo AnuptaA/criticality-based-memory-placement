@@ -1,0 +1,6 @@
+[2026-12-05 05:55:28] step g5 W= CID= ef=? campaign=c3
+perf_events_check: all 6 counter events and 1 PEBS events available
+perf_probe: PASS (instructions counted: inside=X -> 250000185, inside=2X -> 500000200, inside=0 -> 168 (outside spin = 10X, X=50000000); perf 5.15)
+perf_run: g5_core CORE_B remote ef=32 t=1 mode=fifo cycles=5.23e+09 mlp=5.01 stall=nan
+G5: latency_only (MLP_tor 1.208 < 1.5 (per-CHA counting hides overlap); C_TOR uses lat_rem)
+- G5 outcome (c3): latency_only (MLP_tor 1.208 < 1.5 (per-CHA counting hides overlap); C_TOR uses lat_rem)

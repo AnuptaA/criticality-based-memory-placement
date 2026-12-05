@@ -1,0 +1,39 @@
+{
+ "steps": 100000000,
+ "chase_remote": {
+  "ins_rem": 97364198.0,
+  "ins_loc": 162884.0,
+  "core_rem": 96646126.0,
+  "core_loc": 3237.0,
+  "lat_ns": 154.25573702707317,
+  "lat_cycles": 369.3071122816623,
+  "unc_ghz": 2.394122380141011,
+  "chase_ns": 168.8,
+  "n_cha": 16
+ },
+ "chase_local": {
+  "ins_rem": 220376.0,
+  "ins_loc": 96584446.0,
+  "core_rem": 908.0,
+  "core_loc": 96516174.0,
+  "lat_ns": 87.47699345909223,
+  "lat_cycles": 209.4473089072748,
+  "unc_ghz": 2.3943130716446124,
+  "chase_ns": 106.0,
+  "n_cha": 16
+ },
+ "search_all_remote": {
+  "lat": 377.30775404560745,
+  "mlp": 1.2084397242562213,
+  "aol": 312.2272021286253,
+  "unc_ghz": 2.3950594005068027,
+  "lat_ns": 157.53586485820261,
+  "n_cha": 16
+ },
+ "outcome": "latency_only",
+ "check1": true,
+ "check2": true,
+ "mlp_tor": 1.2084397242562213,
+ "core_mlp": 5.012802340851975,
+ "reason": "MLP_tor 1.208 < 1.5 (per-CHA counting hides overlap); C_TOR uses lat_rem"
+}

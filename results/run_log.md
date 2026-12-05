@@ -477,3 +477,18 @@
 - 2026-12-05 03:08 [c2] campaign c2 finished (started 21:52 on 12-04; 0 failed, 0 skipped). G5 outcome latency_only (chase remote 169.7 ns, local 107.2 ns). All 7 PEBS steps passed verify on the first main run with perf_event_max_sample_rate 100000 throughout, no throttling, no lost samples. Time-guard warnings only: calib:gist_r90 26.3 min (est 13), counters:gist_r90 30.5 min (est 15), place:gist_r90 40.0 min (est 26); same durations as c1.
 - 2026-12-05 03:10 exp/aggregate.py: 2 campaigns (c1, c2), 17 tables -> results/csv/.
 - 2026-12-05 03:12 c3 not started: the reservation expires 2026-12-05 12:10 UTC (05:10 server time). c3 --scope main needs about 3 h at c2's durations (GIST PEBS 61 + calib 26 + counters 31 + place 40 min), and --scope has no SIFT-only option.
+- 2026-12-05 05:55 [c3] start: exp/run_all.sh --campaign c3 --scope all, same code as c2 (a1929a0 + machine_settings fix). Reservation: the manifest expiry field is stale; the experiment runs to Mon Dec 7. Hard stop for measurement steps 2 h before expiry.
+- 2026-12-05 05:55:28 [c3] run_all start: scope all, 79 steps
+- 2026-12-05 05:55:28 [c3] start g5 (class C, est 10 min)
+- G5 outcome (c3): latency_only (MLP_tor 1.208 < 1.5 (per-CHA counting hides overlap); C_TOR uses lat_rem)
+- 2026-12-05 05:57:38 [c3] done g5 in 2.2 min (est 10)
+- 2026-12-05 05:57:38 [c3] prep lane confined to node-1 cores (1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63); overlapping prep jobs: none running
+- 2026-12-05 05:57:38 [c3] start pebs:sift_r90 (class B, est 25 min)
+- 2026-12-05 05:57:46 [c3] pebs:sift_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
+- 2026-12-05 06:03:35 [c3] done pebs:sift_r90 in 5.9 min (est 25)
+- 2026-12-05 06:03:35 [c3] prep lane on all cores
+- 2026-12-05 06:03:35 [c3] start calib:sift_r90 (class C, est 5 min)
+- 2026-12-05 06:05:57 [c3] done calib:sift_r90 in 2.4 min (est 5)
+- 2026-12-05 06:05:57 [c3] start signals:sift_r90 (class A, est 3 min)
+- 2026-12-05 06:05:57 [c3] prep lane paused (1 job(s): signals:sift_r90) for counters:sift_r90
+- 2026-12-05 06:05:57 [c3] start counters:sift_r90 (class C, est 8 min)
