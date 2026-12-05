@@ -253,6 +253,64 @@ def t10(fix, work):
     got = [parse_perf.parse_line(l) for l in real]
     check([g[3] for g in got] == [68, 45] and [g[4] for g in got] == [0x11868100242, 0x10268100142]
           and [al.classify_data_src(g[4]) for g in got] == ["lfb", "l1"], f"perf 5.15.223 lines: {got}")
+    # parse_perf fast path (chunked regex + numpy, worker processes) == the line-by-line reference pass
+    pp_dir = os.path.join(work, "pp")
+    os.makedirs(pp_dir, exist_ok=True)
+    lay_p = os.path.join(pp_dir, "layout.json")
+    cb, nb, ob = 0x7f0000001040, 0x7f1000000000, 0x7f2000000800
+    al.write_json(lay_p, {"pid": 4242, "page_size": 4096, "arrays": {
+        "codes": {"base": cb, "bytes": 3840 * 4000, "elem_size": 3840},
+        "neighbors": {"base": nb, "bytes": 4096 * 50}, "offsets": {"base": ob, "bytes": 4096 * 3}}})
+    rg = np.random.default_rng(7)
+    dsv = ["11868100242", "10268100142", "2080000142", "4100000142", "1a00000142"]
+    dec = ["LFB or LFB hit|SNP None|TLB L1 or L2 hit|LCK No|BLK  N/A", "Remote RAM (1 hop) hit|SNP Miss|TLB L1 or L2 hit|LCK No|BLK  N/A"]
+    lines = []
+    for i in range(30000):
+        arr = rg.integers(0, 3)
+        base, size = [(cb, 3840 * 4000), (nb, 4096 * 50), (ob, 4096 * 3)][arr]
+        addr = base + int(rg.integers(0, size))
+        pid_ = 4242 if rg.random() > 0.05 else 99
+        ev = "mem_load_l3_miss_retired.remote_dram:pp" if rg.random() > 0.03 else "cpu/mem-loads,ldlat=30/P"
+        w = int(rg.integers(30, 900))
+        k = rg.random()
+        if k < 0.85:    # perf 5.15.223 form (fast path)
+            lines.append(f"  {pid_} {ev}: {addr:16x}     {dsv[i % len(dsv)]} {dec[i % 2]}              {w}")
+        elif k < 0.90:  # older form: decoded block starts with '|OP LOAD'
+            lines.append(f"  {pid_} {ev}: {addr:x} {w} |OP LOAD|LVL L3 or L3 hit|SNP None|TLB L1 or L2 hit|LCK No")
+        elif k < 0.93:  # pid/tid
+            lines.append(f"  {pid_}/{pid_} {ev}: {addr:x}     {dsv[0]} {dec[0]}   {w}")
+        elif k < 0.95:  # unmapped address
+            lines.append(f"  {pid_} {ev}: 7f9000000000     {dsv[1]} {dec[1]}  {w}")
+        elif k < 0.96:
+            lines.append("")
+        elif k < 0.97:
+            lines.append("# comment")
+        elif k < 0.98:
+            lines.append("garbage line without fields")
+        else:           # no data_src block
+            lines.append(f"  {pid_} {ev}: {addr:x} {w}")
+    txt = os.path.join(pp_dir, "script.txt")
+    open(txt, "w").write("\n".join(lines) + "\n")
+
+    def pp_run(tag, *extra, env_=None):
+        out_ = os.path.join(pp_dir, tag)
+        r_ = subprocess.run([sys.executable, os.path.join(EXP, "parse_perf.py"), "--script-text", txt, "--layout", lay_p,
+                             "--out", out_, "--min-parsed", "0", *extra], capture_output=True, text=True,
+                            env=dict(os.environ, **(env_ or {})))
+        check(r_.returncode == 0, f"parse_perf {tag}: {r_.stderr[-300:]}")
+        sm = al.load_json(out_ + ".summary.json")
+        return open(out_ + ".pages.csv").read(), open(out_ + ".nodes.csv").read(), sm
+    ref_ = pp_run("ref", "--reference")
+    for tag, extra, env_ in (("fast1", ("--jobs", "1"), None), ("fast3", ("--jobs", "3"), {"PARSE_PERF_CHUNK": "65536"})):
+        got_ = pp_run(tag, *extra, env_=env_)
+        check(got_[0] == ref_[0], f"parse_perf {tag}: pages.csv differs from the reference")
+        check(got_[1] == ref_[1], f"parse_perf {tag}: nodes.csv differs from the reference")
+        for k in ("lines", "parsed", "samples_pid", "samples_mapped", "per_array", "events", "other_event_skipped"):
+            check(got_[2][k] == ref_[2][k], f"parse_perf {tag}: summary {k} {got_[2][k]} != {ref_[2][k]}")
+    got_ = pp_run("event", "--jobs", "2", "--event", "remote_dram", env_={"PARSE_PERF_CHUNK": "100000"})
+    ref_e = pp_run("event_ref", "--reference", "--event", "remote_dram")
+    check(got_[0] == ref_e[0] and got_[2]["other_event_skipped"] == ref_e[2]["other_event_skipped"] > 0,
+          "parse_perf --event: fast != reference")
     # perf_stats parses perf report --stats
     fk = os.path.join(work, "perfstats")
     with open(fk, "w") as f:
