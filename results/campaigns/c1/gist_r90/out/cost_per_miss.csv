@@ -1,0 +1,4 @@
+config,array,w_us_per_miss,w_se,remote_misses_per_query,saving_us,additivity_ratio,T_remote_us,T_local_us,aol_rem_cycles,lat_rem_cycles,mlp_rem,c_tor_variant
+gist_r90,codes,0.0234363,3.80056e-05,34050.4,798.013,0.998435,3060.1,2228.07,247.74,389.374,1.57171,lat
+gist_r90,neighbors,0.0336536,0.00137272,477.038,16.0541,0.998435,3060.1,2228.07,367.432,372.803,1.01462,lat
+gist_r90,offsets,0.0527844,0.00383044,315.594,16.6584,0.998435,3060.1,2228.07,376.566,379.056,1.00665,lat
