@@ -1,0 +1,2 @@
+config,period,nq,samples_ranked,sampled_misses_per_query,throttle_events,lost_events,lost_samples,split_half_spearman,spearman_brown,counted_remote_dram_per_query,sampled_over_counted
+zipf099_r90,207,800000,1.50363e+07,3890.65,0,0,0,0.956422,0.977726,3944.96,0.986233
