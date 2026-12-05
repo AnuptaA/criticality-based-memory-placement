@@ -1,0 +1,4 @@
+config,array,w_us_per_miss,w_se,remote_misses_per_query,saving_us,additivity_ratio,T_remote_us,T_local_us,aol_rem_cycles,lat_rem_cycles,mlp_rem,c_tor_variant
+zipf06_r90,codes,0.0199909,9.2376e-05,4291.48,85.7908,1.01262,334.152,240.068,312.267,379.397,1.21498,lat
+zipf06_r90,neighbors,0.0324307,0.00698273,130.328,4.22663,1.01262,334.152,240.068,357.147,360.651,1.00992,lat
+zipf06_r90,offsets,0.0611653,0.00830498,85.8818,5.25299,1.01262,334.152,240.068,363.127,364.302,1.00323,lat

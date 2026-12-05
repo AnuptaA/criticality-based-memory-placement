@@ -1,0 +1,2 @@
+[2026-12-04 20:04:56] step analysis W=zipf06 CID=zipf06_r90 ef=64 campaign=c1
+analysis c1/zipf06_r90: counters.csv, cost_per_miss.csv, rank_agreement.csv, misses_per_access.csv, value_per_access.csv, hub_check.csv, latency.csv, headroom.csv, captured_share.csv, headroom_vs_captured.csv, pebs_validation.csv, trace_validation.csv
