@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Server machine settings for every experiment (idempotent); verifies each.
-# THP off, NUMA balancing off, perf_event_paranoid=-1, performance governor.
+# THP off, NUMA balancing off, perf_event_paranoid=-1, perf_cpu_time_max_percent=0, performance governor.
 source "$(dirname "$0")/env.sh"
 if [ "$IN_CONTAINER" = 1 ]; then echo "machine_settings: SKIP (container)"; exit 0; fi
 S=sudo; [ "$(id -u)" = 0 ] && S=""
@@ -11,9 +11,12 @@ $S sysctl -q kernel.numa_balancing=0
 [ "$(cat /proc/sys/kernel/numa_balancing)" = 0 ] || { echo "machine_settings: numa_balancing not 0"; fail=1; }
 $S sysctl -q kernel.perf_event_paranoid=-1
 [ "$(cat /proc/sys/kernel/perf_event_paranoid)" = -1 ] || { echo "machine_settings: perf_event_paranoid not -1"; fail=1; }
-# PEBS: allow high sample rates (the kernel lowers this automatically if needed; log it)
+# PEBS: allow high sample rates. perf_cpu_time_max_percent=0 turns off the kernel's automatic lowering of
+# perf_event_max_sample_rate when perf interrupts run long (from c2 on; c1 ran with the default 25).
+$S sysctl -q kernel.perf_cpu_time_max_percent=0
+[ "$(cat /proc/sys/kernel/perf_cpu_time_max_percent)" = 0 ] || { echo "machine_settings: perf_cpu_time_max_percent not 0"; fail=1; }
 $S sysctl -q kernel.perf_event_max_sample_rate=100000 || true
-echo "machine_settings: perf_event_max_sample_rate=$(cat /proc/sys/kernel/perf_event_max_sample_rate)"
+echo "machine_settings: perf_event_max_sample_rate=$(cat /proc/sys/kernel/perf_event_max_sample_rate) perf_cpu_time_max_percent=$(cat /proc/sys/kernel/perf_cpu_time_max_percent)"
 if command -v cpupower >/dev/null; then
   $S cpupower frequency-set -g performance >/dev/null 2>&1 || echo "machine_settings: cpupower failed (logged, continuing)"
 fi

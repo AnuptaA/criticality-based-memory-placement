@@ -302,6 +302,35 @@ def t10(fix, work):
     check(close(ra.spearman[0], -1.0) and close(ra.jaccard_top10[0], 0.0), f"rank agreement {ra}")
     r_, sb = an.split_half(np.full(500, 0) + np.arange(500) * 4)
     check(r_ > 0.9 and sb > r_, f"split-half {r_} {sb}")
+    # ranking noise: halves are the split-half halves; marginal-page samples; split-half top-k Jaccard
+    s5 = np.arange(500) * 4
+    a5 = np.random.default_rng(0).binomial(s5, 0.5)
+    check(close(r_, al.spearman(a5, s5 - a5)), "split_half uses the same halves as before (seed 0)")
+    ha, hb = an.halves(s5)
+    check(np.array_equal(ha, a5) and np.array_equal(ha + hb, s5), "halves() = split_half draws")
+    arrs = np.array(["codes"] * 600 + ["neighbors"] * 300 + ["offsets"] * 100)
+    smp = np.full(1000, 10)
+    smp[[0, 5, 650, 700, 950, 960, 990, 30, 40, 50]] = 10000
+    wv = pd.Series(arrs).map({"codes": 1.0, "neighbors": 2.0, "offsets": 3.0}).to_numpy()
+    nd = pd.DataFrame({"array": arrs, "page_index": np.r_[np.arange(600), np.arange(300), np.arange(100)],
+                       "samples": smp, "M": smp / 3000.0})
+    nd["C_cal"] = nd.M * wv
+    rn = an.ranking_noise(nd).set_index(["signal", "budget_pct"])
+    check(list(rn.columns[:3]) == ["k", "topk_samples_median", "kth_samples"] and len(rn) == 6, f"ranking_noise cols {rn}")
+    for sgl in ("C_cal", "M"):
+        r1, r5 = rn.loc[(sgl, 1)], rn.loc[(sgl, 5)]
+        check(r1.k == 10 and r1.marginal_pages == 1 and r1.kth_samples == 10000 and r1.marginal_samples_min == 10000,
+              f"ranking_noise 1% marginal {sgl}: {r1.to_dict()}")
+        check(close(r1.split_half_jaccard, 1.0), f"separated top-1% must be split-half stable: {r1.split_half_jaccard}")
+        check(r5.k == 50 and r5.marginal_pages == 5 and r5.kth_samples == 10 and r5.marginal_samples_median == 10,
+              f"ranking_noise 5% marginal {sgl}: {r5.to_dict()}")
+        check(r5.split_half_jaccard < 0.5, f"top-5% beyond the separated pages must be noisy: {r5.split_half_jaccard}")
+    bad = nd.assign(M=nd.M + np.linspace(0, 1, 1000))
+    try:
+        an.ranking_noise(bad, ["M"])
+        check(False, "ranking_noise must refuse a signal that is not a multiple of the samples")
+    except al.AnalysisError:
+        pass
     cnt = []
     for lab, cyc, st, a1, a2, a3 in (("local", 1000, 200, 100, 300, 10), ("remote", 1500, 700, 100, 500, 10)):
         cnt.append({"run_id": f"x_r0_{lab}_CORE_A", "group": "CORE_A", "nq": 10, "cycles": cyc,

@@ -16,7 +16,7 @@ Evaluation queries are never used for rankings, ef selection, sampling-period tu
 
 - **Hardware and OS:** Dell c6420 with 2× Xeon Gold 6142 (Skylake-SP), Ubuntu 22.04, Linux 5.15.
 - **Pinning:** search runs on node 0's CPUs (`numactl --cpunodebind=0`), with all non-index memory on node 0. Tools run on node 1.
-- **Machine state:** before each timed step the machine has THP off, `numa_balancing=0`, the performance governor and `perf_event_paranoid=-1` (`tools/machine_settings.sh`).
+- **Machine state:** before each timed step the machine has THP off, `numa_balancing=0`, the performance governor and `perf_event_paranoid=-1` (`tools/machine_settings.sh`). From c2 on it also has `kernel.perf_cpu_time_max_percent=0`, so the kernel no longer lowers `perf_event_max_sample_rate` when perf interrupts run long. c1 ran with the default (25): its PEBS steps reset the limit to 100,000 and logged the value in effect, and the kernel lowered it during the main run on zipf099_r90 (56,750), zipf06_r90 (77,000), sift_r80 (76,500) and sift_r95 (78,250), always staying above the run's planned sample rate (28,333 to 39,052 samples/s).
 - **Quiet machine:** timed steps never overlap each other, builds or downloads. The scheduler enforces this (RUNBOOK §3).
 
 ## Index
