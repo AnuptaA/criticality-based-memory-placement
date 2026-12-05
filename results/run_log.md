@@ -197,3 +197,7 @@
 - 2026-12-04 18:20:51 [c1] start ctor:zipf099_r90 (class A, est 1 min)
 - 2026-12-04 18:20:52 [c1] pebs:zipf08_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
 - 2026-12-04 18:20:59 [c1] done ctor:zipf099_r90 in 0.1 min (est 1)
+- 2026-12-04 18:34:16 [c1] done pebs:zipf08_r90 in 13.6 min (est 25)
+- 2026-12-04 18:34:16 [c1] prep lane on all cores
+- 2026-12-04 18:34:16 [c1] start place:zipf099_r90 (class C, est 15 min)
+- 2026-12-04 18:48:05 [c1] done place:zipf099_r90 in 13.8 min (est 15)
