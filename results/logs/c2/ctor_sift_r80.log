@@ -1,0 +1,4 @@
+[2026-12-05 02:31:28] step ctor W=sift CID=sift_r80 ef=20 campaign=c2
+{"variant": "lat", "g5_outcome": "latency_only", "reason": "MLP_tor 1.209 < 1.5 (per-CHA counting hides overlap); C_TOR uses lat_rem", "arrays": {"codes": {"aol_rem": 310.17114300178247, "lat_rem": 376.3984645734186, "mlp_rem": 1.213519412287041, "rounds": 3}, "neighbors": {"aol_rem": 350.3370878792171, "lat_rem": 351.0781901967921, "mlp_rem": 1.002115428400649, "rounds": 3}, "offsets": {"aol_rem": 355.1148782378468, "lat_rem": 356.7822795672562, "mlp_rem": 1.004700291143765, "rounds": 3}}}
+signals: 159245 pages -> /mydata/campaigns/c2/sift_r80/signals.csv; signals H, C_proxy, M, C_cal, C_TOR
+make_pagelists: wrote 3 lists to /mydata/campaigns/c2/sift_r80/pagelists

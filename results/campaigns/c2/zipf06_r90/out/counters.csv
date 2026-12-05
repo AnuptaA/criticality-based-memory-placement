@@ -1,0 +1,7 @@
+config,placement,rounds,cycles_per_query,stall_share,stall_cycles_per_query,nonstall_cycles_per_query,remote_dram_per_query,local_dram_per_query,latency_cycles,mlp,aol_cycles,tor_rem_lat,tor_rem_mlp,tor_rem_aol,tor_rem_lat_ns,tor_loc_lat,tor_loc_mlp,tor_loc_aol,tor_loc_lat_ns
+zipf06_r90,local,3,693443,0.548282,380202,313241,0.0519333,4402.28,214.911,4.59283,46.7926,347.116,1.09215,318.05,144.94,216.133,1.18591,182.251,90.248
+zipf06_r90,remote,3,965072,0.673548,650022,315050,4537.89,1.9972,362.71,5.07082,71.5289,378.988,1.21077,313.014,158.258,,,,
+zipf06_r90,only_codes_remote,3,940382,0.664015,624428,315954,4336.95,198.891,359.302,5.18561,69.2883,379.361,1.21557,312.085,158.414,,,,
+zipf06_r90,only_neighbors_remote,3,705556,0.555042,391613,313942,130.174,4298.04,216.868,4.53171,47.8557,360.381,1.00245,359.501,150.479,,,,
+zipf06_r90,only_offsets_remote,3,706529,0.555588,392539,313990,66.5569,4337.79,215.99,4.50067,47.9907,364.009,1.00287,362.969,151.995,,,,
+zipf06_r90,remote/local,,1.39171,,1.70968,1.00577,,,1.68772,1.10407,1.52864,,,,,,,,
