@@ -201,3 +201,16 @@
 - 2026-12-04 18:34:16 [c1] prep lane on all cores
 - 2026-12-04 18:34:16 [c1] start place:zipf099_r90 (class C, est 15 min)
 - 2026-12-04 18:48:05 [c1] done place:zipf099_r90 in 13.8 min (est 15)
+- 2026-12-04 18:48:07 [c1] start analysis:zipf099_r90 (class A, est 3 min)
+- 2026-12-04 18:48:07 [c1] prep lane paused (1 job(s): analysis:zipf099_r90) for calib:zipf08_r90
+- 2026-12-04 18:48:07 [c1] start calib:zipf08_r90 (class C, est 5 min)
+- 2026-12-04 18:51:25 [c1] done calib:zipf08_r90 in 3.3 min (est 5)
+- 2026-12-04 18:51:25 [c1] prep lane resumed
+- 2026-12-04 18:51:25 [c1] start signals:zipf08_r90 (class A, est 3 min)
+- 2026-12-04 18:51:25 [c1] prep lane paused (2 job(s): analysis:zipf099_r90, signals:zipf08_r90) for counters:zipf08_r90
+- 2026-12-04 18:51:25 [c1] start counters:zipf08_r90 (class C, est 8 min)
+- 2026-12-04 18:55:35 [c1] done counters:zipf08_r90 in 4.2 min (est 8)
+- 2026-12-04 18:55:35 [c1] prep lane resumed
+- 2026-12-04 18:55:35 [c1] WARN analysis:zipf099_r90 at 7.5 min exceeds 1.5x its estimate (3 min)
+- 2026-12-04 18:55:35 [c1] prep lane confined to node-1 cores (1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63); overlapping prep jobs: analysis:zipf099_r90, signals:zipf08_r90
+- 2026-12-04 18:55:35 [c1] start pebs:zipf06_r90 (class B, est 25 min)
