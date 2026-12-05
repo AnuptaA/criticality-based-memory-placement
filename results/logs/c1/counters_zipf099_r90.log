@@ -1,0 +1,33 @@
+[2026-12-04 18:16:39] step counters W=zipf099 CID=zipf099_r90 ef=64 campaign=c1
+perf_events_check: all 6 counter events and 1 PEBS events available
+perf_probe: PASS (instructions counted: inside=X -> 250000185, inside=2X -> 500000201, inside=0 -> 168 (outside spin = 10X, X=50000000); perf 5.15)
+perf_run: zipf099_r90_r0_only_offsets_remote_CORE_A CORE_A pages:/mydata/prep/zipf099_r90/calib/only_offsets_remote.txt ef=64 t=1 mode=fifo cycles=6.72e+09 mlp=nan stall=0.524
+perf_run: zipf099_r90_r0_only_offsets_remote_CORE_B CORE_B pages:/mydata/prep/zipf099_r90/calib/only_offsets_remote.txt ef=64 t=1 mode=fifo cycles=6.73e+09 mlp=4.36 stall=nan
+perf_run: zipf099_r90_r0_only_codes_remote_CORE_A CORE_A pages:/mydata/prep/zipf099_r90/calib/only_codes_remote.txt ef=64 t=1 mode=fifo cycles=8.82e+09 mlp=nan stall=0.635
+perf_run: zipf099_r90_r0_only_codes_remote_CORE_B CORE_B pages:/mydata/prep/zipf099_r90/calib/only_codes_remote.txt ef=64 t=1 mode=fifo cycles=8.83e+09 mlp=5.01 stall=nan
+perf_run: zipf099_r90_r0_remote_CORE_A CORE_A remote ef=64 t=1 mode=fifo cycles=9.05e+09 mlp=nan stall=0.644
+perf_run: zipf099_r90_r0_remote_CORE_B CORE_B remote ef=64 t=1 mode=fifo cycles=9.05e+09 mlp=4.9 stall=nan
+perf_run: zipf099_r90_r0_local_CORE_A CORE_A local ef=64 t=1 mode=fifo cycles=6.61e+09 mlp=nan stall=0.517
+perf_run: zipf099_r90_r0_local_CORE_B CORE_B local ef=64 t=1 mode=fifo cycles=6.61e+09 mlp=4.45 stall=nan
+perf_run: zipf099_r90_r0_only_neighbors_remote_CORE_A CORE_A pages:/mydata/prep/zipf099_r90/calib/only_neighbors_remote.txt ef=64 t=1 mode=fifo cycles=6.73e+09 mlp=nan stall=0.523
+perf_run: zipf099_r90_r0_only_neighbors_remote_CORE_B CORE_B pages:/mydata/prep/zipf099_r90/calib/only_neighbors_remote.txt ef=64 t=1 mode=fifo cycles=6.73e+09 mlp=4.38 stall=nan
+perf_run: zipf099_r90_r1_only_codes_remote_CORE_A CORE_A pages:/mydata/prep/zipf099_r90/calib/only_codes_remote.txt ef=64 t=1 mode=fifo cycles=8.82e+09 mlp=nan stall=0.635
+perf_run: zipf099_r90_r1_only_codes_remote_CORE_B CORE_B pages:/mydata/prep/zipf099_r90/calib/only_codes_remote.txt ef=64 t=1 mode=fifo cycles=8.83e+09 mlp=5 stall=nan
+perf_run: zipf099_r90_r1_only_neighbors_remote_CORE_A CORE_A pages:/mydata/prep/zipf099_r90/calib/only_neighbors_remote.txt ef=64 t=1 mode=fifo cycles=6.73e+09 mlp=nan stall=0.523
+perf_run: zipf099_r90_r1_only_neighbors_remote_CORE_B CORE_B pages:/mydata/prep/zipf099_r90/calib/only_neighbors_remote.txt ef=64 t=1 mode=fifo cycles=6.73e+09 mlp=4.4 stall=nan
+perf_run: zipf099_r90_r1_remote_CORE_A CORE_A remote ef=64 t=1 mode=fifo cycles=9.05e+09 mlp=nan stall=0.644
+perf_run: zipf099_r90_r1_remote_CORE_B CORE_B remote ef=64 t=1 mode=fifo cycles=9.05e+09 mlp=4.9 stall=nan
+perf_run: zipf099_r90_r1_local_CORE_A CORE_A local ef=64 t=1 mode=fifo cycles=6.61e+09 mlp=nan stall=0.517
+perf_run: zipf099_r90_r1_local_CORE_B CORE_B local ef=64 t=1 mode=fifo cycles=6.62e+09 mlp=4.45 stall=nan
+perf_run: zipf099_r90_r1_only_offsets_remote_CORE_A CORE_A pages:/mydata/prep/zipf099_r90/calib/only_offsets_remote.txt ef=64 t=1 mode=fifo cycles=6.73e+09 mlp=nan stall=0.524
+perf_run: zipf099_r90_r1_only_offsets_remote_CORE_B CORE_B pages:/mydata/prep/zipf099_r90/calib/only_offsets_remote.txt ef=64 t=1 mode=fifo cycles=6.73e+09 mlp=4.36 stall=nan
+perf_run: zipf099_r90_r2_remote_CORE_A CORE_A remote ef=64 t=1 mode=fifo cycles=9.05e+09 mlp=nan stall=0.644
+perf_run: zipf099_r90_r2_remote_CORE_B CORE_B remote ef=64 t=1 mode=fifo cycles=9.05e+09 mlp=4.91 stall=nan
+perf_run: zipf099_r90_r2_only_offsets_remote_CORE_A CORE_A pages:/mydata/prep/zipf099_r90/calib/only_offsets_remote.txt ef=64 t=1 mode=fifo cycles=6.74e+09 mlp=nan stall=0.523
+perf_run: zipf099_r90_r2_only_offsets_remote_CORE_B CORE_B pages:/mydata/prep/zipf099_r90/calib/only_offsets_remote.txt ef=64 t=1 mode=fifo cycles=6.73e+09 mlp=4.38 stall=nan
+perf_run: zipf099_r90_r2_only_neighbors_remote_CORE_A CORE_A pages:/mydata/prep/zipf099_r90/calib/only_neighbors_remote.txt ef=64 t=1 mode=fifo cycles=6.72e+09 mlp=nan stall=0.523
+perf_run: zipf099_r90_r2_only_neighbors_remote_CORE_B CORE_B pages:/mydata/prep/zipf099_r90/calib/only_neighbors_remote.txt ef=64 t=1 mode=fifo cycles=6.72e+09 mlp=4.4 stall=nan
+perf_run: zipf099_r90_r2_only_codes_remote_CORE_A CORE_A pages:/mydata/prep/zipf099_r90/calib/only_codes_remote.txt ef=64 t=1 mode=fifo cycles=8.82e+09 mlp=nan stall=0.635
+perf_run: zipf099_r90_r2_only_codes_remote_CORE_B CORE_B pages:/mydata/prep/zipf099_r90/calib/only_codes_remote.txt ef=64 t=1 mode=fifo cycles=8.82e+09 mlp=5.01 stall=nan
+perf_run: zipf099_r90_r2_local_CORE_A CORE_A local ef=64 t=1 mode=fifo cycles=6.62e+09 mlp=nan stall=0.516
+perf_run: zipf099_r90_r2_local_CORE_B CORE_B local ef=64 t=1 mode=fifo cycles=6.61e+09 mlp=4.45 stall=nan

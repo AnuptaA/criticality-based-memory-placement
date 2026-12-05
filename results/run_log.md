@@ -182,3 +182,18 @@
 - 2026-12-04 18:00:14 [c1] start pebs:zipf099_r90 (class B, est 25 min)
 - 2026-12-04 18:00:22 [c1] pebs:zipf099_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
 - 2026-12-04 18:00 [c1] signals:gist_r90 killed by the time guard (rc -9, "30.5 min" = time paused for counters:gist_r90, which took 30.5 min vs est 15; the step had done no work). Cause: the running scheduler counts paused time against prep jobs (fix ready, applied between campaigns). Skipped: ctor:gist_r90, place:gist_r90, analysis:gist_r90, figures. No measurement lost: GIST PEBS, calibration (40 runs, all arrays at base % 4096 = 16, all verified) and counters are checkpointed. GIST main is completed after the guard fix by rerunning the c1 command at the end of c1.
+- 2026-12-04 18:13:27 [c1] done pebs:zipf099_r90 in 13.2 min (est 25)
+- 2026-12-04 18:13:27 [c1] prep lane on all cores
+- 2026-12-04 18:13:27 [c1] start calib:zipf099_r90 (class C, est 5 min)
+- 2026-12-04 18:16:39 [c1] done calib:zipf099_r90 in 3.2 min (est 5)
+- 2026-12-04 18:16:39 [c1] start signals:zipf099_r90 (class A, est 3 min)
+- 2026-12-04 18:16:39 [c1] prep lane paused (1 job(s): signals:zipf099_r90) for counters:zipf099_r90
+- 2026-12-04 18:16:39 [c1] start counters:zipf099_r90 (class C, est 8 min)
+- 2026-12-04 18:20:43 [c1] done counters:zipf099_r90 in 4.1 min (est 8)
+- 2026-12-04 18:20:43 [c1] prep lane resumed
+- 2026-12-04 18:20:43 [c1] prep lane confined to node-1 cores (1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63); overlapping prep jobs: signals:zipf099_r90
+- 2026-12-04 18:20:43 [c1] start pebs:zipf08_r90 (class B, est 25 min)
+- 2026-12-04 18:20:51 [c1] done signals:zipf099_r90 in 4.2 min (est 3)
+- 2026-12-04 18:20:51 [c1] start ctor:zipf099_r90 (class A, est 1 min)
+- 2026-12-04 18:20:52 [c1] pebs:zipf08_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
+- 2026-12-04 18:20:59 [c1] done ctor:zipf099_r90 in 0.1 min (est 1)
