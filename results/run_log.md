@@ -299,3 +299,13 @@
   - analysis: new diagnostic ranking_noise.csv (C_cal and M at 1/5/10%: PEBS samples of the marginal top-k pages, split-half Jaccard of the top-k set, same halves as split_half). No new policy, no new measurement run. Backfilled for c1's finished configurations with `analysis.py noise`.
   - machine_settings.sh: kernel.perf_cpu_time_max_percent=0, applied before c2 (after the c1 rerun), so c1 runs entirely with the default (25).
   - tests/run_all.sh: 15 passed, 0 failed.
+- 2026-12-04 21:04:02 [c1] run_all start: scope all, 79 steps
+- 2026-12-04 21:04:02 [c1] start signals:gist_r90 (class A, est 5 min)
+- 2026-12-04 21:04:02 [c1] start analysis:sift_r80 (class A, est 3 min)
+- 2026-12-04 21:04:32 [c1] done analysis:sift_r80 in 0.5 min (est 3)
+- 2026-12-04 21:04:44 [c1] done signals:gist_r90 in 0.7 min (est 5)
+- 2026-12-04 21:04:44 [c1] start ctor:gist_r90 (class A, est 1 min)
+- 2026-12-04 21:05:20 [c1] done ctor:gist_r90 in 0.6 min (est 1)
+- 2026-12-04 21:05:20 [c1] start place:gist_r90 (class C, est 26 min)
+- 2026-12-04 21:44:20 [c1] WARN place:gist_r90 at 39.0 min exceeds 1.5x its estimate (26 min)
+- 2026-12-04 21:46:30 [c1] done place:gist_r90 in 41.2 min (est 26)
