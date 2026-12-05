@@ -41,3 +41,24 @@ zipf08_r90,top 1% codes pages by M,10000,29.6027,28,c2
 zipf099_r90,all nodes,1000000,22.1293,21,c2
 zipf099_r90,top 1% codes pages by H,10000,24.461,23,c2
 zipf099_r90,top 1% codes pages by M,10000,28.2608,27,c2
+gist_r90,all nodes,1000000,12.3995,8,c3
+gist_r90,top 1% codes pages by H,11010,62.4564,52,c3
+gist_r90,top 1% codes pages by M,9556,51.6612,39,c3
+sift_r80,all nodes,1000000,22.1293,21,c3
+sift_r80,top 1% codes pages by H,10000,24.5326,23,c3
+sift_r80,top 1% codes pages by M,10000,29.6563,28,c3
+sift_r90,all nodes,1000000,22.1293,21,c3
+sift_r90,top 1% codes pages by H,10000,24.8579,23,c3
+sift_r90,top 1% codes pages by M,10000,29.9746,28,c3
+sift_r95,all nodes,1000000,22.1293,21,c3
+sift_r95,top 1% codes pages by H,10000,25.9924,25,c3
+sift_r95,top 1% codes pages by M,10000,30.0341,29,c3
+zipf06_r90,all nodes,1000000,22.1293,21,c3
+zipf06_r90,top 1% codes pages by H,10000,26.975,25,c3
+zipf06_r90,top 1% codes pages by M,10000,30.1102,29,c3
+zipf08_r90,all nodes,1000000,22.1293,21,c3
+zipf08_r90,top 1% codes pages by H,10000,25.5406,24,c3
+zipf08_r90,top 1% codes pages by M,10000,29.6805,28,c3
+zipf099_r90,all nodes,1000000,22.1293,21,c3
+zipf099_r90,top 1% codes pages by H,10000,24.461,23,c3
+zipf099_r90,top 1% codes pages by M,10000,28.3578,27,c3

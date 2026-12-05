@@ -629,3 +629,11 @@
 - 2026-12-05 10:57:40 [c3] start place:sift_r95 (class C, est 15 min)
 - 2026-12-05 11:11:25 [c3] done place:sift_r95 in 13.7 min (est 15)
 - 2026-12-05 11:11:25 [c3] prep lane resumed
+- 2026-12-05 11:11:26 [c3] start analysis:sift_r95 (class A, est 3 min)
+- 2026-12-05 11:11:38 [c3] done analysis:sift_r80 in 0.5 min (est 3)
+- 2026-12-05 11:12:00 [c3] done analysis:sift_r95 in 0.6 min (est 3)
+- 2026-12-05 11:12:00 [c3] start figures (class A, est 3 min)
+- 2026-12-05 11:12:24 [c3] done figures in 0.4 min (est 3)
+- 2026-12-05 11:12:24 [c3] run_all finished: 0 failed, 0 skipped
+- 2026-12-05 11:12 [c3] campaign c3 finished (started 05:55; 0 failed, 0 skipped). G5 latency_only (chase remote 168.8 ns, local 106.0 ns). All 7 PEBS steps passed verify on the first main run, perf_event_max_sample_rate 100000 throughout, no throttling or lost samples. Time-guard warnings only (calib/counters/place gist_r90, same durations as c1 and c2).
+- 2026-12-05 11:13 exp/aggregate.py: 3 campaigns (c1, c2, c3), 17 tables -> results/csv/.
