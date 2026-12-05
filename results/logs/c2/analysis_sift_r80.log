@@ -2,3 +2,5 @@
 /users/Anupta/repo/exp/analysis.py:424: UserWarning: Boolean Series key will be reindexed to match DataFrame index.
   sk = hd[hd.target == 0.9][hd.workload.isin(["sift", "zipf06", "zipf08", "zipf099"])].copy()
 analysis c2/sift_r80: counters.csv, cost_per_miss.csv, rank_agreement.csv, ranking_noise.csv, misses_per_access.csv, value_per_access.csv, hub_check.csv, latency.csv, headroom.csv, captured_share.csv, headroom_vs_captured.csv, pebs_validation.csv, trace_validation.csv
+/users/Anupta/repo/exp/figures.py:56: UserWarning: Creating legend with loc="best" can be slow with large amounts of data.
+  fig.savefig(os.path.join(d, f"{name}.{ext}"), dpi=200 if ext == "png" else None)

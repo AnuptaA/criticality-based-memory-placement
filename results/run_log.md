@@ -466,3 +466,5 @@
 - 2026-12-05 02:54:04 [c2] done ctor:sift_r95 in 0.1 min (est 1)
 - 2026-12-05 02:54:04 [c2] prep lane paused (1 job(s): analysis:sift_r80) for place:sift_r95
 - 2026-12-05 02:54:04 [c2] start place:sift_r95 (class C, est 15 min)
+- 2026-12-05 03:07:49 [c2] done place:sift_r95 in 13.7 min (est 15)
+- 2026-12-05 03:07:49 [c2] prep lane resumed

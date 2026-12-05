@@ -325,3 +325,19 @@ repeat 0: mean 302.3 us  qps 3308  recall@10 0.9675
 layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
 repeat 0: mean 224.2 us  qps 4459  recall@10 0.9675
 layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 303.4 us  qps 3296  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 302.8 us  qps 3302  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 297.2 us  qps 3364  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 312.1 us  qps 3203  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 304.4 us  qps 3285  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 297.8 us  qps 3357  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 305.0 us  qps 3278  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 309.9 us  qps 3226  recall@10 0.9675
+collect_runs: 170 rows -> /users/Anupta/repo/results/campaigns/c2/sift_r95/placement_runs.csv
