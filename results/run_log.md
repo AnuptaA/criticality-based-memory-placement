@@ -285,3 +285,7 @@
 - 2026-12-04 20:36:50 [c1] start place:sift_r95 (class C, est 15 min)
 - 2026-12-04 20:50:37 [c1] done place:sift_r95 in 13.8 min (est 15)
 - 2026-12-04 20:50:37 [c1] prep lane resumed
+- 2026-12-04 20:50:38 [c1] KILL analysis:sift_r80 at 21.4 min (3x estimate 3 min)
+- 2026-12-04 20:50:38 [c1] FAILED analysis:sift_r80 (rc -9) after 21.4 min; log results/logs/c1/analysis_sift_r80.log
+- 2026-12-04 20:50:38 [c1] skipped (dependency failed): analysis:gist_r90, ctor:gist_r90, figures, place:gist_r90
+- 2026-12-04 20:50:38 [c1] start analysis:sift_r95 (class A, est 3 min)
