@@ -24,6 +24,7 @@ static const char* USAGE =
         "         [--per-query-out CSV.GZ] [--load-only] [--verify-ranges] [--tag STR]\n";
 
 int main(int argc, char** argv) {
+    fixed_mmap_threshold();  // own page-aligned mapping per index array (faiss_info.h)
     Args a(argc, argv,
            {"index", "data", "ef", "k", "threads", "queries", "nq", "repeats", "warmup", "search-mode", "placement",
             "perf-ctl", "layout", "out", "per-query-out", "tag", "warmup-queries"},
@@ -80,6 +81,7 @@ int main(int argc, char** argv) {
     double load_s = (now_ns() - t_load0) / 1e9;
     if ((size_t)index->d != d) fatal("query dim != index dim");
     auto regions = index_regions(index);
+    report_layout(regions);
     std::string layout_path = a.str("layout", out + ".layout.json");
     write_file(layout_path, layout_json(regions, (long)getpid()));
 

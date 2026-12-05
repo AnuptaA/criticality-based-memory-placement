@@ -8,6 +8,7 @@
 using namespace hc;
 
 int main(int argc, char** argv) {
+    fixed_mmap_threshold();  // own page-aligned mapping per index array (faiss_info.h)
     Args a(argc, argv, {"index", "out-dir"});
     std::string dir = a.req("out-dir");
     auto* h = load_hnsw(a.req("index"));

@@ -3,6 +3,10 @@
 //   t11_convert            run the checks, print PASS/FAIL, exit 0/1
 //   t11_convert --dump F   also write "mod offset page" lines for the Python
 //                          cross-check of analysis_lib.page_of
+//   t11_convert --shared-numa   (2 NUMA nodes) place and verify two arrays that
+//                          share a 4 KB page; the verifier must accept it
+#include <numa.h>
+
 #include <cstdio>
 #include <set>
 #include <string>
@@ -33,7 +37,44 @@ static ByteRange ref_page_range(size_t p, size_t mod, size_t bytes) {
     return br;
 }
 
+// Two arrays sharing one 4 KB page: "levels" ends and "offsets" starts in the same page.
+static std::vector<Region> shared_pair(uintptr_t base) {
+    const size_t ps = page_size();
+    Region lv, of;
+    lv.name = "levels";
+    lv.base = base + 3008;
+    lv.bytes = 3 * ps;  // ends 3008 + 3*ps - 1 -> last page = page 3 of the block
+    lv.elem_size = 4;
+    lv.ranked = false;
+    of.name = "offsets";
+    of.base = lv.base + lv.bytes;  // starts in that same page
+    of.bytes = 4 * ps;
+    of.elem_size = 8;
+    return {lv, of};
+}
+
+static int shared_numa() {
+    const size_t ps = page_size();
+    if (numa_available() < 0 || numa_num_configured_nodes() < 2) {
+        printf("t11_convert --shared-numa: needs 2 NUMA nodes\n");
+        return 77;
+    }
+    char* blk = (char*)numa_alloc_onnode(10 * ps, 0);
+    for (size_t i = 0; i < 10 * ps; i += 64) blk[i] = 1;
+    auto regs = shared_pair((uintptr_t)blk);
+    PageList pl;
+    pl.ranges = {ByteRange{"offsets", 0, 100}};  // first page of offsets = last page of levels
+    PlaceReport rep;
+    place(regs, "pages:x", &pl, rep);
+    std::vector<std::string> mism;
+    size_t bad = verify(regs, "pages:x", &pl, rep, &mism);
+    numa_free(blk, 10 * ps);
+    printf("t11_convert --shared-numa: %zu mismatches%s\n", bad, bad ? (" (" + mism[0] + ")").c_str() : "");
+    return bad ? 1 : 0;
+}
+
 int main(int argc, char** argv) {
+    if (argc == 2 && std::string(argv[1]) == "--shared-numa") return shared_numa();
     const size_t ps = page_size();
     const size_t bytes = 300 * ps + 123;
     const std::vector<size_t> mods = {0, 16, 2048, 4095};
@@ -93,6 +134,25 @@ int main(int argc, char** argv) {
         if (pg.empty() || pg[0] != page_of_offset(C, v * 512)) {
             fails++;
             fprintf(stderr, "FAIL vector v=%zu\n", v);
+        }
+    }
+    // Shared page: expected on node 0 for both arrays when either array's list covers it.
+    {
+        auto regs = shared_pair(0x7f0000100000ull);
+        PageList pl;
+        pl.ranges = {ByteRange{"offsets", 0, 100}};
+        auto e = expected_nodes(regs, "pages:x", &pl);
+        const auto &lv = e["levels"], &of = e["offsets"];
+        checks++;
+        if (!(lv.size() == 4 && lv[0] == 1 && lv[1] == 1 && lv[2] == 1 && lv[3] == 0 && of[0] == 0 && of[1] == 1)) {
+            fails++;
+            fprintf(stderr, "FAIL shared page: levels %d%d%d%d offsets %d%d\n", lv[0], lv[1], lv[2], lv[3], of[0], of[1]);
+        }
+        auto el = expected_nodes(regs, "local", nullptr), er = expected_nodes(regs, "remote", nullptr);
+        checks++;
+        if (el["levels"][3] != 0 || er["levels"][3] != 1 || er["offsets"][0] != 1) {
+            fails++;
+            fprintf(stderr, "FAIL shared page local/remote\n");
         }
     }
     if (argc == 3 && std::string(argv[1]) == "--dump") {

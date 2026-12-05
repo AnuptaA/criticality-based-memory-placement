@@ -6,6 +6,7 @@
 #include <faiss/IndexHNSW.h>
 #include <faiss/index_io.h>
 #include <faiss/utils/simd_levels.h>
+#include <malloc.h>
 #include <omp.h>
 #include <sched.h>
 
@@ -43,7 +44,14 @@ inline JObj faiss_build_info() {
     return o;
 }
 
+// Each large index array in its own page-aligned mapping (base % 4096 = 16, glibc's chunk header).
+// A fixed mmap threshold turns off glibc's dynamic adjustment, which otherwise lets large arrays
+// come from the heap, next to each other: a 4 KB page shared by two arrays and a base % 4096 that
+// varies from process to process. Called first in every binary that loads the index.
+inline void fixed_mmap_threshold() { mallopt(M_MMAP_THRESHOLD, 128 * 1024); }
+
 inline faiss::IndexHNSW* load_hnsw(const std::string& path) {
+    fixed_mmap_threshold();  // before the index arrays are allocated
     if (!file_exists(path)) fatal("index not found: " + path);
     faiss::Index* idx = faiss::read_index(path.c_str());
     auto* h = dynamic_cast<faiss::IndexHNSW*>(idx);
@@ -64,6 +72,18 @@ inline std::vector<Region> index_regions(faiss::IndexHNSW* h) {
             true};
     r[3] = {"levels", (uintptr_t)h->hnsw.levels.data(), h->hnsw.levels.size() * sizeof(int), sizeof(int), false};
     return r;
+}
+
+// Log base % 4096 of every array (stderr, i.e. the step log); warn when a ranked array is not
+// page-aligned as expected (16).
+inline void report_layout(const std::vector<Region>& regions) {
+    std::string s = "layout: base % 4096";
+    for (auto& r : regions) s += " " + r.name + "=" + std::to_string(base_mod_page(r));
+    fprintf(stderr, "%s\n", s.c_str());
+    for (auto& r : regions)
+        if (r.ranked && base_mod_page(r) != 16)
+            fprintf(stderr, "WARN: ranked array %s base %% 4096 = %zu (expected 16: own page-aligned mapping)\n",
+                    r.name.c_str(), base_mod_page(r));
 }
 
 inline std::string cum_nb_json(faiss::IndexHNSW* h) {

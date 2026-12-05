@@ -199,15 +199,33 @@ static std::set<std::pair<std::string, size_t>> failed_set(const PlaceReport& re
     return std::set<std::pair<std::string, size_t>>(rep.failed_pages.begin(), rep.failed_pages.end());
 }
 
+std::map<std::string, std::vector<int>> expected_nodes(const std::vector<Region>& regions, const std::string& mode,
+                                                       const PageList* pl) {
+    const size_t ps = page_size();
+    const bool pages_mode = mode.rfind("pages:", 0) == 0 && pl;
+    std::set<uintptr_t> listed;  // virtual page numbers some region's list moves to node 0
+    if (pages_mode)
+        for (auto& r : regions)
+            for (size_t p : ranges_to_pages(r, pl->ranges)) listed.insert(r.base / ps + p);
+    std::map<std::string, std::vector<int>> out;
+    for (auto& r : regions) {
+        std::vector<int> e(n_pages(r), mode == "local" ? 0 : 1);
+        if (pages_mode)
+            for (size_t p = 0; p < e.size(); p++)
+                if (listed.count(r.base / ps + p)) e[p] = 0;
+        out[r.name] = std::move(e);
+    }
+    return out;
+}
+
 size_t verify(const std::vector<Region>& regions, const std::string& mode, const PageList* pl, PlaceReport& rep,
               std::vector<std::string>* mismatches) {
     auto nodes = query_nodes(regions);
     auto failed = failed_set(rep);
+    auto exp_all = expected_nodes(regions, mode, pl);
     size_t bad = 0;
     for (auto& r : regions) {
-        std::vector<int> expected(n_pages(r), mode == "local" ? 0 : 1);
-        if (mode.rfind("pages:", 0) == 0 && pl)
-            for (size_t p : ranges_to_pages(r, pl->ranges)) expected[p] = 0;
+        const std::vector<int>& expected = exp_all[r.name];
         ArrayStatus as;
         as.pages = expected.size();
         auto& got = nodes[r.name];

@@ -74,6 +74,13 @@ struct PlaceReport {
 // Appends per-page failures to rep.
 void move_region_pages(const Region& r, const std::vector<size_t>& pages, int node, PlaceReport& rep);
 
+// Expected node of every page of every region after `mode` (map region name -> per-page node).
+// Decided per virtual page across all regions: a page shared by two regions (one array ending and
+// the next starting in the same 4 KB page) is expected on node 0 if any region's list covers it,
+// because place() moves every listed page to node 0 after moving everything to node 1.
+std::map<std::string, std::vector<int>> expected_nodes(const std::vector<Region>& regions, const std::string& mode,
+                                                       const PageList* pl);
+
 // mode: "local" | "remote" | "pages:<file>". Returns false on a usage error.
 // Caller must check numa_node_count() >= 2 for remote/pages.
 bool place(const std::vector<Region>& regions, const std::string& mode, const PageList* pl,

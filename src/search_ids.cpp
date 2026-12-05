@@ -12,6 +12,7 @@
 using namespace hc;
 
 int main(int argc, char** argv) {
+    fixed_mmap_threshold();  // own page-aligned mapping per index array (faiss_info.h)
     Args a(argc, argv, {"index", "data", "ef", "k", "threads", "queries", "nq", "search-mode", "ids-out", "info-out"});
     std::string data = a.req("data"), qset = a.str("queries", "query"), mode = a.str("search-mode", "batched");
     int ef = (int)a.num("ef", 64), k = (int)a.num("k", 10), threads = (int)a.num("threads", 1);

@@ -60,6 +60,7 @@ struct QSummary {
 };
 
 int main(int argc, char** argv) {
+    fixed_mmap_threshold();  // own page-aligned mapping per index array (faiss_info.h)
     Args a(argc, argv, {"index", "data", "queries", "nq", "ef", "k", "threads", "out-dir", "f"});
     const std::string data = a.req("data"), dir = a.req("out-dir"), qset = a.str("queries", "learn");
     const int ef = (int)a.num("ef", 64), k = (int)a.num("k", 10), threads = (int)a.num("threads", 1);
@@ -76,6 +77,7 @@ int main(int argc, char** argv) {
         fatal("trace hooks cover only the bounded-queue SM_DEFAULT search path");
     const size_t n = index->ntotal;
     auto regions = index_regions(index);
+    report_layout(regions);
     write_file(dir + "/layout.json", layout_json(regions, getpid()));
 
     auto cpus = pin_threads(threads);

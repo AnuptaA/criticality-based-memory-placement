@@ -28,6 +28,7 @@ Evaluation queries are never used for rankings, ef selection, sampling-period tu
 - **Page universe:** every 4 KB page of the arrays `codes`, `neighbors` and `offsets`. `levels` moves with the index but is not ranked.
 - **Page lists:** byte ranges within each array (`array byte_start byte_end page_index_ref`). Each process converts them to its own pages, so page identity survives different allocation offsets (test T11).
 - **Placement:** all other process memory (query buffers, result and candidate heaps, visited table) stays on node 0 in every configuration, so differences come from the index alone.
+- **Allocation layout:** every binary that loads the index fixes glibc's mmap threshold at 128 KiB at startup. Each index array then gets its own page-aligned mapping (base % 4096 = 16), so no 4 KB page holds bytes of two arrays. Every process logs base % 4096 per array and warns if a ranked array is not at 16.
 
 **Read attribution:**
 - A vector read of node v goes to the page holding `codes[v·s]`, with s = 512 B (SIFT) or 3840 B (GIST).
@@ -160,7 +161,7 @@ The TOR group runs in every counter run, whatever the G5 outcome, so the per-arr
 Each placement run does the following:
 1. Start a fresh process and load the index on node 0.
 2. Move every index page to node 1, then move the listed pages back.
-3. Verify every page's node; a mismatch stops at gate G3.
+3. Verify every page's node; a mismatch stops at gate G3. The expected node is decided per page across all arrays: a page shared by two arrays is expected on node 0 if either array's list covers it.
 4. Warm up with 1,000 **training** queries.
 5. Time each evaluation query individually on one thread.
 
