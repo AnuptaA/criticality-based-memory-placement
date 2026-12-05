@@ -346,3 +346,9 @@
 - 2026-12-04 23:17:25 [c2] start analysis:sift_r90 (class A, est 3 min)
 - 2026-12-04 23:17:25 [c2] prep lane paused (1 job(s): analysis:sift_r90) for calib:gist_r90
 - 2026-12-04 23:17:25 [c2] start calib:gist_r90 (class C, est 13 min)
+- 2026-12-04 23:36:57 [c2] WARN calib:gist_r90 at 19.5 min exceeds 1.5x its estimate (13 min)
+- 2026-12-04 23:43:43 [c2] done calib:gist_r90 in 26.3 min (est 13)
+- 2026-12-04 23:43:43 [c2] prep lane resumed
+- 2026-12-04 23:43:43 [c2] start signals:gist_r90 (class A, est 5 min)
+- 2026-12-04 23:43:43 [c2] prep lane paused (2 job(s): analysis:sift_r90, signals:gist_r90) for counters:gist_r90
+- 2026-12-04 23:43:43 [c2] start counters:gist_r90 (class C, est 15 min)
