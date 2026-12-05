@@ -513,3 +513,16 @@
 - 2026-12-05 07:46:16 [c3] start signals:gist_r90 (class A, est 5 min)
 - 2026-12-05 07:46:16 [c3] prep lane paused (2 job(s): analysis:sift_r90, signals:gist_r90) for counters:gist_r90
 - 2026-12-05 07:46:16 [c3] start counters:gist_r90 (class C, est 15 min)
+- 2026-12-05 08:08:48 [c3] WARN counters:gist_r90 at 22.5 min exceeds 1.5x its estimate (15 min)
+- 2026-12-05 08:16:46 [c3] done counters:gist_r90 in 30.5 min (est 15)
+- 2026-12-05 08:16:46 [c3] prep lane resumed
+- 2026-12-05 08:16:46 [c3] prep lane confined to node-1 cores (1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63); overlapping prep jobs: analysis:sift_r90, signals:gist_r90
+- 2026-12-05 08:16:46 [c3] start pebs:zipf099_r90 (class B, est 25 min)
+- 2026-12-05 08:16:55 [c3] pebs:zipf099_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
+- 2026-12-05 08:17:04 [c3] done analysis:sift_r90 in 0.3 min (est 3)
+- 2026-12-05 08:17:28 [c3] done signals:gist_r90 in 0.7 min (est 5)
+- 2026-12-05 08:17:28 [c3] start ctor:gist_r90 (class A, est 1 min)
+- 2026-12-05 08:18:04 [c3] done ctor:gist_r90 in 0.6 min (est 1)
+- 2026-12-05 08:23:43 [c3] done pebs:zipf099_r90 in 6.9 min (est 25)
+- 2026-12-05 08:23:43 [c3] prep lane on all cores
+- 2026-12-05 08:23:43 [c3] start place:gist_r90 (class C, est 26 min)
