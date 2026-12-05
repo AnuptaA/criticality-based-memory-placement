@@ -1,0 +1,2 @@
+config,period,nq,samples_ranked,sampled_misses_per_query,throttle_events,lost_events,lost_samples,split_half_spearman,spearman_brown,counted_remote_dram_per_query,sampled_over_counted
+sift_r80,218,1600000,1.2151e+07,1655.57,0,0,0,0.905041,0.950154,1697.7,0.975188

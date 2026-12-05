@@ -1,0 +1,4 @@
+config,set,nodes,indeg_mean,indeg_median
+sift_r80,all nodes,1000000,22.1293,21
+sift_r80,top 1% codes pages by H,10000,24.5326,23
+sift_r80,top 1% codes pages by M,10000,29.6563,28
