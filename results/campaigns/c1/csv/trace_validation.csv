@@ -1,3 +1,4 @@
 config,nq,traced_vec_reads,ndis_plus_nq,vec_ok,traced_expansions,nhops,exp_ok
 sift_r90,100000,77451360,77451360,True,4458755,4458755,True
+zipf08_r90,100000,138951021,138951021,True,7627752,7627752,True
 zipf099_r90,100000,140716397,140716397,True,7618444,7618444,True

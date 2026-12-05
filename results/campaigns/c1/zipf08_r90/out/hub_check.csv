@@ -1,0 +1,4 @@
+config,set,nodes,indeg_mean,indeg_median
+zipf08_r90,all nodes,1000000,22.1293,21
+zipf08_r90,top 1% codes pages by H,10000,25.5406,24
+zipf08_r90,top 1% codes pages by M,10000,29.39,28
