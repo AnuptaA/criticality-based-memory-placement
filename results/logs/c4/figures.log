@@ -1,0 +1,2 @@
+[2026-12-05 14:18:07] step figures W= CID= ef=? campaign=c4
+figures: 16 written to /users/Anupta/repo/figures (placement/headroom_gist_r90, placement/headroom_sift_r90, placement/headroom_all, value/value_per_access, value/value_per_access_aol, value/misses_per_access_gist_r90, value/misses_per_access_sift_r90, ranking/rank_agreement_gist_r90, ranking/rank_agreement_sift_r90, captured/captured_share_gist_r90, captured/captured_share_sift_r90, captured/headroom_vs_captured, counters/counters, ablation/ablation_skew, ablation/ablation_recall, setup/chase)

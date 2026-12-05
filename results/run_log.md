@@ -683,3 +683,11 @@
 - 2026-12-05 13:35:51 [c4] start place:gist_r90 (class C, est 26 min)
 - 2026-12-05 14:14:52 [c4] WARN place:gist_r90 at 39.0 min exceeds 1.5x its estimate (26 min)
 - 2026-12-05 14:16:58 [c4] done place:gist_r90 in 41.1 min (est 26)
+- 2026-12-05 14:16:59 [c4] start analysis:gist_r90 (class A, est 5 min)
+- 2026-12-05 14:18:07 [c4] done analysis:gist_r90 in 1.1 min (est 5)
+- 2026-12-05 14:18:07 [c4] start figures (class A, est 3 min)
+- 2026-12-05 14:18:19 [c4] done figures in 0.2 min (est 3)
+- 2026-12-05 14:18:19 [c4] run_all finished: 0 failed, 0 skipped
+- 2026-12-05 14:18 [c4] campaign c4 finished (scope main, started 11:13; 0 failed, 0 skipped). G5 latency_only (chase remote 168.2 ns, local 107.1 ns). Both PEBS steps passed verify on the first main run, perf_event_max_sample_rate 100000, no throttling or lost samples. Time-guard warnings only (calib/counters/place gist_r90, same durations as c1-c3).
+- 2026-12-05 14:20 exp/aggregate.py: 4 campaigns (c1-c4; c4 main scope only), 17 tables -> results/csv/.
+- 2026-12-05 14:20 planned runs complete. Machine left idle; raw data kept on /mydata (c1-c4). No further campaigns scheduled.

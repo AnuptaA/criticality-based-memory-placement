@@ -1,2 +1,2 @@
 g5_outcome,local_ns,remote_ns,ratio,local_ns_se,remote_ns_se,ratio_se,local_ns_sd,remote_ns_sd,ratio_sd,local_ns_min,remote_ns_min,ratio_min,local_ns_max,remote_ns_max,ratio_max,campaigns
-latency_only,106.1,169.367,1.59639,0.608276,0.2848,0.00907261,1.05357,0.493288,0.0157142,105.1,168.8,1.58302,107.2,169.7,1.6137,3
+latency_only,106.35,169.075,1.58992,0.497494,0.354436,0.00911444,0.994987,0.708872,0.0182289,105.1,168.2,1.57049,107.2,169.7,1.6137,4

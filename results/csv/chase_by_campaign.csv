@@ -2,3 +2,4 @@ local_ns,remote_ns,ratio,g5_outcome,campaign
 105.1,169.6,1.6137,latency_only,c1
 107.2,169.7,1.58302,latency_only,c2
 106,168.8,1.59245,latency_only,c3
+107.1,168.2,1.57049,latency_only,c4

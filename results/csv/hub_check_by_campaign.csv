@@ -62,3 +62,9 @@ zipf08_r90,top 1% codes pages by M,10000,29.6805,28,c3
 zipf099_r90,all nodes,1000000,22.1293,21,c3
 zipf099_r90,top 1% codes pages by H,10000,24.461,23,c3
 zipf099_r90,top 1% codes pages by M,10000,28.3578,27,c3
+gist_r90,all nodes,1000000,12.3995,8,c4
+gist_r90,top 1% codes pages by H,11010,62.4564,52,c4
+gist_r90,top 1% codes pages by M,9560,51.7797,40,c4
+sift_r90,all nodes,1000000,22.1293,21,c4
+sift_r90,top 1% codes pages by H,10000,24.8579,23,c4
+sift_r90,top 1% codes pages by M,10000,29.8375,28,c4
