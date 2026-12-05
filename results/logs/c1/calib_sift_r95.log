@@ -1,0 +1,82 @@
+[2026-12-04 20:29:16] step calib W=sift CID=sift_r95 ef=64 campaign=c1
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 309.4 us  qps 3231  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 313.6 us  qps 3188  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 229.7 us  qps 4352  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 234.3 us  qps 4267  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 308.5 us  qps 3240  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 226.6 us  qps 4412  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 304.6 us  qps 3282  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 229.9 us  qps 4349  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 234.2 us  qps 4269  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 304.6 us  qps 3282  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 310.0 us  qps 3225  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 307.2 us  qps 3255  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 230.3 us  qps 4340  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 313.7 us  qps 3188  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 230.0 us  qps 4348  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 226.2 us  qps 4419  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 308.2 us  qps 3244  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 226.4 us  qps 4415  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 309.4 us  qps 3232  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 234.3 us  qps 4268  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 304.8 us  qps 3281  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 229.8 us  qps 4350  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 314.0 us  qps 3184  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 230.2 us  qps 4343  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 226.3 us  qps 4419  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 304.7 us  qps 3282  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 230.0 us  qps 4347  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 309.0 us  qps 3235  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 313.7 us  qps 3187  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 234.4 us  qps 4266  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 309.3 us  qps 3233  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 229.9 us  qps 4348  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 234.2 us  qps 4269  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 308.5 us  qps 3241  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 230.3 us  qps 4341  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 314.1 us  qps 3183  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 309.0 us  qps 3236  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 304.8 us  qps 3280  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 226.0 us  qps 4424  recall@10 nan
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 230.1 us  qps 4344  recall@10 nan
+collect_runs: 40 rows -> /users/Anupta/repo/results/campaigns/c1/sift_r95/calib_runs.csv

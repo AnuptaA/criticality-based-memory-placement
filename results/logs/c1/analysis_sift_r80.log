@@ -1,0 +1,4 @@
+[2026-12-04 20:36:32] step analysis W=sift CID=sift_r80 ef=20 campaign=c1
+/users/Anupta/repo/exp/analysis.py:363: UserWarning: Boolean Series key will be reindexed to match DataFrame index.
+  sk = hd[hd.target == 0.9][hd.workload.isin(["sift", "zipf06", "zipf08", "zipf099"])].copy()
+analysis c1/sift_r80: counters.csv, cost_per_miss.csv, rank_agreement.csv, misses_per_access.csv, value_per_access.csv, hub_check.csv, latency.csv, headroom.csv, captured_share.csv, headroom_vs_captured.csv, pebs_validation.csv, trace_validation.csv
