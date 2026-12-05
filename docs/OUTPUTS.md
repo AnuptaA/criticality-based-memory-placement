@@ -80,8 +80,9 @@ A separate follow-up on SIFT main (`exp/pooled.py`). It has no `csv/` directory,
 | File | Contents |
 |---|---|
 | `signals.csv.gz`, `signals.manifest.json` | per page: `H, C_proxy`, pooled `samples`, `M, C_cal` (c4's own), `M_pool, C_cal_pool`. The manifest has the periods, nq, per-campaign and mean w(a), and Spearman of H against each signal. |
-| `place_policies.txt`, `placement_runs.csv` | the placement step (`exp/steps.sh place`, campaign `pooled`). It has the same protocol and round seeds as the campaigns: 10 interleaved rounds of H, M, C_cal (c4's lists, byte-identical) and M_pool, C_cal_pool at 1/5/10%, plus the local and remote bounds. |
-| `out/latency.csv`, `out/headroom.csv` | the same columns as outputs 9 and 10. `diff_vs_H ± diff_vs_H_se` is paired within rounds against H (c4's H list). |
+| `place_policies.txt`, `placement_runs.csv` | the placement step (`exp/steps.sh place`, campaign `pooled`). It uses the campaigns' protocol: interleaved rounds (20, in two batches; see below) of H, M, C_cal (c4's lists, byte-identical) and M_pool, C_cal_pool at 1/5/10%, plus the local and remote bounds. |
+| `out/latency.csv`, `out/headroom.csv` | the same columns as outputs 9 and 10, over every round in `placement_runs.csv`. `diff_vs_H ± diff_vs_H_se` is paired within rounds against H (c4's H list). |
+| `out/{latency,headroom}_batch1.csv`, `out/{latency,headroom}_batch2.csv` | the same, for each batch alone (`pooled.py report --rounds LO-HI --tag T`). Batch 1 is rounds 0–9 (round seeds 3000–3009, as in the campaigns). Batch 2 is rounds 10–19 (`PLACE_ROUNDS=20`; the step skips rounds already done, seeds 3010–3019). `out/headroom.csv` combines all 20 rounds and keeps every run. |
 | `out/ranking_noise_pooled.csv` | per pooled signal and budget: `k`; `split_half_jaccard`, the top-k Jaccard between the signal rebuilt from c1+c2 and from c3+c4 (a split by campaign, not the binomial halves of output 5b); `kth_samples` and `marginal_samples_min/median`, the pooled samples at the top-k boundary; `jaccard_vs_ref`, the overlap with c4's own M or C_cal top-k; `jaccard_vs_H`. |
 
 ## Figures: `figures/<topic>/<name>.{pdf,png}`

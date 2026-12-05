@@ -17,8 +17,8 @@ Usage:
   pooled.py build  --config CID --campaigns c1,c2,c3,c4 --ref c4 --halves c1+c2:c3+c4 --raw DIR
       writes DIR/signals.csv (+ .manifest.json), results/campaigns/pooled/CID/signals.csv.gz,
       signals.manifest.json and out/ranking_noise_pooled.csv
-  pooled.py report --config CID
-      reads results/campaigns/pooled/CID/placement_runs.csv, writes out/latency.csv, out/headroom.csv
+  pooled.py report --config CID [--rounds LO-HI --tag T]
+      reads results/campaigns/pooled/CID/placement_runs.csv, writes out/latency[_T].csv, out/headroom[_T].csv
 """
 import argparse
 import json
@@ -136,14 +136,21 @@ def build(a):
 
 
 def report(a):
+    """Headroom from placement_runs.csv, over every round or only rounds LO-HI (--rounds); --tag adds a
+    file-name suffix (headroom_<tag>.csv)."""
     R = os.path.join(RES, "campaigns", "pooled", a.config)
-    lat, hd, cv = an.headroom_stats(pd.read_csv(os.path.join(R, "placement_runs.csv")))
-    for name, d in (("latency.csv", lat), ("headroom.csv", hd)):
+    runs = pd.read_csv(os.path.join(R, "placement_runs.csv"))
+    if a.rounds:
+        lo, hi = (int(x) for x in a.rounds.split("-"))
+        runs = runs[runs["round"].between(lo, hi)]
+    lat, hd, cv = an.headroom_stats(runs)
+    sfx = f"_{a.tag}" if a.tag else ""
+    for name, d in ((f"latency{sfx}.csv", lat), (f"headroom{sfx}.csv", hd)):
         d = d.copy()
         d.insert(0, "config", a.config)
         d.to_csv(os.path.join(R, "out", name), index=False, float_format="%.6g")
     hd = hd.assign(sig_2se=(hd.diff_vs_H.abs() > 2 * hd.diff_vs_H_se))
-    print(f"bounds CV: local {cv['local']:.4f}, remote {cv['remote']:.4f}")
+    print(f"rounds {sorted(runs['round'].unique().tolist())}; bounds CV: local {cv['local']:.4f}, remote {cv['remote']:.4f}")
     print(hd.to_string(index=False))
 
 
@@ -155,6 +162,8 @@ def main(argv=None):
     ap.add_argument("--ref", default="c4")
     ap.add_argument("--halves", default="c1+c2:c3+c4")
     ap.add_argument("--raw")
+    ap.add_argument("--rounds", help="report: only rounds LO-HI, e.g. 10-19")
+    ap.add_argument("--tag", help="report: output file suffix")
     a = ap.parse_args(argv)
     try:
         build(a) if a.cmd == "build" else report(a)
