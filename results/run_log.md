@@ -289,3 +289,13 @@
 - 2026-12-04 20:50:38 [c1] FAILED analysis:sift_r80 (rc -9) after 21.4 min; log results/logs/c1/analysis_sift_r80.log
 - 2026-12-04 20:50:38 [c1] skipped (dependency failed): analysis:gist_r90, ctor:gist_r90, figures, place:gist_r90
 - 2026-12-04 20:50:38 [c1] start analysis:sift_r95 (class A, est 3 min)
+- 2026-12-04 20:50 [c1] analysis:sift_r80 killed by the time guard (rc -9, "21.4 min", of which about 20 min were paused for calib:sift_r95, counters:sift_r95 and place:sift_r95). The step had written its per-configuration outputs. Same cause as signals:gist_r90 (paused time counted against prep jobs). It reruns with GIST main after the guard fix, before c2. No measurement is affected.
+- 2026-12-04 20:51:09 [c1] done analysis:sift_r95 in 0.5 min (est 3)
+- 2026-12-04 20:51:09 [c1] run_all finished: 2 failed, 4 skipped
+- 2026-12-04 21:12 [c1] scheduled c1 steps finished at 20:51 (2 failed: the time-guard kills of signals:gist_r90 and analysis:sift_r80; 4 skipped dependents: ctor/place/analysis gist_r90, figures).
+- 2026-12-04 21:12 code merged into main at a1929a0 (between the scheduled c1 steps and the c1 rerun; no measurement step running):
+  - scheduler: paused time no longer counts towards a prep job's time guard (T14 case 2b). Changes no measured quantity.
+  - parse_perf.py: faster chunked/parallel parser. Identity check on c1's GIST perf.data (8.9 GB): pages.csv and nodes.csv byte-identical to the original parse, and every parser-written summary value identical; 9.2 min vs about 66 min. Used from c2 on (c1 has no PEBS step left).
+  - analysis: new diagnostic ranking_noise.csv (C_cal and M at 1/5/10%: PEBS samples of the marginal top-k pages, split-half Jaccard of the top-k set, same halves as split_half). No new policy, no new measurement run. Backfilled for c1's finished configurations with `analysis.py noise`.
+  - machine_settings.sh: kernel.perf_cpu_time_max_percent=0, applied before c2 (after the c1 rerun), so c1 runs entirely with the default (25).
+  - tests/run_all.sh: 15 passed, 0 failed.
