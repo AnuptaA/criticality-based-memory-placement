@@ -1,0 +1,46 @@
+{
+ "ef": 256,
+ "event": "remote_miss",
+ "events": {
+  "mem_load_l3_miss_retired.remote_dram:pp": 139259257
+ },
+ "layout": "/mydata/campaigns/c2/gist_r90/pebs/remote_miss.layout.json",
+ "lines": 139259257,
+ "lost_events": 0,
+ "lost_in_chunks": 0,
+ "lost_samples": 0,
+ "mapped_frac": 0.9999685119675743,
+ "max_sample_rate_end": 100000,
+ "max_sample_rate_start": 100000,
+ "mmap": "256M",
+ "nq": 800000,
+ "other_event_skipped": 0,
+ "parsed": 139259257,
+ "parsed_frac": 1.0,
+ "per_array": {
+  "<unmapped>": 4385,
+  "codes": 136124330,
+  "neighbors": 1870478,
+  "offsets": 1260064
+ },
+ "perf_data": "/mydata/campaigns/c2/gist_r90/pebs/remote_miss.perf.data",
+ "perf_script_fields": "event,pid,addr,weight,data_src",
+ "period": 200,
+ "pid": 201485,
+ "placement": "remote",
+ "plan": {
+  "capped": false,
+  "est_seconds": 2891.8889612,
+  "factor": 4,
+  "nq": 800000,
+  "period": 200
+ },
+ "planned_sample_rate": 48567.83987367157,
+ "samples_mapped": 139254872,
+ "samples_pid": 139259257,
+ "stats_ok": true,
+ "throttle_events": 0,
+ "throttle_or_lost_in_log": false,
+ "timed_s": 2878.098068,
+ "unparsed_examples": []
+}
