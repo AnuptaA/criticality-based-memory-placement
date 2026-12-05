@@ -166,3 +166,19 @@
 - 2026-12-04 17:03 [c1] GIST PEBS run kept: samples are mapped by virtual address relative to each array's base (byte offset within the array, grouped by the run's base % 4096), not by physical page; the PEBS run and the trace both had all arrays at base % 4096 = 16, the same grid as the new layout. GIST partial calibration (7 runs) deleted; calib:gist_r90 reruns all 40 runs with the new binaries.
 - 2026-12-04 17:03:30 [c1] run_all start: scope all, 79 steps
 - 2026-12-04 17:03:30 [c1] start calib:gist_r90 (class C, est 13 min)
+- 2026-12-04 17:23:01 [c1] WARN calib:gist_r90 at 19.5 min exceeds 1.5x its estimate (13 min)
+- 2026-12-04 17:29:44 [c1] done calib:gist_r90 in 26.2 min (est 13)
+- 2026-12-04 17:29:44 [c1] start signals:gist_r90 (class A, est 5 min)
+- 2026-12-04 17:29:44 [c1] prep lane paused (1 job(s): signals:gist_r90) for counters:gist_r90
+- 2026-12-04 17:29:44 [c1] start counters:gist_r90 (class C, est 15 min)
+- 2026-12-04 17:52:15 [c1] WARN counters:gist_r90 at 22.5 min exceeds 1.5x its estimate (15 min)
+- 2026-12-04 18:00:14 [c1] done counters:gist_r90 in 30.5 min (est 15)
+- 2026-12-04 18:00:14 [c1] prep lane resumed
+- 2026-12-04 18:00:14 [c1] WARN signals:gist_r90 at 30.5 min exceeds 1.5x its estimate (5 min)
+- 2026-12-04 18:00:14 [c1] KILL signals:gist_r90 at 30.5 min (3x estimate 5 min)
+- 2026-12-04 18:00:14 [c1] FAILED signals:gist_r90 (rc -9) after 30.5 min; log results/logs/c1/signals_gist_r90.log
+- 2026-12-04 18:00:14 [c1] skipped (dependency failed): analysis:gist_r90, ctor:gist_r90, figures, place:gist_r90
+- 2026-12-04 18:00:14 [c1] prep lane confined to node-1 cores (1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63); overlapping prep jobs: none running
+- 2026-12-04 18:00:14 [c1] start pebs:zipf099_r90 (class B, est 25 min)
+- 2026-12-04 18:00:22 [c1] pebs:zipf099_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
+- 2026-12-04 18:00 [c1] signals:gist_r90 killed by the time guard (rc -9, "30.5 min" = time paused for counters:gist_r90, which took 30.5 min vs est 15; the step had done no work). Cause: the running scheduler counts paused time against prep jobs (fix ready, applied between campaigns). Skipped: ctor:gist_r90, place:gist_r90, analysis:gist_r90, figures. No measurement lost: GIST PEBS, calibration (40 runs, all arrays at base % 4096 = 16, all verified) and counters are checkpointed. GIST main is completed after the guard fix by rerunning the c1 command at the end of c1.
