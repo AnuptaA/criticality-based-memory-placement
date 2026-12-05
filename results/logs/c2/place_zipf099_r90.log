@@ -275,3 +275,69 @@ repeat 0: mean 311.1 us  qps 3213  recall@10 0.9190
 layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
 repeat 0: mean 296.2 us  qps 3376  recall@10 0.9190
 layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 296.5 us  qps 3372  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 304.6 us  qps 3282  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 303.2 us  qps 3298  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 304.1 us  qps 3287  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 303.5 us  qps 3294  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 310.2 us  qps 3223  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 304.7 us  qps 3281  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 309.6 us  qps 3229  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 297.6 us  qps 3359  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 310.8 us  qps 3217  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 312.9 us  qps 3196  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 296.6 us  qps 3371  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 308.9 us  qps 3236  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 228.5 us  qps 4375  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 297.3 us  qps 3363  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 310.5 us  qps 3220  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 310.0 us  qps 3225  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 296.0 us  qps 3378  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 311.1 us  qps 3214  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 297.7 us  qps 3359  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 310.8 us  qps 3217  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 309.6 us  qps 3229  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 296.2 us  qps 3376  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 303.9 us  qps 3290  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 228.8 us  qps 4369  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 304.7 us  qps 3281  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 303.5 us  qps 3294  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 297.2 us  qps 3365  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 313.5 us  qps 3189  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 304.4 us  qps 3284  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 296.8 us  qps 3369  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 304.6 us  qps 3283  recall@10 0.9190
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 310.6 us  qps 3219  recall@10 0.9190
+collect_runs: 170 rows -> /users/Anupta/repo/results/campaigns/c2/zipf099_r90/placement_runs.csv

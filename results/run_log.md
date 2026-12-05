@@ -387,3 +387,4 @@
 - 2026-12-05 01:15:50 [c2] done pebs:zipf08_r90 in 7.3 min (est 25)
 - 2026-12-05 01:15:50 [c2] prep lane on all cores
 - 2026-12-05 01:15:50 [c2] start place:zipf099_r90 (class C, est 15 min)
+- 2026-12-05 01:29:39 [c2] done place:zipf099_r90 in 13.8 min (est 15)
