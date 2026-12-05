@@ -526,3 +526,5 @@
 - 2026-12-05 08:23:43 [c3] done pebs:zipf099_r90 in 6.9 min (est 25)
 - 2026-12-05 08:23:43 [c3] prep lane on all cores
 - 2026-12-05 08:23:43 [c3] start place:gist_r90 (class C, est 26 min)
+- 2026-12-05 09:02:43 [c3] WARN place:gist_r90 at 39.0 min exceeds 1.5x its estimate (26 min)
+- 2026-12-05 09:04:45 [c3] done place:gist_r90 in 41.0 min (est 26)
