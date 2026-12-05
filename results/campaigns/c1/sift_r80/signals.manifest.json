@@ -1,4 +1,28 @@
 {
+ "c_tor": {
+  "per_array": {
+   "codes": {
+    "aol_rem": 310.23140045409724,
+    "lat_rem": 376.41330611720485,
+    "mlp_rem": 1.2133311365825936,
+    "rounds": 3
+   },
+   "neighbors": {
+    "aol_rem": 350.3040043196382,
+    "lat_rem": 351.2131572788781,
+    "mlp_rem": 1.002595416253263,
+    "rounds": 3
+   },
+   "offsets": {
+    "aol_rem": 355.9653206711908,
+    "lat_rem": 357.7238217396784,
+    "mlp_rem": 1.0049417607443687,
+    "rounds": 3
+   }
+  },
+  "reason": "MLP_tor 1.211 < 1.5 (per-CHA counting hides overlap); C_TOR uses lat_rem",
+  "variant": "lat"
+ },
  "calibration": {
   "T_local_us": 93.86399754,
   "T_remote_us": 129.15261004,
@@ -71,7 +95,8 @@
   "H",
   "C_proxy",
   "M",
-  "C_cal"
+  "C_cal",
+  "C_TOR"
  ],
  "trace_dir": "/mydata/traces/sift_r80",
  "universe": 159245

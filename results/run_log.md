@@ -261,3 +261,9 @@
 - 2026-12-04 20:05:04 [c1] pebs:sift_r95: perf_event_max_sample_rate in effect 100000 (setup value 100000)
 - 2026-12-04 20:05:06 [c1] done signals:sift_r80 in 2.9 min (est 3)
 - 2026-12-04 20:05:06 [c1] start ctor:sift_r80 (class A, est 1 min)
+- 2026-12-04 20:05:14 [c1] done ctor:sift_r80 in 0.1 min (est 1)
+- 2026-12-04 20:05:22 [c1] done analysis:zipf06_r90 in 5.2 min (est 3)
+- 2026-12-04 20:20:55 [c1] done pebs:sift_r95 in 16.0 min (est 25)
+- 2026-12-04 20:20:55 [c1] prep lane on all cores
+- 2026-12-04 20:20:55 [c1] start place:sift_r80 (class C, est 15 min)
+- 2026-12-04 20:29:14 [c1] done place:sift_r80 in 8.3 min (est 15)
