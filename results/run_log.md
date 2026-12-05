@@ -637,3 +637,26 @@
 - 2026-12-05 11:12:24 [c3] run_all finished: 0 failed, 0 skipped
 - 2026-12-05 11:12 [c3] campaign c3 finished (started 05:55; 0 failed, 0 skipped). G5 latency_only (chase remote 168.8 ns, local 106.0 ns). All 7 PEBS steps passed verify on the first main run, perf_event_max_sample_rate 100000 throughout, no throttling or lost samples. Time-guard warnings only (calib/counters/place gist_r90, same durations as c1 and c2).
 - 2026-12-05 11:13 exp/aggregate.py: 3 campaigns (c1, c2, c3), 17 tables -> results/csv/.
+- 2026-12-05 11:13 [c4] start: exp/run_all.sh --campaign c4 --scope main (overnight run per plan; same code and settings as c2/c3). Hard stop for measurement steps 2 h before the reservation expiry.
+- 2026-12-05 11:13:15 [c4] run_all start: scope main, 25 steps
+- 2026-12-05 11:13:15 [c4] start g5 (class C, est 10 min)
+- G5 outcome (c4): latency_only (MLP_tor 1.211 < 1.5 (per-CHA counting hides overlap); C_TOR uses lat_rem)
+- 2026-12-05 11:15:27 [c4] done g5 in 2.2 min (est 10)
+- 2026-12-05 11:15:27 [c4] prep lane confined to node-1 cores (1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63); overlapping prep jobs: none running
+- 2026-12-05 11:15:27 [c4] start pebs:sift_r90 (class B, est 25 min)
+- 2026-12-05 11:15:35 [c4] pebs:sift_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
+- 2026-12-05 11:21:23 [c4] done pebs:sift_r90 in 5.9 min (est 25)
+- 2026-12-05 11:21:23 [c4] prep lane on all cores
+- 2026-12-05 11:21:23 [c4] start calib:sift_r90 (class C, est 5 min)
+- 2026-12-05 11:23:45 [c4] done calib:sift_r90 in 2.4 min (est 5)
+- 2026-12-05 11:23:45 [c4] start signals:sift_r90 (class A, est 3 min)
+- 2026-12-05 11:23:45 [c4] prep lane paused (1 job(s): signals:sift_r90) for counters:sift_r90
+- 2026-12-05 11:23:45 [c4] start counters:sift_r90 (class C, est 8 min)
+- 2026-12-05 11:26:51 [c4] done counters:sift_r90 in 3.1 min (est 8)
+- 2026-12-05 11:26:51 [c4] prep lane resumed
+- 2026-12-05 11:26:51 [c4] prep lane confined to node-1 cores (1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63); overlapping prep jobs: signals:sift_r90
+- 2026-12-05 11:26:51 [c4] start pebs:gist_r90 (class B, est 85 min)
+- 2026-12-05 11:27:01 [c4] done signals:sift_r90 in 0.2 min (est 3)
+- 2026-12-05 11:27:01 [c4] start ctor:sift_r90 (class A, est 1 min)
+- 2026-12-05 11:27:09 [c4] done ctor:sift_r90 in 0.1 min (est 1)
+- 2026-12-05 11:27:16 [c4] pebs:gist_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
