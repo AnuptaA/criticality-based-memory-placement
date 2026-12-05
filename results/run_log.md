@@ -504,3 +504,6 @@
 - 2026-12-05 07:10:10 [c3] prep lane on all cores
 - 2026-12-05 07:10:10 [c3] start place:sift_r90 (class C, est 15 min)
 - 2026-12-05 07:20:01 [c3] done place:sift_r90 in 9.8 min (est 15)
+- 2026-12-05 07:20:03 [c3] start analysis:sift_r90 (class A, est 3 min)
+- 2026-12-05 07:20:03 [c3] prep lane paused (1 job(s): analysis:sift_r90) for calib:gist_r90
+- 2026-12-05 07:20:03 [c3] start calib:gist_r90 (class C, est 13 min)
