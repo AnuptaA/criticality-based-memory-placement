@@ -223,3 +223,4 @@
 - 2026-12-04 19:12:53 [c1] prep lane on all cores
 - 2026-12-04 19:12:53 [c1] start place:zipf08_r90 (class C, est 15 min)
 - 2026-12-04 19:27:10 [c1] done place:zipf08_r90 in 14.3 min (est 15)
+- 2026-12-04 19:27:11 [c1] start analysis:zipf08_r90 (class A, est 3 min)
