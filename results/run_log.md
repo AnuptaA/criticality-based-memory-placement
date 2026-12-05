@@ -338,3 +338,4 @@
 - 2026-12-04 22:06:36 [c2] done signals:sift_r90 in 0.2 min (est 3)
 - 2026-12-04 22:06:36 [c2] start ctor:sift_r90 (class A, est 1 min)
 - 2026-12-04 22:06:44 [c2] done ctor:sift_r90 in 0.1 min (est 1)
+- 2026-12-04 22:06:51 [c2] pebs:gist_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
