@@ -261,3 +261,83 @@ repeat 0: mean 309.2 us  qps 3233  recall@10 0.9675
 layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
 repeat 0: mean 312.1 us  qps 3203  recall@10 0.9675
 layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 297.7 us  qps 3358  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 297.2 us  qps 3364  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 302.9 us  qps 3301  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 310.5 us  qps 3220  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 296.2 us  qps 3376  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 309.0 us  qps 3236  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 296.9 us  qps 3368  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 297.3 us  qps 3363  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 304.4 us  qps 3284  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 302.8 us  qps 3301  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 303.7 us  qps 3293  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 302.7 us  qps 3303  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 309.8 us  qps 3227  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 304.7 us  qps 3281  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 308.7 us  qps 3239  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 298.6 us  qps 3348  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 308.9 us  qps 3237  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 312.1 us  qps 3203  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 296.7 us  qps 3370  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 308.6 us  qps 3239  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 224.3 us  qps 4457  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 297.5 us  qps 3361  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 310.2 us  qps 3223  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 309.0 us  qps 3236  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 296.9 us  qps 3368  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 309.0 us  qps 3236  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 298.7 us  qps 3348  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 310.3 us  qps 3222  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 308.5 us  qps 3241  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 296.7 us  qps 3370  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 302.6 us  qps 3304  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 224.6 us  qps 4452  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 303.3 us  qps 3296  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 303.0 us  qps 3300  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 297.1 us  qps 3365  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 311.6 us  qps 3208  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 304.6 us  qps 3282  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 298.2 us  qps 3353  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 304.5 us  qps 3283  recall@10 0.9675
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+repeat 0: mean 309.6 us  qps 3229  recall@10 0.9675
+collect_runs: 170 rows -> /users/Anupta/repo/results/campaigns/c3/sift_r95/placement_runs.csv
