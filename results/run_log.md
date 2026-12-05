@@ -426,3 +426,7 @@
 - 2026-12-05 02:06:34 [c2] start ctor:zipf06_r90 (class A, est 1 min)
 - 2026-12-05 02:06:42 [c2] done ctor:zipf06_r90 in 0.1 min (est 1)
 - 2026-12-05 02:06:50 [c2] done analysis:zipf08_r90 in 0.4 min (est 3)
+- 2026-12-05 02:12:04 [c2] done pebs:sift_r80 in 5.7 min (est 25)
+- 2026-12-05 02:12:04 [c2] prep lane on all cores
+- 2026-12-05 02:12:04 [c2] start place:zipf06_r90 (class C, est 15 min)
+- 2026-12-05 02:26:29 [c2] done place:zipf06_r90 in 14.4 min (est 15)
