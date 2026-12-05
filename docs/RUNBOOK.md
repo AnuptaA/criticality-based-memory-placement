@@ -46,7 +46,7 @@ Single steps: `tools/setup.sh --only gist`.
 - THP `never`;
 - `kernel.numa_balancing=0`;
 - `perf_event_paranoid=-1`;
-- `kernel.perf_cpu_time_max_percent=0` (from c2 on; the kernel then no longer lowers `perf_event_max_sample_rate`);
+- `kernel.perf_cpu_time_max_percent=0` (from c2 on; the kernel then no longer lowers `perf_event_max_sample_rate`). The kernel refuses writes to the rate while this is 0, so the script sets the rate to 100000 under the default (25) first, then sets 0, and verifies both;
 - the performance governor.
 
 Searches run on node 0's CPUs (`numactl --cpunodebind=0`); tools run on node 1.

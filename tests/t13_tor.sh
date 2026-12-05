@@ -8,6 +8,16 @@ if ! have_pmu || [ "$(numa_nodes)" -lt 2 ] || ! ls -d /sys/bus/event_source/devi
   pass "$msg; server half (windowed chase) needs perf, uncore CHA and 2 NUMA nodes"
 fi
 # --- server half
+# machine settings: perf_event_max_sample_rate back at 100000 with the kernel's automatic lowering off,
+# even when the rate was lowered beforehand (the kernel refuses rate writes while the percent is 0)
+S=sudo; [ "$(id -u)" = 0 ] && S=""
+if $S -n true 2>/dev/null; then
+  $S -n sysctl -q kernel.perf_cpu_time_max_percent=25 && $S -n sysctl -q kernel.perf_event_max_sample_rate=50000
+  ms=$("$REPO/tools/machine_settings.sh" 2>&1) || fail "machine_settings failed: $(printf %s "$ms" | tail -c 300)"
+  r=$(cat /proc/sys/kernel/perf_event_max_sample_rate); c=$(cat /proc/sys/kernel/perf_cpu_time_max_percent)
+  [ "$r" = 100000 ] && [ "$c" = 0 ] || fail "machine_settings left perf_event_max_sample_rate=$r perf_cpu_time_max_percent=$c (want 100000, 0)"
+  msg="$msg; machine settings: max_sample_rate 100000 with perf_cpu_time_max_percent 0"
+fi
 srv=$(cd "$REPO/exp" && python3 - "$TEST_OUT/t13/chase" <<'PY'
 import os, sys
 import tor
