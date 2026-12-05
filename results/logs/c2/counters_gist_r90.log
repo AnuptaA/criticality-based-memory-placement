@@ -24,3 +24,10 @@ perf_run: gist_r90_r1_only_offsets_remote_CORE_B CORE_B pages:/mydata/prep/gist_
 perf_run: gist_r90_r2_remote_CORE_A CORE_A remote ef=256 t=1 mode=fifo cycles=8.85e+10 mlp=nan stall=0.633
 perf_run: gist_r90_r2_remote_CORE_B CORE_B remote ef=256 t=1 mode=fifo cycles=8.85e+10 mlp=3.44 stall=nan
 perf_run: gist_r90_r2_only_offsets_remote_CORE_A CORE_A pages:/mydata/prep/gist_r90/calib/only_offsets_remote.txt ef=256 t=1 mode=fifo cycles=6.49e+10 mlp=nan stall=0.532
+perf_run: gist_r90_r2_only_offsets_remote_CORE_B CORE_B pages:/mydata/prep/gist_r90/calib/only_offsets_remote.txt ef=256 t=1 mode=fifo cycles=6.5e+10 mlp=3.06 stall=nan
+perf_run: gist_r90_r2_only_neighbors_remote_CORE_A CORE_A pages:/mydata/prep/gist_r90/calib/only_neighbors_remote.txt ef=256 t=1 mode=fifo cycles=6.5e+10 mlp=nan stall=0.533
+perf_run: gist_r90_r2_only_neighbors_remote_CORE_B CORE_B pages:/mydata/prep/gist_r90/calib/only_neighbors_remote.txt ef=256 t=1 mode=fifo cycles=6.5e+10 mlp=3.06 stall=nan
+perf_run: gist_r90_r2_only_codes_remote_CORE_A CORE_A pages:/mydata/prep/gist_r90/calib/only_codes_remote.txt ef=256 t=1 mode=fifo cycles=8.74e+10 mlp=nan stall=0.627
+perf_run: gist_r90_r2_only_codes_remote_CORE_B CORE_B pages:/mydata/prep/gist_r90/calib/only_codes_remote.txt ef=256 t=1 mode=fifo cycles=8.76e+10 mlp=3.45 stall=nan
+perf_run: gist_r90_r2_local_CORE_A CORE_A local ef=256 t=1 mode=fifo cycles=6.44e+10 mlp=nan stall=0.53
+perf_run: gist_r90_r2_local_CORE_B CORE_B local ef=256 t=1 mode=fifo cycles=6.45e+10 mlp=3.08 stall=nan
