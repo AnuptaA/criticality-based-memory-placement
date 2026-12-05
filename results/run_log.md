@@ -528,3 +528,11 @@
 - 2026-12-05 08:23:43 [c3] start place:gist_r90 (class C, est 26 min)
 - 2026-12-05 09:02:43 [c3] WARN place:gist_r90 at 39.0 min exceeds 1.5x its estimate (26 min)
 - 2026-12-05 09:04:45 [c3] done place:gist_r90 in 41.0 min (est 26)
+- 2026-12-05 09:04:47 [c3] start analysis:gist_r90 (class A, est 5 min)
+- 2026-12-05 09:04:47 [c3] prep lane paused (1 job(s): analysis:gist_r90) for calib:zipf099_r90
+- 2026-12-05 09:04:47 [c3] start calib:zipf099_r90 (class C, est 5 min)
+- 2026-12-05 09:07:59 [c3] done calib:zipf099_r90 in 3.2 min (est 5)
+- 2026-12-05 09:07:59 [c3] prep lane resumed
+- 2026-12-05 09:07:59 [c3] start signals:zipf099_r90 (class A, est 3 min)
+- 2026-12-05 09:07:59 [c3] prep lane paused (2 job(s): analysis:gist_r90, signals:zipf099_r90) for counters:zipf099_r90
+- 2026-12-05 09:07:59 [c3] start counters:zipf099_r90 (class C, est 8 min)
