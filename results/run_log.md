@@ -681,3 +681,5 @@
 - 2026-12-05 13:35:15 [c4] start ctor:gist_r90 (class A, est 1 min)
 - 2026-12-05 13:35:51 [c4] done ctor:gist_r90 in 0.6 min (est 1)
 - 2026-12-05 13:35:51 [c4] start place:gist_r90 (class C, est 26 min)
+- 2026-12-05 14:14:52 [c4] WARN place:gist_r90 at 39.0 min exceeds 1.5x its estimate (26 min)
+- 2026-12-05 14:16:58 [c4] done place:gist_r90 in 41.1 min (est 26)
