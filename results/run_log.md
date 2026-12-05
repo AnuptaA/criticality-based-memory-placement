@@ -674,3 +674,10 @@
 - 2026-12-05 13:04:01 [c4] prep lane paused (2 job(s): analysis:sift_r90, signals:gist_r90) for counters:gist_r90
 - 2026-12-05 13:04:01 [c4] start counters:gist_r90 (class C, est 15 min)
 - 2026-12-05 13:26:33 [c4] WARN counters:gist_r90 at 22.5 min exceeds 1.5x its estimate (15 min)
+- 2026-12-05 13:34:33 [c4] done counters:gist_r90 in 30.5 min (est 15)
+- 2026-12-05 13:34:33 [c4] prep lane resumed
+- 2026-12-05 13:34:51 [c4] done analysis:sift_r90 in 0.3 min (est 3)
+- 2026-12-05 13:35:15 [c4] done signals:gist_r90 in 0.7 min (est 5)
+- 2026-12-05 13:35:15 [c4] start ctor:gist_r90 (class A, est 1 min)
+- 2026-12-05 13:35:51 [c4] done ctor:gist_r90 in 0.6 min (est 1)
+- 2026-12-05 13:35:51 [c4] start place:gist_r90 (class C, est 26 min)

@@ -1,0 +1,103 @@
+{
+ "c_tor": {
+  "per_array": {
+   "codes": {
+    "aol_rem": 247.7502058788236,
+    "lat_rem": 389.3743221968625,
+    "mlp_rem": 1.571640783168662,
+    "rounds": 3
+   },
+   "neighbors": {
+    "aol_rem": 367.942395921249,
+    "lat_rem": 373.06641321763885,
+    "mlp_rem": 1.0139261731267633,
+    "rounds": 3
+   },
+   "offsets": {
+    "aol_rem": 380.2531719370481,
+    "lat_rem": 381.16491706024857,
+    "mlp_rem": 1.0023985714546633,
+    "rounds": 3
+   }
+  },
+  "reason": "MLP_tor 1.211 < 1.5 (per-CHA counting hides overlap); C_TOR uses lat_rem",
+  "variant": "lat"
+ },
+ "calibration": {
+  "T_local_us": 2228.9187718,
+  "T_remote_us": 3061.0187312000003,
+  "additivity_ratio": 1.0002004208726563,
+  "rounds": 5,
+  "saving_all_se_us": 0.7384851862105298,
+  "saving_all_us": 832.0999594000001,
+  "sum_of_array_savings_us": 832.2667296000003,
+  "w": {
+   "codes": {
+    "T_only_local_us": 2264.0092682,
+    "T_only_remote_us": 3027.8675162,
+    "cost_when_only_remote_us": 798.9487444,
+    "misses_per_query": 34097.81049999999,
+    "saving_se_us": 0.8780446497988843,
+    "saving_us": 797.0094630000001,
+    "w_se_us_per_miss": 2.575076337522858e-05,
+    "w_us_per_miss": 0.02337421234128802
+   },
+   "neighbors": {
+    "T_only_local_us": 3044.246759,
+    "T_only_remote_us": 2248.3921216000003,
+    "cost_when_only_remote_us": 19.47334980000005,
+    "misses_per_query": 468.5975000000001,
+    "saving_se_us": 0.7488971902123447,
+    "saving_us": 16.77197220000007,
+    "w_se_us_per_miss": 0.001598167276206861,
+    "w_us_per_miss": 0.03579185164240114
+   },
+   "offsets": {
+    "T_only_local_us": 3042.5334368,
+    "T_only_remote_us": 2247.1331326,
+    "cost_when_only_remote_us": 18.214360800000122,
+    "misses_per_query": 315.544,
+    "saving_se_us": 0.904287165949489,
+    "saving_us": 18.48529440000011,
+    "w_se_us_per_miss": 0.0028658037102574888,
+    "w_us_per_miss": 0.058582303577314455
+   }
+  }
+ },
+ "ef": 256,
+ "index_sha256": "f7f0f4c668075b191110555465f34b9dfd02ce6f144dcd213af9628e70e2c0be",
+ "misses_per_query": {
+  "codes": 34097.81049999999,
+  "neighbors": 468.5975000000001,
+  "offsets": 315.544
+ },
+ "n_pages": {
+  "codes": 937501,
+  "neighbors": 32290,
+  "offsets": 1954
+ },
+ "nq_pebs": 800000,
+ "nq_trace": 100000,
+ "pebs": "/mydata/campaigns/c4/gist_r90/pebs/remote_miss",
+ "period": 200,
+ "query_set": "learn",
+ "ref_base_mod_page": {
+  "codes": 16,
+  "neighbors": 16,
+  "offsets": 16
+ },
+ "ref_bytes": {
+  "codes": 3840000000,
+  "neighbors": 132258112,
+  "offsets": 8000008
+ },
+ "signals": [
+  "H",
+  "C_proxy",
+  "M",
+  "C_cal",
+  "C_TOR"
+ ],
+ "trace_dir": "/mydata/traces/gist_r90",
+ "universe": 971745
+}
