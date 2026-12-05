@@ -20,3 +20,14 @@ perf_run: zipf099_r90_r1_remote_CORE_B CORE_B remote ef=64 t=1 mode=fifo cycles=
 perf_run: zipf099_r90_r1_local_CORE_A CORE_A local ef=64 t=1 mode=fifo cycles=6.62e+09 mlp=nan stall=0.516
 perf_run: zipf099_r90_r1_local_CORE_B CORE_B local ef=64 t=1 mode=fifo cycles=6.62e+09 mlp=4.46 stall=nan
 perf_run: zipf099_r90_r1_only_offsets_remote_CORE_A CORE_A pages:/mydata/prep/zipf099_r90/calib/only_offsets_remote.txt ef=64 t=1 mode=fifo cycles=6.72e+09 mlp=nan stall=0.524
+perf_run: zipf099_r90_r1_only_offsets_remote_CORE_B CORE_B pages:/mydata/prep/zipf099_r90/calib/only_offsets_remote.txt ef=64 t=1 mode=fifo cycles=6.73e+09 mlp=4.37 stall=nan
+perf_run: zipf099_r90_r2_remote_CORE_A CORE_A remote ef=64 t=1 mode=fifo cycles=9.05e+09 mlp=nan stall=0.644
+perf_run: zipf099_r90_r2_remote_CORE_B CORE_B remote ef=64 t=1 mode=fifo cycles=9.04e+09 mlp=4.9 stall=nan
+perf_run: zipf099_r90_r2_only_offsets_remote_CORE_A CORE_A pages:/mydata/prep/zipf099_r90/calib/only_offsets_remote.txt ef=64 t=1 mode=fifo cycles=6.72e+09 mlp=nan stall=0.523
+perf_run: zipf099_r90_r2_only_offsets_remote_CORE_B CORE_B pages:/mydata/prep/zipf099_r90/calib/only_offsets_remote.txt ef=64 t=1 mode=fifo cycles=6.73e+09 mlp=4.37 stall=nan
+perf_run: zipf099_r90_r2_only_neighbors_remote_CORE_A CORE_A pages:/mydata/prep/zipf099_r90/calib/only_neighbors_remote.txt ef=64 t=1 mode=fifo cycles=6.73e+09 mlp=nan stall=0.524
+perf_run: zipf099_r90_r2_only_neighbors_remote_CORE_B CORE_B pages:/mydata/prep/zipf099_r90/calib/only_neighbors_remote.txt ef=64 t=1 mode=fifo cycles=6.73e+09 mlp=4.4 stall=nan
+perf_run: zipf099_r90_r2_only_codes_remote_CORE_A CORE_A pages:/mydata/prep/zipf099_r90/calib/only_codes_remote.txt ef=64 t=1 mode=fifo cycles=8.83e+09 mlp=nan stall=0.634
+perf_run: zipf099_r90_r2_only_codes_remote_CORE_B CORE_B pages:/mydata/prep/zipf099_r90/calib/only_codes_remote.txt ef=64 t=1 mode=fifo cycles=8.82e+09 mlp=5.01 stall=nan
+perf_run: zipf099_r90_r2_local_CORE_A CORE_A local ef=64 t=1 mode=fifo cycles=6.61e+09 mlp=nan stall=0.516
+perf_run: zipf099_r90_r2_local_CORE_B CORE_B local ef=64 t=1 mode=fifo cycles=6.64e+09 mlp=4.46 stall=nan
