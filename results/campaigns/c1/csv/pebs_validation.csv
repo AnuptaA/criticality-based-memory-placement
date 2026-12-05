@@ -1,4 +1,5 @@
 config,period,nq,samples_ranked,sampled_misses_per_query,throttle_events,lost_events,lost_samples,split_half_spearman,spearman_brown,counted_remote_dram_per_query,sampled_over_counted
+gist_r90,200,800000,1.39372e+08,34843,0,3,0,0.976983,0.988357,36184.8,0.962918
 sift_r80,283,2000000,1.16815e+07,1652.93,0,0,0,0.902757,0.948894,1697.41,0.973796
 sift_r90,400,1200000,7.06834e+06,2356.11,0,0,0,0.85441,0.92149,2404.21,0.979994
 sift_r95,279,1200000,1.74275e+07,4051.89,0,0,0,0.925268,0.961183,4192.24,0.966522

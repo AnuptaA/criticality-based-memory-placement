@@ -1,0 +1,22 @@
+config,set,nodes,indeg_mean,indeg_median,campaign
+gist_r90,all nodes,1000000,12.3995,8,c1
+gist_r90,top 1% codes pages by H,11010,62.4564,52,c1
+gist_r90,top 1% codes pages by M,9565,52.0364,40,c1
+sift_r80,all nodes,1000000,22.1293,21,c1
+sift_r80,top 1% codes pages by H,10000,24.5326,23,c1
+sift_r80,top 1% codes pages by M,10000,29.5461,28,c1
+sift_r90,all nodes,1000000,22.1293,21,c1
+sift_r90,top 1% codes pages by H,10000,24.8579,23,c1
+sift_r90,top 1% codes pages by M,10000,29.6619,28,c1
+sift_r95,all nodes,1000000,22.1293,21,c1
+sift_r95,top 1% codes pages by H,10000,25.9924,25,c1
+sift_r95,top 1% codes pages by M,10000,30.1198,29,c1
+zipf06_r90,all nodes,1000000,22.1293,21,c1
+zipf06_r90,top 1% codes pages by H,10000,26.975,25,c1
+zipf06_r90,top 1% codes pages by M,10000,30.2885,29,c1
+zipf08_r90,all nodes,1000000,22.1293,21,c1
+zipf08_r90,top 1% codes pages by H,10000,25.5406,24,c1
+zipf08_r90,top 1% codes pages by M,10000,29.39,28,c1
+zipf099_r90,all nodes,1000000,22.1293,21,c1
+zipf099_r90,top 1% codes pages by H,10000,24.461,23,c1
+zipf099_r90,top 1% codes pages by M,10000,28.4251,27,c1

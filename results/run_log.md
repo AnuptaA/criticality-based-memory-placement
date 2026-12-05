@@ -310,3 +310,9 @@
 - 2026-12-04 21:44:20 [c1] WARN place:gist_r90 at 39.0 min exceeds 1.5x its estimate (26 min)
 - 2026-12-04 21:46:30 [c1] done place:gist_r90 in 41.2 min (est 26)
 - 2026-12-04 21:46:34 [c1] start analysis:gist_r90 (class A, est 5 min)
+- 2026-12-04 21:47:54 [c1] done analysis:gist_r90 in 1.3 min (est 5)
+- 2026-12-04 21:47:54 [c1] start figures (class A, est 3 min)
+- 2026-12-04 21:48:18 [c1] done figures in 0.4 min (est 3)
+- 2026-12-04 21:48:18 [c1] run_all finished: 0 failed, 0 skipped
+- 2026-12-04 21:48 [c1] campaign c1 finished (rerun 21:04-21:48: signals/ctor/place/analysis gist_r90, analysis sift_r80, figures; 0 failed). place:gist_r90 took 41.2 min vs est 26 (warning only). exp/aggregate.py run: 1 campaign, 17 tables. ranking_noise.csv covers all 7 c1 configurations.
+- 2026-12-04 21:48 machine settings: kernel.perf_cpu_time_max_percent 25 -> 0 (tools/machine_settings.sh), applied after c1 and before c2. perf_event_max_sample_rate=62500.
