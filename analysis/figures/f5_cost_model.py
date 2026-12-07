@@ -64,12 +64,17 @@ def main():
 
     def draw(fig, s):
         ax, lg = fig.subplots(2, 1, gridspec_kw=dict(height_ratios=(2.3, 1.6)))
-        for cfg in st.CONFIGS:
-            for m in st.METRICS:
+        # C_TOR lands almost on M, so it is drawn last as hollow, slightly larger markers over the M ones
+        for m in [x for x in st.METRICS if x != "C_TOR"] + ["C_TOR"]:
+            for cfg in st.CONFIGS:
                 d = mean[(mean.config == cfg) & (mean.policy == m)]
-                ax.scatter(100 * d.C_cal, 100 * d.headroom, s=(16 if MARKERS[cfg] != "X" else 20) * s * s,
-                           marker=MARKERS[cfg], color=st.METRIC_COLOR[m], edgecolors="white",
-                           linewidths=0.4 * s, zorder=3)
+                size = (16 if MARKERS[cfg] != "X" else 20) * s * s
+                if m == "C_TOR":
+                    ax.scatter(100 * d.C_cal, 100 * d.headroom, s=size * 1.6, marker=MARKERS[cfg],
+                               facecolors="none", edgecolors=st.METRIC_COLOR[m], linewidths=0.9 * s, zorder=4)
+                else:
+                    ax.scatter(100 * d.C_cal, 100 * d.headroom, s=size, marker=MARKERS[cfg],
+                               color=st.METRIC_COLOR[m], edgecolors="white", linewidths=0.4 * s, zorder=3)
         sl, ic = fits["C_cal"][:2]
         xs = np.array([0, 100 * mean.C_cal.max() * 1.03])
         ax.plot(xs, sl * xs + 100 * ic, color=st.INK, lw=0.9 * s, ls="--", zorder=2)
@@ -83,7 +88,7 @@ def main():
         ax.set_xlabel(r"Share of total $C_{\mathrm{cal}}$ on placed pages (%)")
         ax.set_ylabel("Gap closed (%)")
         ax.grid(axis="x", color=st.GRID, lw=0.6 * s)
-        mh = [plt_handle(st.METRIC_COLOR[m], "o", s) for m in st.METRICS]
+        mh = [plt_handle(st.METRIC_COLOR[m], "o", s, hollow=(m == "C_TOR")) for m in st.METRICS]
         ch = [plt_handle(st.INK2, MARKERS[c], s) for c in st.CONFIGS]
         lg.axis("off")
         lg.grid(False)
@@ -99,8 +104,10 @@ def main():
     st.save(NAME, draw, st.SINGLE, 4.3)
 
 
-def plt_handle(color, marker, s):
+def plt_handle(color, marker, s, hollow=False):
     from matplotlib.lines import Line2D
+    if hollow:
+        return Line2D([], [], ls="", marker=marker, mfc="none", mec=color, ms=6 * s, mew=0.9 * s)
     return Line2D([], [], ls="", marker=marker, color=color, ms=5 * s, mec="white", mew=0.4 * s)
 
 

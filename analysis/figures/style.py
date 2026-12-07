@@ -164,10 +164,10 @@ class Checker:
     def __init__(self, name):
         self.name, self.bad, self.n = name, [], 0
 
-    def __call__(self, what, value, cell):
+    def __call__(self, what, value, cell, tol=None):
         dec = decimals(cell)
         self.n += 1
-        if abs(value - num(cell)) > 0.5 * 10 ** -dec + 1e-9:
+        if abs(value - num(cell)) > (0.5 * 10 ** -dec if tol is None else tol) + 1e-9:
             self.bad.append(f"{what}: computed {value:.{dec + 2}f}, report_numbers.md has {cell}")
 
     def finish(self):
