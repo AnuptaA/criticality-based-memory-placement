@@ -225,7 +225,8 @@ def save(name, draw, width, height):
         fig = plt.figure(figsize=(width * s, height * s))
         draw(fig, s)
         p = os.path.join(OUT, f"{name}.{ext}")
-        fig.savefig(p, bbox_inches="tight", pad_inches=0.02 * s, facecolor="white")
+        meta = {"CreationDate": None} if ext == "pdf" else None  # byte-identical PDFs on rebuild
+        fig.savefig(p, bbox_inches="tight", pad_inches=0.02 * s, facecolor="white", metadata=meta)
         plt.close(fig)
         paths.append(p)
     for p in paths:
