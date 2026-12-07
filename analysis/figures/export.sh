@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Rebuild F1-F6 (analysis/figures/out/) and copy the PDFs into figures/ under their final names.
+# Rebuild F1-F6 (analysis/figures/out/), copy the PDFs into figures/ under their final names and the
+# PNGs into analysis/figures/out/slides/ under the same names.
 # Uses the local python3 if it has pandas and matplotlib, otherwise the hnswdev container
 # (repo mounted at /repo; override with CONTAINER=...). Any script that fails (missing input or a
 # number that differs from results/report_numbers.md) stops the export before anything is copied.
@@ -38,4 +39,12 @@ for c in "${COPIES[@]}"; do
   src="$HERE/out/${c%%:*}.pdf"; dst="$REPO/figures/${c#*:}"
   command cp -f "$src" "$dst"
   echo "copied out/${c%%:*}.pdf -> figures/${c#*:}"
+done
+
+# PNGs (200 dpi, 13 pt) for slides, under the same final names
+mkdir -p "$HERE/out/slides"
+for c in "${COPIES[@]}"; do
+  png="${c#*:}"; png="${png%.pdf}.png"
+  command cp -f "$HERE/out/${c%%:*}.png" "$HERE/out/slides/$png"
+  echo "copied out/${c%%:*}.png -> out/slides/$png"
 done
