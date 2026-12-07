@@ -399,7 +399,8 @@ def t10(fix, work):
     check(po.topk_jaccard(v, v, pa, pp, 0.10) == (10, 1.0), "topk_jaccard identical rankings")
     check(close(po.topk_jaccard(v, v[::-1], pa, pp, 0.10)[1], 0.0), "topk_jaccard disjoint top-k")
     for f, pol in (("r3_M_pool_5_ef32.jsonl", "M_pool"), ("r3_C_cal_pool_10_ef32.jsonl", "C_cal_pool"),
-                   ("r3_C_cal_10_ef32.jsonl", "C_cal"), ("r3_M_1_ef32.jsonl", "M")):
+                   ("r3_C_cal_10_ef32.jsonl", "C_cal"), ("r3_M_1_ef32.jsonl", "M"),
+                   ("r3_C_core_5_ef32.jsonl", "C_core")):
         m = cr.E4_RE.match(f)
         check(m is not None and m["policy"] == pol, f"collect_runs name {f} -> {m and m['policy']}")
     cnt = []
@@ -412,9 +413,30 @@ def t10(fix, work):
     ct = an.counter_table(pd.DataFrame(cnt)).set_index("placement")
     check(close(ct.loc["remote/local", "nonstall_cycles_per_query"], 1.0) and close(ct.loc["remote", "mlp"], 5.0)
           and close(ct.loc["remote/local", "stall_cycles_per_query"], 3.5), f"counter table {ct}")
+    import core as co
+    check(co.item_of("pages:/x/calib/only_codes_remote.txt") == "only_codes_remote" and co.item_of("local") == "local"
+          and co.item_of("pages:/x/calib/only_offsets.txt") == "only_offsets", "core item_of")
+    # A1 per query: remote 100, local 40, only-a-local codes 50 / neighbors 90 / offsets 100,
+    # only-a-remote codes 85 / neighbors 48 / offsets 47; misses codes 10, neighbors 2, offsets 1
+    a1q = {"remote": 100, "local": 40, "only_codes": 50, "only_neighbors": 90, "only_offsets": 100,
+           "only_codes_remote": 85, "only_neighbors_remote": 48, "only_offsets_remote": 47}
+    cb = []
+    for it, v in a1q.items():
+        for r in range(2):
+            pl = it if it in ("local", "remote") else f"pages:/x/calib/{it}.txt"
+            cb.append({"group": "CORE_B", "placement": pl, "nq": 10, an.A1: 10 * v, an.A3: 5 * v,
+                       "cycles": 2e6, "timed_s": 1e-3})
+    pq = co.per_query(pd.DataFrame(cb))
+    lo = pq.loc[[i for i in pq.index if i.startswith("only_") and not i.endswith("_remote")]]
+    mis = {"codes": 10.0, "neighbors": 2.0, "offsets": 1.0}
+    man = {"calibration": {"w": {a: {"misses_per_query": mis[a], "w_us_per_miss": 0.5} for a in mis}}}
+    wt = co.w_core_table(lo, pq, man, None).set_index("array")
+    check(np.allclose(wt.w_core, [5.0, 5.0, 0.0]) and np.allclose(wt.w_core_check, [4.5, 4.0, 7.0])
+          and np.allclose(wt.aol_core, 2.0) and close(wt.additivity.iloc[0], 60 / 60)
+          and close(wt.w_cycles.iloc[0], 0.5 * 2000), f"core w_core table {wt}")
     return "rankings and ties, data_src, signals H/C_proxy/M/C_cal/C_TOR on the tiny trace, calibration and " \
            "additivity, base-mod mismatch fatal, PEBS tuning and main plan, counters, headroom/captured share/" \
-           "buckets/split-half, pooled signals"
+           "buckets/split-half, pooled signals, core w_core"
 
 
 def t7(fix, work):

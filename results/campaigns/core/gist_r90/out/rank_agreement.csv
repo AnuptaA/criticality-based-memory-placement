@@ -1,0 +1,6 @@
+config,pair,spearman
+gist_r90,C_core vs C_cal,0.999335
+gist_r90,C_core vs M,0.9995
+gist_r90,C_core vs H,0.681593
+gist_r90,C_cal vs H,0.689323
+gist_r90,C_cal vs M,0.997695

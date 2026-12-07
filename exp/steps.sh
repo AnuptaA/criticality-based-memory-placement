@@ -92,11 +92,12 @@ case "$kind" in
     python3 "$REPO/exp/collect_runs.py" e4 --runs-dir "$D" --out "$C/calib_runs.csv" ;;
   counters)  # class C: core groups + TOR (always, whatever the G5 outcome) on local, remote and the three "only a remote" placements
     need_ef; "$REPO/exp/perf_probe.sh" || exit $?
-    mkdir -p "$C"; TOR_OK=1
+    # CNT_ITEMS / CNT_GROUPS / CNT_TOR=0 narrow the step (follow-up runs); the defaults are the campaign step
+    mkdir -p "$C"; TOR_OK="${CNT_TOR:-1}"
     for r in $(seq 0 $((CNT_ROUNDS - 1))); do
-      for item in $(shuffle "$((2000 + r))" local remote only_codes_remote only_neighbors_remote only_offsets_remote); do
+      for item in $(shuffle "$((2000 + r))" ${CNT_ITEMS:-local remote only_codes_remote only_neighbors_remote only_offsets_remote}); do
         case "$item" in local|remote) place="$item" ;; *) place="pages:$PREP/calib/$item.txt" ;; esac
-        for g in CORE_A CORE_B; do
+        for g in ${CNT_GROUPS:-CORE_A CORE_B}; do
           id="${CID}_r${r}_${item}_${g}"
           grep -q "^$id," "$C/counters.csv" 2>/dev/null && continue
           python3 "$REPO/exp/perf_run.py" --group "$g" --csv "$C/counters.csv" --run-id "$id" --placement "$place" \
