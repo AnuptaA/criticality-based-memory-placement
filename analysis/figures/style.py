@@ -52,9 +52,9 @@ CONFIG_LABEL = {"sift_r90": "SIFT", "gist_r90": "GIST", "sift_r80": "SIFT, recal
 BUCKETS = ("top 0.1%", "top 1%", "top 10%", "rest")
 BUCKET_LABEL = {"top 0.1%": "top 0.1%", "top 1%": "0.1–1%", "top 10%": "1–10%", "rest": "rest"}
 
-PAPER_PT = 8.0          # base font of the PDFs
+PRINT_PT = 8.0          # base font of the PDFs
 SLIDE_PT = 13.0         # base font of the PNGs
-SINGLE, DOUBLE = 3.4, 7.0  # paper widths (in)
+SINGLE, DOUBLE = 3.4, 7.0  # print widths, single and double column (in)
 
 
 # ------------------------------------------------------------------ campaigns and aggregation
@@ -198,7 +198,7 @@ def check_gaps(chk, tab):
 
 # ------------------------------------------------------------------ drawing
 def _rc(scale):
-    fs = PAPER_PT * scale
+    fs = PRINT_PT * scale
     plt.rcdefaults()
     plt.rcParams.update({
         "font.family": "DejaVu Sans", "font.size": fs, "axes.titlesize": fs, "axes.labelsize": fs,
@@ -220,7 +220,7 @@ def save(name, draw, width, height):
     """draw(fig, s) builds the figure; s is the scale factor (1 for the PDF, 13/8 for the PNG)."""
     os.makedirs(OUT, exist_ok=True)
     paths = []
-    for ext, s in (("pdf", 1.0), ("png", SLIDE_PT / PAPER_PT)):
+    for ext, s in (("pdf", 1.0), ("png", SLIDE_PT / PRINT_PT)):
         _rc(s)
         fig = plt.figure(figsize=(width * s, height * s))
         draw(fig, s)
