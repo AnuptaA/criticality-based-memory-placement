@@ -22,3 +22,6 @@ private/
 results/campaigns/smoke/
 results/.checkpoints/smoke/
 results/logs/smoke/
+
+# figure outputs (rebuilt by analysis/figures/*.py)
+analysis/figures/out/
