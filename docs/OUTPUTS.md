@@ -85,25 +85,26 @@ A separate follow-up on SIFT main (`exp/pooled.py`). It has no `csv/` directory,
 | `out/{latency,headroom}_batch1.csv`, `out/{latency,headroom}_batch2.csv` | the same, for each batch alone (`pooled.py report --rounds LO-HI --tag T`). Batch 1 is rounds 0–9 (round seeds 3000–3009, as in the campaigns). Batch 2 is rounds 10–19 (`PLACE_ROUNDS=20`; the step skips rounds already done, seeds 3010–3019). `out/headroom.csv` combines all 20 rounds and keeps every run. |
 | `out/ranking_noise_pooled.csv` | per pooled signal and budget: `k`; `split_half_jaccard`, the top-k Jaccard between the signal rebuilt from c1+c2 and from c3+c4 (a split by campaign, not the binomial halves of output 5b); `kth_samples` and `marginal_samples_min/median`, the pooled samples at the top-k boundary; `jaccard_vs_ref`, the overlap with c4's own M or C_cal top-k; `jaccard_vs_H`. |
 
-## Core-counter metric follow-up: `results/campaigns/core/<config>/` (sift_r90, gist_r90)
+## Core-counter metric follow-up: `results/campaigns/core/`
 
-A separate follow-up (`exp/core.py`). Like `pooled/`, it has no `csv/` directory and `exp/aggregate.py` skips it. It reuses the existing PEBS samples and calibration. The only new counter runs are CORE_B (A1–A3) on the three "only a local" calibration placements: 3 rounds on the 10k training queries, `exp/steps.sh counters` with `CNT_ITEMS="only_codes only_neighbors only_offsets" CNT_GROUPS=CORE_B CNT_TOR=0`.
-- A1 is per query (count / nq), averaged over rounds. misses(a) is the PEBS remote misses per query on array a, from each campaign's calibration manifest.
-- **Primary:** `w_core(a) = (A1[all remote] − A1[only a local]) / misses(a)`, in core cycles per miss. Only-a-local is from this follow-up; all-remote is from each campaign.
-- **Check:** `w_core'(a) = (A1[only a remote] − A1[all local]) / misses(a)`, all from each campaign.
+A separate follow-up (`exp/core.py`). Like `pooled/`, it has no `csv/` directory, and `exp/aggregate.py` skips it. It reuses each campaign's PEBS samples and calibration. The only new counter runs are CORE_B (A1–A3) on the three "only a local" calibration placements, once per configuration: 3 rounds on the 10k training queries, `exp/steps.sh counters` with `CAMPAIGN=core/counters CNT_ITEMS="only_codes only_neighbors only_offsets" CNT_GROUPS=CORE_B CNT_TOR=0`.
+- A1 is per query (count / nq), averaged over rounds. misses(a) is the PEBS remote misses per query on array a, from the campaign's calibration manifest.
+- **Primary:** `w_core(a) = (A1[all remote] − A1[only a local]) / misses(a)`, in core cycles per miss. Only-a-local is from `core/counters`; all-remote is the campaign's own.
+- **Check:** `w_core'(a) = (A1[only a remote] − A1[all local]) / misses(a)`, all from the campaign.
 - `AOL_core(a) = ΣA1/ΣA3` in the only-a-remote runs (diagnostic).
 - `additivity = Σ_a (A1[all remote] − A1[only a local]) / (A1[all remote] − A1[all local])`.
-- `C_core(p) = M(p) × w_core(a(p))`, using **c1's** M and c1's w_core. H and C_cal are c1's. Their page lists are byte-identical to c1's, so the comparison is paired within one campaign's signals.
+- `C_core(p) = M(p) × w_core(a(p))`, from **each campaign's own** M and w_core (primary, full precision). Each campaign's batch places that campaign's own H and C_cal lists (checked byte-identical) next to its C_core lists, so every comparison is paired within one campaign's signals.
 
-| File | Contents |
+| Path | Contents |
 |---|---|
-| `counters.csv` | the new CORE_B runs (same columns as the campaigns' `counters.csv`) |
-| `out/w_core.csv` | per campaign (c1–c4) and array: `w_core`, `w_core_se` (from the round SEs), `w_core_check`, `aol_core`, `w_us` and `w_cycles` (timing w(a), converted with that campaign's core cycles per µs from its counter runs), `lat_rem_uncore_cycles` and `lat_rem_ns` (TOR, `tor_arrays.json`), `additivity`, and the A1-per-query inputs |
-| `signals.csv.gz`, `signals.manifest.json` | c1's per-page `H, C_proxy, samples, M, C_cal` plus `C_core`. The manifest adds `w_core_cycles_per_miss` and `signals_campaign` |
-| `place_policies.txt`, `placement_runs.csv` | the placement step (campaign `core`): 10 interleaved rounds (round seeds 3000–3009) of H, C_cal and C_core at 1/5/10%, plus the local and remote bounds |
-| `out/latency.csv`, `out/headroom.csv` | as in outputs 9 and 10; `diff_vs_H` is paired within rounds |
-| `out/rank_agreement.csv` | Spearman over all pages: C_core vs C_cal, M and H; C_cal vs H and M |
-| `out/budget_split.csv` | pages per array in the top-k of C_core, C_cal and H at 1/5/10% |
+| `counters/<config>/counters.csv` | the new CORE_B only-a-local runs (same columns as the campaigns' `counters.csv`) |
+| `counters/<config>/out/w_core.csv` | per campaign and array: `w_core`, `w_core_se` (from the round SEs), `w_core_check`, `aol_core`, `w_us` and `w_cycles` (timing w(a), converted with that campaign's core cycles per µs from its counter runs), `lat_rem_uncore_cycles` and `lat_rem_ns` (TOR, `tor_arrays.json`), `additivity`, and the A1-per-query inputs |
+| `<campaign>/<config>/signals.csv.gz`, `signals.manifest.json` | the campaign's per-page `H, C_proxy, samples, M, C_cal` plus `C_core`. The manifest adds `w_core_cycles_per_miss` and `signals_campaign` |
+| `<campaign>/<config>/place_policies.txt`, `placement_runs.csv` | the placement step (campaign `core/<campaign>`, the campaigns' protocol and gates): 10 interleaved rounds (round seeds 3000–3009) of H, C_cal and C_core at 1/5/10%, plus the local and remote bounds |
+| `<campaign>/<config>/out/latency.csv`, `out/headroom.csv` | as in outputs 9 and 10; `diff_vs_H` is paired within rounds |
+| `<campaign>/<config>/out/rank_agreement.csv` | Spearman over all pages: C_core vs C_cal, M and H; C_cal vs H and M |
+| `<campaign>/<config>/out/budget_split.csv` | pages per array in the top-k of C_core, C_cal and H at 1/5/10% |
+| `pooled_headroom.csv` (main: c1–c4), `pooled_headroom_ablations.csv` (SIFT ablations: c1–c3) | per configuration, policy and budget: `source` `core` (these batches; C_core, C_cal, and `C_core-C_cal`, the C_core minus C_cal headroom paired within round, in the `diff_vs_H` columns) or `main` (the main aggregate's C_cal rows from `results/csv/headroom_by_campaign.csv`, same campaigns). The estimator is the one in `results/report_numbers.md` section 10: the mean over campaigns of each campaign's paired difference vs H. SE = max(across-campaign SE, sqrt(Σ se_c²)/n). `sig_2se` = \|difference\| > 2 SE |
 
 ## Figures: `figures/<topic>/<name>.{pdf,png}`
 

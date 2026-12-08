@@ -1,0 +1,6 @@
+config,pair,spearman
+zipf08_r90,C_core vs C_cal,0.999972
+zipf08_r90,C_core vs M,0.992423
+zipf08_r90,C_core vs H,0.965593
+zipf08_r90,C_cal vs H,0.965645
+zipf08_r90,C_cal vs M,0.991724

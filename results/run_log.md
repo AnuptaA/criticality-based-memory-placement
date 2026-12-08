@@ -708,3 +708,57 @@
 - 2026-12-07 14:23:19 [core] start place:gist_r90 (class C, est 27 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, same protocol as the campaigns; H/C_cal lists identical to c1's, C_core from c1 PEBS; push loop paused)
 - 2026-12-07 14:49:34 [core] done place:gist_r90 in 26.2 min (est 27), exit 0
 - 2026-12-07 14:52 [core] analysis: exp/core.py wcore (c1-c4 w_core/w_core'/AOL_core/additivity; C_core from c1's M and w_core; H and C_cal lists byte-identical to c1's) and report (headroom, Spearman, budget split) for sift_r90 and gist_r90. 110 placement runs per dataset, 0 failed, 0 pages failed, no slow-run warnings; bounds CV SIFT local 0.20% / remote 0.15%, GIST 0.06% / 0.07%. steps.sh counters gained CNT_ITEMS/CNT_GROUPS/CNT_TOR (defaults unchanged); collect_runs knows C_core; aggregate skips core; T10 covers w_core; tests/run_all.sh 15/15 pass. Documented in docs/OUTPUTS.md. Push loop restarted. Machine idle; no further runs scheduled.
+- 2026-12-07 16:35:01 [core] restructured: c1 batch moved to results/campaigns/core/c1/ (raw /mydata/campaigns/core/c1/), only-a-local counters and w_core.csv to core/counters/<config>/ (content unchanged); core.py gains signals/pool, signals recomputes w_core at full precision (c1 signals reproduced identically). Driver: Phase 1 (c2-c4 main) then Phase 2 (SIFT ablations c1-c3), no step started if est x1.5 ends after 03:00 ET; push loop paused
+- 2026-12-07 16:35:05 [core/c2] start place:sift_r90 (class C, est 7 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c2's, C_core from c2's PEBS and w_core)
+- 2026-12-07 16:41:19 [core/c2] done place:sift_r90 in 6.2 min (est 7), exit 0
+- 2026-12-07 16:41:42 [core/c2] start place:gist_r90 (class C, est 27 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c2's, C_core from c2's PEBS and w_core)
+- 2026-12-07 17:07:51 [core/c2] done place:gist_r90 in 26.1 min (est 27), exit 0
+- 2026-12-07 17:08:02 [core/c3] start place:sift_r90 (class C, est 7 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c3's, C_core from c3's PEBS and w_core)
+- 2026-12-07 17:14:18 [core/c3] done place:sift_r90 in 6.3 min (est 7), exit 0
+- 2026-12-07 17:14:41 [core/c3] start place:gist_r90 (class C, est 27 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c3's, C_core from c3's PEBS and w_core)
+- 2026-12-07 17:40:54 [core/c3] done place:gist_r90 in 26.2 min (est 27), exit 0
+- 2026-12-07 17:41:05 [core/c4] start place:sift_r90 (class C, est 7 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c4's, C_core from c4's PEBS and w_core)
+- 2026-12-07 17:47:21 [core/c4] done place:sift_r90 in 6.3 min (est 7), exit 0
+- 2026-12-07 17:47:44 [core/c4] start place:gist_r90 (class C, est 27 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c4's, C_core from c4's PEBS and w_core)
+- 2026-12-07 18:13:53 [core/c4] done place:gist_r90 in 26.1 min (est 27), exit 0
+- 2026-12-07 18:14:01 [core/counters] start counters:sift_r80 (class C, est 2 min; CORE_B only, only-a-local placements x 3 rounds, 10k training queries)
+- 2026-12-07 18:14:40 [core/counters] done counters:sift_r80 in 0.7 min (est 2), exit 0
+- 2026-12-07 18:14:40 [core/counters] start counters:sift_r95 (class C, est 2 min; CORE_B only, only-a-local placements x 3 rounds, 10k training queries)
+- 2026-12-07 18:15:35 [core/counters] done counters:sift_r95 in 0.9 min (est 2), exit 0
+- 2026-12-07 18:15:36 [core/counters] start counters:zipf06_r90 (class C, est 2 min; CORE_B only, only-a-local placements x 3 rounds, 10k training queries)
+- 2026-12-07 18:16:33 [core/counters] done counters:zipf06_r90 in 0.9 min (est 2), exit 0
+- 2026-12-07 18:16:33 [core/counters] start counters:zipf08_r90 (class C, est 2 min; CORE_B only, only-a-local placements x 3 rounds, 10k training queries)
+- 2026-12-07 18:17:30 [core/counters] done counters:zipf08_r90 in 0.9 min (est 2), exit 0
+- 2026-12-07 18:17:30 [core/counters] start counters:zipf099_r90 (class C, est 2 min; CORE_B only, only-a-local placements x 3 rounds, 10k training queries)
+- 2026-12-07 18:18:26 [core/counters] done counters:zipf099_r90 in 0.9 min (est 2), exit 0
+- 2026-12-07 18:18:32 [core/c1] start place:sift_r80 (class C, est 10 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c1's, C_core from c1's PEBS and w_core)
+- 2026-12-07 18:23:50 [core/c1] done place:sift_r80 in 5.3 min (est 10), exit 0
+- 2026-12-07 18:23:58 [core/c2] start place:sift_r80 (class C, est 10 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c2's, C_core from c2's PEBS and w_core)
+- 2026-12-07 18:29:16 [core/c2] done place:sift_r80 in 5.3 min (est 10), exit 0
+- 2026-12-07 18:29:25 [core/c3] start place:sift_r80 (class C, est 10 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c3's, C_core from c3's PEBS and w_core)
+- 2026-12-07 18:34:43 [core/c3] done place:sift_r80 in 5.3 min (est 10), exit 0
+- 2026-12-07 18:34:51 [core/c1] start place:sift_r95 (class C, est 10 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c1's, C_core from c1's PEBS and w_core)
+- 2026-12-07 18:43:39 [core/c1] done place:sift_r95 in 8.8 min (est 10), exit 0
+- 2026-12-07 18:43:47 [core/c2] start place:sift_r95 (class C, est 10 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c2's, C_core from c2's PEBS and w_core)
+- 2026-12-07 18:52:35 [core/c2] done place:sift_r95 in 8.8 min (est 10), exit 0
+- 2026-12-07 18:52:43 [core/c3] start place:sift_r95 (class C, est 10 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c3's, C_core from c3's PEBS and w_core)
+- 2026-12-07 19:01:31 [core/c3] done place:sift_r95 in 8.8 min (est 10), exit 0
+- 2026-12-07 19:01:39 [core/c1] start place:zipf06_r90 (class C, est 10 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c1's, C_core from c1's PEBS and w_core)
+- 2026-12-07 19:10:53 [core/c1] done place:zipf06_r90 in 9.2 min (est 10), exit 0
+- 2026-12-07 19:11:01 [core/c2] start place:zipf06_r90 (class C, est 10 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c2's, C_core from c2's PEBS and w_core)
+- 2026-12-07 19:20:15 [core/c2] done place:zipf06_r90 in 9.2 min (est 10), exit 0
+- 2026-12-07 19:20:23 [core/c3] start place:zipf06_r90 (class C, est 10 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c3's, C_core from c3's PEBS and w_core)
+- 2026-12-07 19:29:37 [core/c3] done place:zipf06_r90 in 9.2 min (est 10), exit 0
+- 2026-12-07 19:29:45 [core/c1] start place:zipf08_r90 (class C, est 10 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c1's, C_core from c1's PEBS and w_core)
+- 2026-12-07 19:38:54 [core/c1] done place:zipf08_r90 in 9.2 min (est 10), exit 0
+- 2026-12-07 19:39:02 [core/c2] start place:zipf08_r90 (class C, est 10 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c2's, C_core from c2's PEBS and w_core)
+- 2026-12-07 19:48:11 [core/c2] done place:zipf08_r90 in 9.2 min (est 10), exit 0
+- 2026-12-07 19:48:19 [core/c3] start place:zipf08_r90 (class C, est 10 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c3's, C_core from c3's PEBS and w_core)
+- 2026-12-07 19:57:28 [core/c3] done place:zipf08_r90 in 9.2 min (est 10), exit 0
+- 2026-12-07 19:57:36 [core/c1] start place:zipf099_r90 (class C, est 10 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c1's, C_core from c1's PEBS and w_core)
+- 2026-12-07 20:06:27 [core/c1] done place:zipf099_r90 in 8.8 min (est 10), exit 0
+- 2026-12-07 20:06:36 [core/c2] start place:zipf099_r90 (class C, est 10 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c2's, C_core from c2's PEBS and w_core)
+- 2026-12-07 20:15:27 [core/c2] done place:zipf099_r90 in 8.8 min (est 10), exit 0
+- 2026-12-07 20:15:35 [core/c3] start place:zipf099_r90 (class C, est 10 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c3's, C_core from c3's PEBS and w_core)
+- 2026-12-07 20:24:26 [core/c3] done place:zipf099_r90 in 8.8 min (est 10), exit 0
+- 2026-12-07 20:25:15 [core] Phase 1 (c2-c4 main) and Phase 2 (SIFT ablations: only-a-local CORE_B counters once per config, w_core for c1-c3, placement c1-c3) finished 22:24 ET: 23 batches x 110 runs (with the earlier c1 main batch), 0 failed, 0 pages failed, no slow-run flags, no 6-round reductions, no step skipped by the 03:00 ET guard; every batch's H/C_cal lists byte-identical to its campaign's own. Pooled (report_numbers section 10 estimator): results/campaigns/core/pooled_headroom.csv (main, c1-c4), pooled_headroom_ablations.csv (c1-c3), incl. C_core-C_cal paired within round. Push loop restarted. Machine idle; no further runs scheduled.

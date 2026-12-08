@@ -1,0 +1,6 @@
+config,pair,spearman
+sift_r95,C_core vs C_cal,0.999363
+sift_r95,C_core vs M,0.996133
+sift_r95,C_core vs H,0.964429
+sift_r95,C_cal vs H,0.964895
+sift_r95,C_cal vs M,0.995056

@@ -14,13 +14,24 @@ all-remote, all-local and only-a-remote come from each source campaign's counter
 shown in µs and in core cycles (cycles / timed seconds of the same campaign's counter runs);
 Latency_rem is the uncore TOR lat_rem of tor_arrays.json (uncore cycles, and ns via the CHA clock).
 
+Layout: results/campaigns/core/counters/CID/ (only-a-local CORE_B runs, out/w_core.csv for every
+campaign) and results/campaigns/core/<campaign>/CID/ (that campaign's C_core signals and placement batch);
+raw data under $DATA_ROOT/campaigns/core/... in the same layout.
+
 Usage:
-  core.py wcore  --config CID [--campaigns c1,c2,c3,c4] [--signals-campaign c1]
-      writes results/campaigns/core/CID/out/w_core.csv, and C_core added to the signals campaign's
-      signals.csv -> $DATA_ROOT/campaigns/core/CID/signals.csv (+manifest), results copy signals.csv.gz
-  core.py report --config CID
-      reads placement_runs.csv; writes out/latency.csv, out/headroom.csv, out/rank_agreement.csv,
-      out/budget_split.csv
+  core.py wcore   --config CID [--campaigns c1,c2,c3,c4]
+      writes results/campaigns/core/counters/CID/out/w_core.csv
+  core.py signals --config CID --campaign C
+      C_core added to C's signals.csv (C's M and w_core) -> $DATA_ROOT/campaigns/core/C/CID/signals.csv
+      (+manifest), results/campaigns/core/C/CID/signals.csv.gz, signals.manifest.json
+  core.py report  --config CID --campaign C
+      reads core/C/CID/placement_runs.csv; writes out/latency.csv, out/headroom.csv,
+      out/rank_agreement.csv, out/budget_split.csv
+  core.py pool    --configs CID,... [--campaigns ...]
+      per-campaign core batches pooled with the estimator of results/report_numbers.md section 10
+      (mean over campaigns of the per-campaign paired difference vs H; SE = max(across-campaign SE,
+      sqrt(sum se_c^2)/n)), next to the main aggregate (results/csv/headroom_by_campaign.csv);
+      writes results/campaigns/core/pooled_headroom.csv (or --out NAME)
 """
 import argparse
 import os
@@ -90,7 +101,7 @@ def unc_ghz(campaign, cid):
 
 
 def wcore(a):
-    R = os.path.join(RES, "campaigns", "core", a.config)
+    R = os.path.join(RES, "campaigns", "core", "counters", a.config)
     lo = per_query(pd.read_csv(os.path.join(R, "counters.csv")))
     need = {f"only_{x}" for x in ARR}
     if not need <= set(lo.index):
@@ -109,18 +120,30 @@ def wcore(a):
     w.insert(0, "config", a.config)
     os.makedirs(os.path.join(R, "out"), exist_ok=True)
     w.to_csv(os.path.join(R, "out", "w_core.csv"), index=False, float_format="%.6g")
-    # C_core from the signals campaign's PEBS samples (M) and that campaign's w_core
-    sc = a.signals_campaign
+    pd.set_option("display.width", 250)
+    cols = ["campaign", "array", "w_core", "w_core_se", "w_core_check", "aol_core", "w_us", "w_cycles",
+            "lat_rem_uncore_cycles", "lat_rem_ns", "additivity"]
+    print(w[cols].to_string(index=False))
+
+
+def signals(a):
+    """C_core for one campaign from its own PEBS samples (M) and its own w_core."""
+    sc = a.campaign
+    lo = per_query(pd.read_csv(os.path.join(RES, "campaigns", "core", "counters", a.config, "counters.csv")))
+    C = os.path.join(RES, "campaigns", sc, a.config)
+    w = w_core_table(lo, per_query(pd.read_csv(os.path.join(C, "counters.csv"))),
+                     al.load_json(os.path.join(C, "signals.manifest.json")), None)
+    wc = w.set_index("array").w_core.to_dict()   # full precision (w_core.csv is rounded)
     dr = os.environ.get("DATA_ROOT") or al.die("DATA_ROOT is not set")
     src = os.path.join(dr, "campaigns", sc, a.config, "signals.csv")
-    raw = os.path.join(dr, "campaigns", "core", a.config)
+    raw = os.path.join(dr, "campaigns", "core", sc, a.config)
+    R = os.path.join(RES, "campaigns", "core", sc, a.config)
     os.makedirs(raw, exist_ok=True)
+    os.makedirs(R, exist_ok=True)
     s = pd.read_csv(src)
     smn = al.load_json(src + ".manifest.json")
-    wc = w[w.campaign == sc].set_index("array").w_core.to_dict()
     s["C_core"] = s.M * s.array.map(wc)
-    keep = ["array", "page_index", "n_nodes", "H", "C_proxy", "samples", "M", "C_cal", "C_core"]
-    s = s[keep]
+    s = s[["array", "page_index", "n_nodes", "H", "C_proxy", "samples", "M", "C_cal", "C_core"]]
     out = os.path.join(raw, "signals.csv")
     s.to_csv(out, index=False, float_format="%.8g")
     man = dict(smn)
@@ -131,15 +154,56 @@ def wcore(a):
     al.write_json(out + ".manifest.json", man)
     subprocess.run(f"gzip -c {out} > {os.path.join(R, 'signals.csv.gz')}", shell=True, check=True)
     shutil.copy(out + ".manifest.json", os.path.join(R, "signals.manifest.json"))
+    print(f"C_core {sc}/{a.config}: w_core = " + ", ".join(f"{k} {v:.2f}" for k, v in wc.items()))
+
+
+def pool(a):
+    import report_numbers as rn
+    main = pd.read_csv(os.path.join(RES, "csv", "headroom_by_campaign.csv"))
+    rows = []
+    for cfg in a.configs.split(","):
+        frames = []
+        for c in a.campaigns.split(","):
+            p = os.path.join(RES, "campaigns", "core", c, cfg, "out", "headroom.csv")
+            if os.path.exists(p):
+                frames.append(pd.read_csv(p).assign(campaign=c))
+        if not frames:
+            continue
+        core = pd.concat(frames, ignore_index=True)
+        camps = sorted(core.campaign.unique())
+        # C_core - C_cal paired within round, per campaign (same batches), as a diff_vs_H-shaped table
+        for c in camps:
+            r = pd.read_csv(os.path.join(RES, "campaigns", "core", c, cfg, "placement_runs.csv"))
+            b = r[r.policy.isin(["local", "remote"])].pivot_table(index="round", columns="policy", values="mean_us")
+            q = r[r.policy.isin(["C_core", "C_cal"])].merge(b.reset_index(), on="round")
+            q["hr"] = (q.remote - q.mean_us) / (q.remote - q.local)
+            w = q.pivot_table(index=["round", "budget_pct"], columns="policy", values="hr").reset_index()
+            w["d"] = w.C_core - w.C_cal
+            g = w.groupby("budget_pct").d.agg(["mean", "sem"]).reset_index()
+            core = pd.concat([core, pd.DataFrame({"policy": "C_core-C_cal", "budget_pct": g.budget_pct.astype(int),
+                                                  "headroom": np.nan, "diff_vs_H": g["mean"],
+                                                  "diff_vs_H_se": g["sem"], "campaign": c})], ignore_index=True)
+        for src, df, pols in (("core", core, ("C_core", "C_cal", "C_core-C_cal")),
+                              ("main", main[(main.config == cfg) & main.campaign.isin(camps)], ("C_cal",))):
+            for pol in pols:
+                for b in (1, 5, 10):
+                    g = df[(df.policy == pol) & (df.budget_pct == b)]
+                    if g.empty:
+                        continue
+                    h, d, se, sig = rn.headroom_cell(g)
+                    hh = 100 * df[(df.policy == "H") & (df.budget_pct == b)].headroom.mean()
+                    rows.append({"config": cfg, "source": src, "campaigns": "+".join(sorted(g.campaign)),
+                                 "policy": pol, "budget_pct": b, "headroom_pct": h, "headroom_H_pct": hh,
+                                 "diff_vs_H_pts": d, "diff_vs_H_se_pts": se, "sig_2se": sig})
+    out = pd.DataFrame(rows)
+    out.to_csv(os.path.join(RES, "campaigns", "core", a.out), index=False, float_format="%.6g")
     pd.set_option("display.width", 250)
-    cols = ["campaign", "array", "w_core", "w_core_se", "w_core_check", "aol_core", "w_us", "w_cycles",
-            "lat_rem_uncore_cycles", "lat_rem_ns", "additivity"]
-    print(w[cols].to_string(index=False))
-    print(f"C_core from {sc}: w_core = {wc}")
+    print(out.to_string(index=False))
 
 
 def report(a):
-    R = os.path.join(RES, "campaigns", "core", a.config)
+    R = os.path.join(RES, "campaigns", "core", a.campaign, a.config)
+    os.makedirs(os.path.join(R, "out"), exist_ok=True)
     runs = pd.read_csv(os.path.join(R, "placement_runs.csv"))
     lat, hd, cv = an.headroom_stats(runs)
     for name, d in (("latency.csv", lat), ("headroom.csv", hd)):
@@ -171,13 +235,15 @@ def report(a):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("wcore", "report"))
-    ap.add_argument("--config", required=True)
+    ap.add_argument("cmd", choices=("wcore", "signals", "report", "pool"))
+    ap.add_argument("--config")
+    ap.add_argument("--configs", default="sift_r90,gist_r90")
+    ap.add_argument("--campaign")
+    ap.add_argument("--out", default="pooled_headroom.csv", help="pool: file name under results/campaigns/core/")
     ap.add_argument("--campaigns", default="c1,c2,c3,c4")
-    ap.add_argument("--signals-campaign", default="c1")
     a = ap.parse_args(argv)
     try:
-        wcore(a) if a.cmd == "wcore" else report(a)
+        {"wcore": wcore, "signals": signals, "report": report, "pool": pool}[a.cmd](a)
     except al.AnalysisError as e:
         print(f"core: FATAL {e}", file=sys.stderr)
         return 3
