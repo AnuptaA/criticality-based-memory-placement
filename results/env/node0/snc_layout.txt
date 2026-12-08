@@ -1,0 +1,35 @@
+# Sub-NUMA Clustering (SNC) layout of the final-run node, recorded 2026-12-08 10:44:42 EST
+# The earlier node (c1-c4) had SNC off: 2 NUMA nodes, one per socket.
+physical_hostname: clnode204.clemson.cloudlab.us
+experiment_hostname: node0.hnswtier.hnswtier-pg0.clemson.cloudlab.us
+numa_nodes: 4
+node_to_socket: node0=socket0 node1=socket1 node2=socket0 node3=socket1
+pipeline binding: fast tier = node 0 (half of socket 0), slow tier = node 1 (half of socket 1); node0 physical cores = 8
+
+## lscpu | grep -i numa
+NUMA node(s):                            4
+NUMA node0 CPU(s):                       0,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60
+NUMA node1 CPU(s):                       1,5,9,13,17,21,25,29,33,37,41,45,49,53,57,61
+NUMA node2 CPU(s):                       2,6,10,14,18,22,26,30,34,38,42,46,50,54,58,62
+NUMA node3 CPU(s):                       3,7,11,15,19,23,27,31,35,39,43,47,51,55,59,63
+
+## numactl -H
+available: 4 nodes (0-3)
+node 0 cpus: 0 4 8 12 16 20 24 28 32 36 40 44 48 52 56 60
+node 0 size: 95333 MB
+node 0 free: 85023 MB
+node 1 cpus: 1 5 9 13 17 21 25 29 33 37 41 45 49 53 57 61
+node 1 size: 96763 MB
+node 1 free: 96570 MB
+node 2 cpus: 2 6 10 14 18 22 26 30 34 38 42 46 50 54 58 62
+node 2 size: 96763 MB
+node 2 free: 95309 MB
+node 3 cpus: 3 7 11 15 19 23 27 31 35 39 43 47 51 55 59 63
+node 3 size: 96760 MB
+node 3 free: 96587 MB
+node distances:
+node   0   1   2   3 
+  0:  10  21  11  21 
+  1:  21  10  21  11 
+  2:  11  21  10  21 
+  3:  21  11  21  10 
