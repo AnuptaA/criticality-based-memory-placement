@@ -27,6 +27,7 @@ Excluded: `*.perf.data*`, `signals.csv` (in the repo as `signals.csv.gz`) and `p
 | `raw_c1.tar.gz.part00..01`, `raw_c2…`, `raw_c3…` | c1-c3, split at 45 MB: `cat raw_c1.tar.gz.part* > raw_c1.tar.gz` |
 | `raw_c4.tar.gz`, `raw_core.tar.gz`, `raw_pooled.tar.gz`, `raw_smoke.tar.gz` | same, unsplit |
 | `aux_indegree_tracemeta.tar.gz` | `prep/graph_*/indegree0.npy` (read by `exp/analysis.py` hub check), `traces/*/{layout,manifest}.json` |
+| `raw_core_diag.tar.gz` | batch-effect diagnostic run records (core/diag, SIFT r90) |
 | `SHA256SUMS` | checksums of the files above |
 
 ## Left only on /mydata (lost when the node expires)
