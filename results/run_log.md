@@ -762,3 +762,5 @@
 - 2026-12-07 20:15:35 [core/c3] start place:zipf099_r90 (class C, est 10 min; 10 rounds x (H, C_cal, C_core at 1/5/10% + local + remote), round seeds 3000-3009, campaign protocol; H/C_cal lists byte-identical to c3's, C_core from c3's PEBS and w_core)
 - 2026-12-07 20:24:26 [core/c3] done place:zipf099_r90 in 8.8 min (est 10), exit 0
 - 2026-12-07 20:25:15 [core] Phase 1 (c2-c4 main) and Phase 2 (SIFT ablations: only-a-local CORE_B counters once per config, w_core for c1-c3, placement c1-c3) finished 22:24 ET: 23 batches x 110 runs (with the earlier c1 main batch), 0 failed, 0 pages failed, no slow-run flags, no 6-round reductions, no step skipped by the 03:00 ET guard; every batch's H/C_cal lists byte-identical to its campaign's own. Pooled (report_numbers section 10 estimator): results/campaigns/core/pooled_headroom.csv (main, c1-c4), pooled_headroom_ablations.csv (c1-c3), incl. C_core-C_cal paired within round. Push loop restarted. Machine idle; no further runs scheduled.
+
+- 2026-12-08 06:31 ET: data rescue. Raw run records (no perf.data) archived to results/rescue/; see results/DATA_RESCUE.md.
