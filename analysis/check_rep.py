@@ -11,6 +11,7 @@ configuration lacks:
 Prints per-array w and w_core for every configuration, next to the values of the earlier campaigns.
 
 Usage: check_rep.py rep<k> [--scope all|main] [--configs CID,...] [--results DIR]
+       check_rep.py smoke        the smoke run (results/campaigns/smoke/sift_r90/)
 """
 import argparse
 import json
@@ -132,14 +133,16 @@ def check_config(rep, cid, res, problems):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("rep", help="rep<k>")
+    ap.add_argument("rep", help="rep<k>, or smoke")
     ap.add_argument("--scope", choices=("all", "main"), default="all",
                     help="configurations the repetition ran (rep1-rep3: all, rep4: main)")
     ap.add_argument("--configs", help="check only these configurations")
     ap.add_argument("--results", default=wl.RESULTS)
     a = ap.parse_args(argv)
-    if not wl.is_rep(a.rep):
-        sys.exit(f"check_rep: '{a.rep}' is not a repetition id (rep<k>)")
+    if not wl.is_rep(a.rep) and a.rep != "smoke":
+        sys.exit(f"check_rep: '{a.rep}' is not a repetition id (rep<k>) or smoke")
+    if a.rep == "smoke" and not a.configs:
+        a.configs = "sift_r90"  # the smoke run covers SIFT main only
     cids = a.configs.split(",") if a.configs else [c["id"] for c in wl.configs(a.scope)]
     problems = []
     print(f"# {a.rep}: {len(cids)} configurations ({', '.join(cids)})\n")
