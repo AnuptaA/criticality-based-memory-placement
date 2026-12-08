@@ -2,6 +2,9 @@ config,set,nodes,indeg_mean,indeg_median
 gist_r90,all nodes,1000000,12.3995,8
 gist_r90,top 1% codes pages by H,11010,62.4564,52
 gist_r90,top 1% codes pages by M,9567,52.1441,40
+sift_r80,all nodes,1000000,22.1293,21
+sift_r80,top 1% codes pages by H,10000,24.5326,23
+sift_r80,top 1% codes pages by M,10000,29.5472,28
 sift_r90,all nodes,1000000,22.1293,21
 sift_r90,top 1% codes pages by H,10000,24.8579,23
 sift_r90,top 1% codes pages by M,10000,29.906,28
