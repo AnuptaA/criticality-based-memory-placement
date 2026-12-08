@@ -1003,3 +1003,8 @@
 - 2026-12-08 12:49:53 [rep1] prep lane on all cores
 - 2026-12-08 12:49:53 [rep1] start place:gist_r90 (class C, est 31 min)
 - 2026-12-08 13:35:16 [rep1] done place:gist_r90 in 45.4 min (est 31)
+- 2026-12-08 13:35:21 [rep1] start analysis:gist_r90 (class A, est 5 min)
+- 2026-12-08 13:35:21 [rep1] prep lane paused (1 job(s): analysis:gist_r90) for place:zipf099_r90
+- 2026-12-08 13:35:21 [rep1] start place:zipf099_r90 (class C, est 18 min)
+- 2026-12-08 13:51:02 [rep1] done place:zipf099_r90 in 15.7 min (est 18)
+- 2026-12-08 13:51:02 [rep1] prep lane resumed
