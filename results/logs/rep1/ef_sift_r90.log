@@ -1,0 +1,2 @@
+[2026-12-08 09:58:47] step ef W=sift CID=sift_r90 ef=? campaign=rep1
+sift_r90: ef=32 train_recall=0.9019 eval_recall=0.9108

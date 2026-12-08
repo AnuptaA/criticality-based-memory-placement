@@ -1,0 +1,10 @@
+[2026-12-08 10:17:35] step trace W=sift CID=sift_r80 ef=20 campaign=rep1
+layout: base % 4096 codes=16 neighbors=16 offsets=16 levels=16
+trace_access: nq=100000 ef=20 threads=8 2.4s  vec=57366598 (entry 100000) ndis=57266598  exp=3322768 nhops=3322768
+signals: 159245 pages -> /mydata/prep/sift_r80/trace_pages.csv; signals H, C_proxy
+make_pagelists: wrote only_codes.txt (125001 pages)
+make_pagelists: wrote only_codes_remote.txt (34244 pages)
+make_pagelists: wrote only_neighbors.txt (32290 pages)
+make_pagelists: wrote only_neighbors_remote.txt (126955 pages)
+make_pagelists: wrote only_offsets.txt (1954 pages)
+make_pagelists: wrote only_offsets_remote.txt (157291 pages)

@@ -1,0 +1,2 @@
+[2026-12-08 10:16:52] step ef W=zipf06 CID=zipf06_r90 ef=? campaign=rep1
+zipf06_r90: ef=64 train_recall=0.9150 eval_recall=0.9185

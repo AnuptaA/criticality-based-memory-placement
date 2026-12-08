@@ -1,0 +1,6 @@
+[2026-12-08 09:58:47] step index W=gist CID= ef=? campaign=rep1
+built index in 494.5 s with 64 thread(s)
+ef=16 recall@10=0.4974
+ef=64 recall@10=0.7551
+ef=256 recall@10=0.9173
+wrote /mydata/indexes/gist_hnsw_M16.index.manifest.json

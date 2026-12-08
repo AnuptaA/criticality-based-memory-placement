@@ -1,0 +1,3 @@
+[2026-12-08 10:07:34] step gt W=gist CID= ef=? campaign=rep1
+knn_exact: 4096/10000knn_exact: 8192/10000knn_exact: 10000/10000
+{"query_set": "learn", "nq": 10000, "k": 10, "threads": 64, "seconds": 537.338523, "git_commit": "116f22a00720d0663945d1ec991d360dc750f628", "timestamp": "2026-12-08T17:16:39Z"}
