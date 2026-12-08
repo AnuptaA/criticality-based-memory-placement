@@ -44,7 +44,7 @@ HDRS := src/common.h src/faiss_info.h src/numa_place.h src/perf_ctl.h
 PLACE_SRC := src/numa_place.cpp src/perf_ctl.cpp
 
 CLEAN_BINS := $(B)/hnsw_run $(B)/build_index $(B)/search_ids_clean $(B)/knn_exact $(B)/graph_dump
-TRACE_BINS := $(B)/trace_run2 $(B)/search_ids_trace
+TRACE_BINS := $(B)/trace_access $(B)/search_ids_trace
 TEST_BINS := $(B)/pebs_synth $(B)/t11_convert $(B)/vecs_info $(B)/chase
 
 .PHONY: all clean
@@ -64,13 +64,13 @@ $(B)/knn_exact: src/knn_exact.cpp $(PLACE_SRC) $(HDRS) $(CLEAN_LIB) | $(B)
 $(B)/graph_dump: src/graph_dump.cpp $(PLACE_SRC) $(HDRS) $(CLEAN_LIB) | $(B)
 	$(CXX) $(CXXFLAGS) $(CLEAN_DEFS) -o $@ src/graph_dump.cpp $(PLACE_SRC) $(CLEAN_LIB) $(LDLIBS)
 
-$(B)/trace_run2: src/trace_run2.cpp $(PLACE_SRC) $(HDRS) $(TRACE_LIB) | $(B)
-	$(CXX) $(CXXFLAGS) $(TRACE_DEFS) -o $@ src/trace_run2.cpp $(PLACE_SRC) $(TRACE_LIB) $(LDLIBS)
+$(B)/trace_access: src/trace_access.cpp $(PLACE_SRC) $(HDRS) $(TRACE_LIB) | $(B)
+	$(CXX) $(CXXFLAGS) $(TRACE_DEFS) -o $@ src/trace_access.cpp $(PLACE_SRC) $(TRACE_LIB) $(LDLIBS)
 $(B)/search_ids_trace: src/search_ids.cpp $(PLACE_SRC) $(HDRS) $(TRACE_LIB) | $(B)
 	$(CXX) $(CXXFLAGS) $(TRACE_DEFS) -DTRACE_BUILD -o $@ src/search_ids.cpp $(PLACE_SRC) $(TRACE_LIB) $(LDLIBS)
 
 # Pointer-chase latency probe and test helpers (no FAISS).
-$(B)/chase: numa/chase.c | $(B)
+$(B)/chase: src/chase.c | $(B)
 	$(CC) -O2 -Wall -o $@ $< -lnuma
 $(B)/pebs_synth: tests/pebs_synth.c | $(B)
 	$(CC) -O1 -g -Wall -o $@ $< -lnuma

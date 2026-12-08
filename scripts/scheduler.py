@@ -13,8 +13,8 @@ Step classes
      that no prep process is runnable) and resumed (SIGCONT) afterwards.
 
 Dependencies are hard, except `soft` ones: a placement step waits for its
-configuration's C_TOR page lists (and G5) for at most SOFT_WAIT_MIN minutes,
-then runs without C_TOR and logs it. The policy set of a configuration is
+configuration's C_TOR and C_core page lists (step ctor; and G5) for at most SOFT_WAIT_MIN
+minutes, then runs without them and logs it. The policy set of a configuration is
 fixed when its first placement round starts, so C_TOR is never added to an
 already-placed configuration within a campaign.
 
@@ -22,8 +22,8 @@ Time guards: a step running longer than 1.5x its estimate logs a warning; at
 3x it is killed, logged as failed, and every step depending on it is skipped
 (listed in the run log). The driver then continues with the next workload.
 
-Usage (via exp/run_all.sh):
-  run_all.sh [--campaign ID] [--scope main|all] [--dry-run] [--start HH:MM]
+Usage (via scripts/run_all.sh):
+  run_all.sh [--campaign rep<k>] [--scope main|all] [--dry-run] [--start HH:MM]
              [--setup-minutes 35] [--only STEP] [--prep-jobs N]
   run_all.sh --smoke [--dry-run]     SIFT only, every step at tiny sizes (not results)
 """
@@ -56,10 +56,10 @@ EST = {
     ("g5", None): 10,
     ("pebs", "sift"): 25, ("pebs", "gist"): 85, ("pebs", "zipf"): 25,  # pilot + main run + parsing
     ("calib", "sift"): 5, ("calib", "gist"): 13, ("calib", "zipf"): 5,
-    ("counters", "sift"): 8, ("counters", "gist"): 15, ("counters", "zipf"): 8,
+    ("counters", "sift"): 10, ("counters", "gist"): 18, ("counters", "zipf"): 10,  # incl. C_core's only-a-local runs
     ("signals", "sift"): 3, ("signals", "gist"): 5, ("signals", "zipf"): 3,
     ("ctor", "sift"): 1, ("ctor", "gist"): 1, ("ctor", "zipf"): 1,
-    ("place", "sift"): 15, ("place", "gist"): 26, ("place", "zipf"): 15,
+    ("place", "sift"): 18, ("place", "gist"): 31, ("place", "zipf"): 18,  # six metrics (incl. C_core)
     ("analysis", "sift"): 3, ("analysis", "gist"): 5, ("analysis", "zipf"): 3,
     ("figures", None): 3, ("aggregate", None): 2,
 }
@@ -226,7 +226,7 @@ def dry_run(a):
     lines = [f"# Plan: campaign {a.campaign}, scope {a.scope}, setup {setup:g} min, prep jobs {a.prep_jobs}",
              "", "Times are wall clock from setup start" + (f" ({a.start})" if a.start else "") + ".",
              "Prep lane runs class A at full speed when the measurement lane is idle, half speed during class B",
-             "(node-1 cores only) and is paused during class C. Placement waits up to 30 min for C_TOR lists.",
+             "(node-1 cores only) and is paused during class C. Placement waits up to 30 min for C_TOR and C_core lists.",
              "", "| step | class | deps | est (min) | start | end |", "|---|---|---|---|---|---|",
              f"| setup (tools/setup.sh + tests) | - | - | {setup} | {fmt_clock(a.start, 0)} | "
              f"{fmt_clock(a.start, setup)} |"]
@@ -244,7 +244,7 @@ def dry_run(a):
         for k, v in milestones(times, a.scope).items():
             lines.append(f"- {k}: {fmt_clock(a.start, setup + v)} ({(setup + v) / 60:.1f} h after setup start)")
         sm = max(e for _, e in simulate(build_steps("smoke"), prep_jobs=a.prep_jobs).values())
-        lines.append(f"- optional smoke run before the campaign (`exp/run_all.sh --smoke`): ~{sm:.0f} min, "
+        lines.append(f"- optional smoke run before the campaign (`scripts/run_all.sh --smoke`): ~{sm:.0f} min, "
                      "not included above")
     text = "\n".join(lines) + "\n"
     print(text)
@@ -262,8 +262,8 @@ def update_runbook(text, which="plan"):
     if begin in doc and end in doc:
         doc = doc[:doc.index(begin)] + block + doc[doc.index(end) + len(end):]
     else:
-        title = ("Planned schedule (`exp/run_all.sh --dry-run`)" if which == "plan"
-                 else "Smoke run plan (`exp/run_all.sh --smoke --dry-run`)")
+        title = ("Planned schedule (`scripts/run_all.sh --dry-run`)" if which == "plan"
+                 else "Smoke run plan (`scripts/run_all.sh --smoke --dry-run`)")
         doc = doc.rstrip() + f"\n\n## {title}\n\n" + block + "\n"
     with open(path, "w") as f:
         f.write(doc)
@@ -271,13 +271,13 @@ def update_runbook(text, which="plan"):
 
 # --------------------------------------------------------------- execution
 class Runner:
-    """Runs the step table. Commands: exp/steps.sh KIND [WORKLOAD] [CONFIG]."""
+    """Runs the step table. Commands: scripts/steps.sh KIND [WORKLOAD] [CONFIG]."""
 
     def __init__(self, a, steps):
         self.a, self.steps = a, steps
         self.by = {s.name: s for s in steps}
         self.res = os.environ.get("RESULTS_DIR", os.path.join(REPO, "results"))
-        self.camp = os.path.join(self.res, "campaigns", a.campaign)
+        self.camp = wl.campaign_dir(a.campaign, self.res)
         self.ck_shared = os.path.join(self.res, ".checkpoints", "shared")
         self.ck_camp = os.path.join(self.res, ".checkpoints", a.campaign)
         for d in (self.camp, self.ck_shared, self.ck_camp):
@@ -289,7 +289,7 @@ class Runner:
         self.failed, self.skipped = set(), set()
         self.soft_since = {}
         self.gate = None
-        self.cmd = a.step_cmd or [os.path.join(REPO, "exp", "steps.sh")]
+        self.cmd = a.step_cmd or [os.path.join(REPO, "scripts", "steps.sh")]
 
     # bookkeeping
     def ck(self, s):
@@ -531,7 +531,9 @@ def cpu_lists():
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--campaign", default="c1")
+    ap.add_argument("--campaign", default="rep1",
+                    help="rep<k> = repetition k of the final run, written to results/final/<config>/rep<k>/ "
+                         "(other ids: results/campaigns/<id>/)")
     ap.add_argument("--scope", choices=["main", "all", "smoke"], default="all")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--start", help="setup start time HH:MM for the printed plan")
@@ -541,7 +543,7 @@ def main(argv=None):
     ap.add_argument("--only", help="run only these steps (comma-separated names); deps must be done")
     ap.add_argument("--poll", type=float, default=2.0)
     ap.add_argument("--soft-scale", type=float, default=1.0, help=argparse.SUPPRESS)  # tests
-    ap.add_argument("--step-cmd", nargs="+", help=argparse.SUPPRESS)  # tests: replace exp/steps.sh
+    ap.add_argument("--step-cmd", nargs="+", help=argparse.SUPPRESS)  # tests: replace scripts/steps.sh
     ap.add_argument("--steps-json", help=argparse.SUPPRESS)  # tests: custom step table
     ap.add_argument("--no-push", action="store_true")
     ap.add_argument("--smoke", action="store_true",

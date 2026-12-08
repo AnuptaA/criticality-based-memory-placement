@@ -14,7 +14,7 @@ NUMACTL "$BIN/hnsw_run" --index "$INDEX" --data "$SIFT_DIR" --ef 16 --nq 10 --wa
   --layout "$O/layout_p1.json" --out "$O/p1.jsonl" >/dev/null 2>&1 || fail "process 1 failed"
 "$BIN/graph_dump" --index "$INDEX" --out-dir "$O" >/dev/null || fail "graph_dump"
 cum=$(jq -r '.cum_nneighbor_per_level | map(tostring) | join(",")' "$O/graph.json")
-python3 "$REPO/exp/make_pagelists.py" --vectors 3,7,8,15,4096,65535,500000,999999 --layout "$O/layout_p1.json" \
+python3 "$REPO/scripts/make_pagelists.py" --vectors 3,7,8,15,4096,65535,500000,999999 --layout "$O/layout_p1.json" \
   --offsets "$O/offsets.npy" --cum "$cum" --out "$O/list.txt" >/dev/null || fail "make_pagelists"
 NUMACTL "$BIN/hnsw_run" --index "$INDEX" --data "$SIFT_DIR" --ef 16 --nq 10 --warmup 0 --placement "pages:$O/list.txt" \
   --verify-ranges --layout "$O/layout_p2.json" --out "$O/p2.jsonl" >"$O/p2.log" 2>&1 || fail "process 2: $(tail -3 "$O/p2.log")"

@@ -1,4 +1,4 @@
-# Shared shell setup for exp/*.sh. Source after setting nothing in particular.
+# Shared shell setup for scripts/*.sh. Source after setting nothing in particular.
 source "$(dirname "${BASH_SOURCE[0]}")/../tools/env.sh"
 export PATH="$HOME/.local/bin:$PATH"
 PERF="${PERF:-perf}"

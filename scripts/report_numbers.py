@@ -97,7 +97,7 @@ def main(argv=None):
     ap.add_argument("--out", default=os.path.join(RES, "report_numbers.md"))
     a = ap.parse_args(argv)
     L = ["# Key numbers", "",
-         "Compiled by `exp/report_numbers.py` from existing outputs; no new measurements. Campaign sets: "
+         "Compiled by `scripts/report_numbers.py` from existing outputs; no new measurements. Campaign sets: "
          "SIFT main and GIST main use c1-c4 (4 campaigns), every other configuration c1-c3 (3 campaigns); "
          "each section names its source. \"mean ± SE\" is the mean over campaigns and the standard error "
          "across campaigns (SD / sqrt(n)) unless stated otherwise. Times and latencies are means of the "

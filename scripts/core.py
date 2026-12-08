@@ -27,6 +27,8 @@ Usage:
   core.py report  --config CID --campaign C
       reads core/C/CID/placement_runs.csv; writes out/latency.csv, out/headroom.csv,
       out/rank_agreement.csv, out/budget_split.csv
+  core.py add     --config CID --counters C/counters.csv --signals RAW/signals.csv --wcore-out C/w_core.csv
+      [--tor C/tor_arrays.json]: C_core inside one rep of the final run (step ctor of scripts/steps.sh)
   core.py pool    --configs CID,... [--campaigns ...]
       per-campaign core batches pooled with the estimator of results/report_numbers.md section 10
       (mean over campaigns of the per-campaign paired difference vs H; SE = max(across-campaign SE,
@@ -233,17 +235,46 @@ def report(a):
     print(pd.DataFrame(rows).to_string(index=False))
 
 
+def add(a):
+    """C_core inside one campaign (rep<k> of the final run): every CORE_B run, including the only-a-local
+    ones, is in that campaign's own counters.csv. Same w_core and C_core formulas as wcore/signals above.
+    Adds the C_core column to --signals in place (keeping every other column) and its manifest."""
+    cnt = per_query(pd.read_csv(a.counters))
+    need = {f"only_{x}" for x in ARR} | {f"only_{x}_remote" for x in ARR} | {"local", "remote"}
+    if not need <= set(cnt.index):
+        raise al.AnalysisError(f"{a.counters} lacks CORE_B runs for {sorted(need - set(cnt.index))}")
+    man = al.load_json(a.signals + ".manifest.json")
+    tor = al.load_json(a.tor) if a.tor and os.path.exists(a.tor) else None
+    w = w_core_table(cnt, cnt, man, tor)
+    w.insert(0, "config", a.config)
+    w.to_csv(a.wcore_out, index=False, float_format="%.6g")
+    wc = w.set_index("array").w_core.to_dict()   # full precision (the csv is rounded)
+    s = pd.read_csv(a.signals)
+    s["C_core"] = s.M * s.array.map(wc)
+    s.to_csv(a.signals, index=False, float_format="%.8g")
+    man["signals"] = [x for x in man.get("signals", []) if x != "C_core"] + ["C_core"]
+    man["w_core_cycles_per_miss"] = wc
+    man["definition_C_core"] = ("C_core = M * w_core(a); w_core(a) = (A1[all remote] - A1[only a local]) / misses(a), "
+                                "A1 per query (offcore_requests_outstanding.cycles_with_demand_data_rd)")
+    al.write_json(a.signals + ".manifest.json", man)
+    print(f"C_core {a.config}: w_core = " + ", ".join(f"{k} {v:.2f}" for k, v in wc.items()))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("wcore", "signals", "report", "pool"))
+    ap.add_argument("cmd", choices=("wcore", "signals", "report", "pool", "add"))
     ap.add_argument("--config")
     ap.add_argument("--configs", default="sift_r90,gist_r90")
     ap.add_argument("--campaign")
     ap.add_argument("--out", default="pooled_headroom.csv", help="pool: file name under results/campaigns/core/")
     ap.add_argument("--campaigns", default="c1,c2,c3,c4")
+    ap.add_argument("--counters", help="add: the campaign's counters.csv (all CORE_B runs)")
+    ap.add_argument("--signals", help="add: signals.csv to extend with C_core (manifest next to it)")
+    ap.add_argument("--tor", help="add: tor_arrays.json (optional, for the Latency_rem column)")
+    ap.add_argument("--wcore-out", help="add: where to write the w_core table")
     a = ap.parse_args(argv)
     try:
-        {"wcore": wcore, "signals": signals, "report": report, "pool": pool}[a.cmd](a)
+        {"wcore": wcore, "signals": signals, "report": report, "pool": pool, "add": add}[a.cmd](a)
     except al.AnalysisError as e:
         print(f"core: FATAL {e}", file=sys.stderr)
         return 3

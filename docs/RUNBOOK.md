@@ -22,9 +22,9 @@ How to run the full pipeline on the measurement server (Dell c6420: 2x Xeon Gold
 | 1 | `git clone git@github.com:AnuptaA/criticality-based-memory-placement.git ~/repo && cd ~/repo` | 1 min | |
 | 2 | `tools/setup.sh 2>&1 \| tee ~/setup.log` | ~35 min | See the step list below. Idempotent, so re-run after a failure. |
 | 3 | `tests/run_all.sh 2>&1 \| tee ~/tests.log` | ~10 min | Must show 0 failed. On the server, PMU/NUMA tests run their server halves. A failure is gate **G4**. |
-| 4 | `exp/run_all.sh --dry-run --start HH:MM --write-runbook` | 1 s | Prints the plan with milestone times from the setup start (it also fills the "Planned schedule" section below). |
-| 5 | `exp/run_all.sh --smoke 2>&1 \| tee -a ~/smoke.log` | ~17 min (< 20) | Smoke run: every step for SIFT at tiny sizes (§6). Read `results/campaigns/smoke/SUMMARY.md` and the step logs, and fix anything that failed before the campaign. Its outputs are not results. |
-| 6 | `exp/run_all.sh --campaign c1 --scope all 2>&1 \| tee -a ~/run_all.log` | see plan | One full campaign. |
+| 4 | `scripts/run_all.sh --dry-run --start HH:MM --write-runbook` | 1 s | Prints the plan with milestone times from the setup start (it also fills the "Planned schedule" section below). |
+| 5 | `scripts/run_all.sh --smoke 2>&1 \| tee -a ~/smoke.log` | ~17 min (< 20) | Smoke run: every step for SIFT at tiny sizes (§6). Read `results/campaigns/smoke/SUMMARY.md` and the step logs, and fix anything that failed before the campaign. Its outputs are not results. |
+| 6 | `scripts/run_all.sh --campaign c1 --scope all 2>&1 \| tee -a ~/run_all.log` | see plan | One full campaign. |
 
 Setup steps (step 2), in order:
 1. Packages, including `linux-tools-$(uname -r)` for perf.
@@ -58,7 +58,7 @@ Rules:
 
 ## 3. The scheduler
 
-`exp/run_all.sh` (implemented in `exp/scheduler.py`, steps in `exp/steps.sh`) runs two lanes.
+`scripts/run_all.sh` (implemented in `scripts/scheduler.py`, steps in `scripts/steps.sh`) runs two lanes.
 
 **Step classes:**
 - **A, prep.** Deterministic, no hardware measurement: index build, Zipf generation, exact ground truth, ef selection, traces, graph dump, PEBS parsing, signals, analysis, figures. Several run at once (`--prep-jobs`, default 2), each in its own process group.
@@ -121,16 +121,16 @@ Exit codes: G0=10, G1=11, G2=12, G3=13, G4=14; SKIP=77. A step exiting with a G0
   - Written to `results/gates/G5.md` and the run log; the run never waits.
 - **Timing CV:** CV ≥ 3% across rounds for a bound is recorded and the run continues (no automatic rerun).
 
-**Basis for the step estimates** (`EST` in `exp/scheduler.py`): durations measured on the same machine type with the same binaries:
+**Basis for the step estimates** (`EST` in `scripts/scheduler.py`): durations measured on the same machine type with the same binaries:
 - SIFT: 100k-query trace ~3 min; remote-miss PEBS run ~10 min plus ~10 min parsing; 470 placement runs in ~75 min.
 - GIST: index build ~4 min; 20k-query exact kNN 7 min; PEBS run 79 min plus 30 min parsing; 310 placement runs in 46 min; 20k-query calibration 12 min.
 - Scaled to the per-step query counts and run counts here. Class A estimates assume a step runs alone; the dry run halves prep speed during class B and stops it during class C.
 
 ## 5. Repeat campaigns
 
-`exp/run_all.sh --campaign c2 --scope main` (or `--scope all`), then `python3 exp/aggregate.py` for per-campaign values, mean, spread and ranking stability. See [OUTPUTS.md](OUTPUTS.md).
+`scripts/run_all.sh --campaign c2 --scope main` (or `--scope all`), then `python3 scripts/aggregate.py` for per-campaign values, mean, spread and ranking stability. See [OUTPUTS.md](OUTPUTS.md).
 
-## 6. Smoke run (`exp/run_all.sh --smoke`)
+## 6. Smoke run (`scripts/run_all.sh --smoke`)
 
 A pipeline check before the first campaign: SIFT main (`sift_r90`) only, through every step at tiny sizes.
 
@@ -148,7 +148,7 @@ A pipeline check before the first campaign: SIFT main (`sift_r90`) only, through
 | G5 pointer chase | 2·10⁷ loads per run |
 | Placement | 2 rounds × (H, C_proxy, M, C_cal, C_TOR at 1/5/10% + bounds), 500 evaluation queries, warm-up 500 training queries |
 
-**Target:** under 20 minutes. `exp/run_all.sh --smoke --dry-run` prints the plan.
+**Target:** under 20 minutes. `scripts/run_all.sh --smoke --dry-run` prints the plan.
 
 **Isolation:** everything goes to the `smoke` campaign and never touches shared or campaign outputs:
 - `results/campaigns/smoke/`: ef choice, `configs.csv`, gate reports, analysis CSVs, `SUMMARY.md`, figures;
@@ -159,13 +159,13 @@ Exceptions: the exact ground truth (`gt/train10k.npy`) and the graph dump are wr
 
 **Not results:**
 - These paths are gitignored and never pushed.
-- `exp/aggregate.py` skips the `smoke` campaign, and `results/SUMMARY.md` is not touched.
+- `scripts/aggregate.py` skips the `smoke` campaign, and `results/SUMMARY.md` is not touched.
 - Lines in `results/run_log.md` are tagged `[smoke]`.
 - To rerun from scratch: `rm -rf results/campaigns/smoke results/.checkpoints/smoke results/logs/smoke $DATA_ROOT/{traces,prep,campaigns}/smoke`.
 
 **Failures:** a failing smoke step names the problem without costing campaign time. Gates behave as in a campaign (G0, G1 and G3 stop the run; G5 falls back). Steps after a failed one are skipped and listed.
 
-## Planned schedule (`exp/run_all.sh --dry-run`)
+## Planned schedule (`scripts/run_all.sh --dry-run`)
 
 <!-- dry-run plan: begin -->
 # Plan: campaign c1, scope all, setup 35 min, prep jobs 2
@@ -261,10 +261,10 @@ Milestones (from setup start):
 - SIFT main: 17:33 (2.5 h after setup start)
 - GIST main: 20:49 (5.8 h after setup start)
 - full campaign: 23:43 (8.7 h after setup start)
-- optional smoke run before the campaign (`exp/run_all.sh --smoke`): ~17 min, not included above
+- optional smoke run before the campaign (`scripts/run_all.sh --smoke`): ~17 min, not included above
 <!-- dry-run plan: end -->
 
-## Smoke run plan (`exp/run_all.sh --smoke --dry-run`)
+## Smoke run plan (`scripts/run_all.sh --smoke --dry-run`)
 
 <!-- smoke plan: begin -->
 # Plan: campaign smoke, scope smoke, setup 0 min, prep jobs 2

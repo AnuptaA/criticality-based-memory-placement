@@ -5,7 +5,7 @@ Signals pooled over finished campaigns' PEBS samples (no new PEBS runs):
   M_pool(p)     = sum_c samples_c(p) / sum_c (n_c / N_c)
                   (samples summed per page over campaigns, divided by the total number of queries
                   sampled, each campaign's queries counted in units of its period N_c; for one
-                  campaign this is M(p) = N * samples(p) / n of exp/signals.py)
+                  campaign this is M(p) = N * samples(p) / n of scripts/signals.py)
   C_cal_pool(p) = M_pool(p) * mean_c w_c(a(p))   (w_c from each campaign's calibration)
 Page universe, H and the reference policies (H, M, C_cal of --ref) are those of --ref; every campaign
 must share the universe and H (same trace).

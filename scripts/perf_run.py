@@ -4,7 +4,7 @@
 Modes (gate G1 in docs/RUNBOOK.md):
   fifo        (default) perf stat -D -1 --control fifo:CTL,ACK; hnsw_run enables
               counters right before the timed loop and disables them right after.
-              Requires a passing exp/perf_probe.sh (marker file); otherwise this
+              Requires a passing scripts/perf_probe.sh (marker file); otherwise this
               script stops with the G1 exit code. Never falls back on its own.
   amortized   (only when PERF_MODE=amortized is set explicitly, after review)
               whole-run counting with the query set repeated so that setup is
@@ -37,7 +37,7 @@ A1 = "offcore_requests_outstanding.cycles_with_demand_data_rd"
 A2 = "offcore_requests_outstanding.demand_data_rd"
 A3 = "offcore_requests.demand_data_rd"
 # Core counter groups: <= 4 programmable events each (no multiplexing), plus the
-# fixed counters (cycles, instructions). Uncore TOR counters: exp/tor.py.
+# fixed counters (cycles, instructions). Uncore TOR counters: scripts/tor.py.
 GROUPS = {
     "CORE_A": [["cycle_activity.stalls_l3_miss"], ["mem_load_l3_miss_retired.local_dram"],
                ["mem_load_l3_miss_retired.remote_dram"]],
@@ -175,7 +175,7 @@ def main(argv=None):
     if mode == "fifo":
         marker = os.path.join(env("PERF_DIR", "/tmp"), ".perf_probe_ok")
         if not os.path.exists(marker):
-            print("perf_run: FIFO control not verified (no perf_probe marker); run exp/perf_probe.sh. "
+            print("perf_run: FIFO control not verified (no perf_probe marker); run scripts/perf_probe.sh. "
                   "Stopping at G1 (no silent fallback).", file=sys.stderr)
             return EXIT_G1
     events, missing = resolve_events(a.group, perf)

@@ -4,7 +4,7 @@
 TID=T8; source "$(dirname "$0")/lib.sh"
 O="$TEST_OUT/t8"; rm -rf "$O"; mkdir -p "$O"
 python3 - <<'PY' || fail "CV helper"
-import sys; sys.path.insert(0, "exp"); import analysis, pandas as pd
+import sys; sys.path.insert(0, "scripts"); import analysis, pandas as pd
 m = [100, 101, 99, 100, 100]
 d = pd.DataFrame([{"round": r, "policy": p, "budget_pct": None, "mean_us": v * (2 if p == "remote" else 1),
                    "p50_us": v, "p99_us": v} for r, v in enumerate(m) for p in ("local", "remote")])

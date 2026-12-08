@@ -178,7 +178,7 @@ def record(event, period, placement, nq, out, ef=64, dry=False):
         al.die(f"perf record failed (rc={rc}); see {log}")
     rlog = open(log).read()
     throttled = "throttl" in rlog.lower() or "lost" in rlog.lower()
-    rc = subprocess.run([sys.executable, os.path.join(REPO, "exp", "parse_perf.py"), "--perf-data", data,
+    rc = subprocess.run([sys.executable, os.path.join(REPO, "scripts", "parse_perf.py"), "--perf-data", data,
                          "--perf", perf, "--layout", layout, "--out", out]).returncode
     if rc != 0:
         al.die("parse_perf failed")

@@ -1,13 +1,13 @@
 # Outputs
 
-Everything under `results/` and `figures/` is produced by the pipeline (`exp/run_all.sh`, `exp/aggregate.py`, `exp/figures.py`). Bulky raw data stays outside the repository under `$DATA_ROOT`:
+Everything under `results/` and `figures/` is produced by the pipeline (`scripts/run_all.sh`, `scripts/aggregate.py`, `scripts/figures.py`). Bulky raw data stays outside the repository under `$DATA_ROOT`:
 - traces: `traces/<config>/`;
 - shared prep: `prep/`;
 - per campaign: run JSONL, page lists, perf.data and full signals in `campaigns/<id>/<config>/`.
 
 No committed file exceeds 50 MB.
 
-The smoke run (`exp/run_all.sh --smoke`, RUNBOOK §6) writes the same layout under `results/campaigns/smoke/`, including its own `configs.csv`, `ef/`, `gates/`, `SUMMARY.md` and `figures/`. Those are pipeline checks, not results: they are gitignored and excluded from `results/csv/` aggregation.
+The smoke run (`scripts/run_all.sh --smoke`, RUNBOOK §6) writes the same layout under `results/campaigns/smoke/`, including its own `configs.csv`, `ef/`, `gates/`, `SUMMARY.md` and `figures/`. Those are pipeline checks, not results: they are gitignored and excluded from `results/csv/` aggregation.
 
 ## Shared (class A, all campaigns)
 
@@ -72,7 +72,7 @@ In `results/csv/` each table is aggregated over campaigns:
 
 ## Pooled-PEBS follow-up: `results/campaigns/pooled/sift_r90/`
 
-A separate follow-up on SIFT main (`exp/pooled.py`). It has no `csv/` directory, and `exp/aggregate.py` skips it, so it is not part of `results/csv/`. It uses no new PEBS runs: the signals are pooled from the c1–c4 `sift_r90` PEBS samples.
+A separate follow-up on SIFT main (`scripts/pooled.py`). It has no `csv/` directory, and `scripts/aggregate.py` skips it, so it is not part of `results/csv/`. It uses no new PEBS runs: the signals are pooled from the c1–c4 `sift_r90` PEBS samples.
 - `M_pool(p) = Σ_c samples_c(p) / Σ_c (n_c / N_c)`. This sums each page's samples over the campaigns and divides by the total number of sampled queries. Each campaign's queries are counted in units of its period N_c (c1 400, c2–c4 ~218), so M_pool is in misses per query. Its ranking is the same as that of the summed samples.
 - `C_cal_pool = M_pool × w̄(a)`, where w̄ is the c1–c4 mean of w(a).
 - The page universe and H are c4's. All four campaigns must have the same universe and H.
@@ -80,14 +80,14 @@ A separate follow-up on SIFT main (`exp/pooled.py`). It has no `csv/` directory,
 | File | Contents |
 |---|---|
 | `signals.csv.gz`, `signals.manifest.json` | per page: `H, C_proxy`, pooled `samples`, `M, C_cal` (c4's own), `M_pool, C_cal_pool`. The manifest has the periods, nq, per-campaign and mean w(a), and Spearman of H against each signal. |
-| `place_policies.txt`, `placement_runs.csv` | the placement step (`exp/steps.sh place`, campaign `pooled`). It uses the campaigns' protocol: interleaved rounds (20, in two batches; see below) of H, M, C_cal (c4's lists, byte-identical) and M_pool, C_cal_pool at 1/5/10%, plus the local and remote bounds. |
+| `place_policies.txt`, `placement_runs.csv` | the placement step (`scripts/steps.sh place`, campaign `pooled`). It uses the campaigns' protocol: interleaved rounds (20, in two batches; see below) of H, M, C_cal (c4's lists, byte-identical) and M_pool, C_cal_pool at 1/5/10%, plus the local and remote bounds. |
 | `out/latency.csv`, `out/headroom.csv` | the same columns as outputs 9 and 10, over every round in `placement_runs.csv`. `diff_vs_H ± diff_vs_H_se` is paired within rounds against H (c4's H list). |
 | `out/{latency,headroom}_batch1.csv`, `out/{latency,headroom}_batch2.csv` | the same, for each batch alone (`pooled.py report --rounds LO-HI --tag T`). Batch 1 is rounds 0–9 (round seeds 3000–3009, as in the campaigns). Batch 2 is rounds 10–19 (`PLACE_ROUNDS=20`; the step skips rounds already done, seeds 3010–3019). `out/headroom.csv` combines all 20 rounds and keeps every run. |
 | `out/ranking_noise_pooled.csv` | per pooled signal and budget: `k`; `split_half_jaccard`, the top-k Jaccard between the signal rebuilt from c1+c2 and from c3+c4 (a split by campaign, not the binomial halves of output 5b); `kth_samples` and `marginal_samples_min/median`, the pooled samples at the top-k boundary; `jaccard_vs_ref`, the overlap with c4's own M or C_cal top-k; `jaccard_vs_H`. |
 
 ## Core-counter metric follow-up: `results/campaigns/core/`
 
-A separate follow-up (`exp/core.py`). Like `pooled/`, it has no `csv/` directory, and `exp/aggregate.py` skips it. It reuses each campaign's PEBS samples and calibration. The only new counter runs are CORE_B (A1–A3) on the three "only a local" calibration placements, once per configuration: 3 rounds on the 10k training queries, `exp/steps.sh counters` with `CAMPAIGN=core/counters CNT_ITEMS="only_codes only_neighbors only_offsets" CNT_GROUPS=CORE_B CNT_TOR=0`.
+A separate follow-up (`scripts/core.py`). Like `pooled/`, it has no `csv/` directory, and `scripts/aggregate.py` skips it. It reuses each campaign's PEBS samples and calibration. The only new counter runs are CORE_B (A1–A3) on the three "only a local" calibration placements, once per configuration: 3 rounds on the 10k training queries, `scripts/steps.sh counters` with `CAMPAIGN=core/counters CNT_ITEMS="only_codes only_neighbors only_offsets" CNT_GROUPS=CORE_B CNT_TOR=0`.
 - A1 is per query (count / nq), averaged over rounds. misses(a) is the PEBS remote misses per query on array a, from the campaign's calibration manifest.
 - **Primary:** `w_core(a) = (A1[all remote] − A1[only a local]) / misses(a)`, in core cycles per miss. Only-a-local is from `core/counters`; all-remote is the campaign's own.
 - **Check:** `w_core'(a) = (A1[only a remote] − A1[all local]) / misses(a)`, all from the campaign.
@@ -108,7 +108,7 @@ A separate follow-up (`exp/core.py`). Like `pooled/`, it has no `csv/` directory
 
 ## Figures: `figures/<topic>/<name>.{pdf,png}`
 
-All figures come from the CSVs above (`exp/figures.py`; `--aggregate` uses `results/csv/`).
+All figures come from the CSVs above (`scripts/figures.py`; `--aggregate` uses `results/csv/`).
 
 | Figure | Shows |
 |---|---|
@@ -126,4 +126,4 @@ Policy colors are fixed in this order: H blue, C_proxy orange, M aqua, C_cal yel
 
 ## Key-number summary: `results/report_numbers.md`
 
-`exp/report_numbers.py` compiles it from existing outputs only: the `results/csv/*_by_campaign.csv` tables, the per-campaign `signals.csv.gz`, the trace manifests, the Zipf workload parameters, the FAISS build stamps and `results/campaigns/pooled/`. It uses SIFT main and GIST main from c1–c4 and the other configurations from c1–c3, and each section names its source. Captured-share fits for H (section 11) and the per-query data-read figures (section 7) are computed there and are not stored elsewhere.
+`scripts/report_numbers.py` compiles it from existing outputs only: the `results/csv/*_by_campaign.csv` tables, the per-campaign `signals.csv.gz`, the trace manifests, the Zipf workload parameters, the FAISS build stamps and `results/campaigns/pooled/`. It uses SIFT main and GIST main from c1–c4 and the other configurations from c1–c3, and each section names its source. Captured-share fits for H (section 11) and the per-query data-read figures (section 7) are computed there and are not stored elsewhere.

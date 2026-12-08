@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Runtime check that every perf event the pipeline needs is available.
 
-Called by exp/perf_probe.sh before the first counter or PEBS run. Checks:
-  - core counter groups (exp/perf_run.py GROUPS): each event must be listed by
+Called by scripts/perf_probe.sh before the first counter or PEBS run. Checks:
+  - core counter groups (scripts/perf_run.py GROUPS): each event must be listed by
     `perf list` (refreshes the cached listing perf_run.py uses);
-  - PEBS events (exp/pebs.py EVENTS): each must open under
+  - PEBS events (scripts/pebs.py EVENTS): each must open under
     `perf record -e EV -c 1000003 -d -W -- true`.
 Writes a JSON report to --out. Exit 0 if all present, 11 (gate G1) otherwise.
-Uncore CHA TOR events are checked separately by gate G5 (exp/tor.py), which
+Uncore CHA TOR events are checked separately by gate G5 (scripts/tor.py), which
 falls back automatically instead of stopping.
 """
 import argparse

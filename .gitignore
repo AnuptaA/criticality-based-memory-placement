@@ -1,5 +1,4 @@
 .DS_Store
-numa/chase
 *.o
 src/hnsw_bench
 src/trace_run
@@ -18,7 +17,7 @@ results/csv/v2/gist/page_metrics_ef64.csv
 # private working notes (not part of the codebase)
 private/
 
-# smoke run (exp/run_all.sh --smoke): pipeline check, not results
+# smoke run (scripts/run_all.sh --smoke): pipeline check, not results
 results/campaigns/smoke/
 results/.checkpoints/smoke/
 results/logs/smoke/

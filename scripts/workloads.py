@@ -3,7 +3,7 @@
 
 A workload is a base set + index + training queries + evaluation queries
 (always disjoint). A configuration is a workload at a target recall@10; its
-efSearch is chosen on training queries by exp/select_ef.py.
+efSearch is chosen on training queries by scripts/select_ef.py.
 
 Data layout: the C++ tools read {data}/sift_{base,learn,query}.fvecs and
 {data}/sift_groundtruth.ivecs, so every workload directory uses those names
@@ -26,6 +26,7 @@ Usage:
 """
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -35,8 +36,27 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DATA_ROOT = os.environ.get("DATA_ROOT", os.path.expanduser("~"))
 INDEX_DIR = os.environ.get("INDEX_DIR", os.path.join(DATA_ROOT, "indexes"))
 BIN = os.environ.get("BIN", os.path.join(REPO, "build"))
+RESULTS = os.path.join(REPO, "results")
 N_TRAIN = 100_000
 N_TRAIN_GT = 10_000  # training queries used for ef selection
+
+# Results layout. A campaign named rep<k> is one repetition of the final run:
+#   results/final/<config>/rep<k>/        that repetition's outputs for one configuration
+#   results/final/reps/rep<k>/            campaign-level files (G5.json, csv/, SUMMARY.md, markers)
+# Any other campaign id (c1..c4, smoke, ...) keeps the layout results/campaigns/<id>/<config>/.
+def is_rep(campaign):
+    return re.fullmatch(r"rep[0-9]+", str(campaign)) is not None
+
+
+def campaign_dir(campaign, res=None):
+    res = res or RESULTS
+    return os.path.join(res, "final", "reps", campaign) if is_rep(campaign) else os.path.join(res, "campaigns", campaign)
+
+
+def config_dir(campaign, cid, res=None):
+    res = res or RESULTS
+    return os.path.join(res, "final", cid, campaign) if is_rep(campaign) else os.path.join(res, "campaigns", campaign, cid)
+
 
 WORKLOADS = {
     "sift": {"kind": "sift", "data": "data/sift", "index": "sift_hnsw_M16.index", "n_eval": 10_000, "d": 128},

@@ -14,7 +14,7 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "exp"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 import analysis_lib as al  # noqa: E402
 
 PS = 4096

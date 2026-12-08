@@ -308,7 +308,7 @@ def cmd_g5(a):
         core_csv = os.path.join(raw, "search_core.csv")
         if os.path.exists(core_csv):
             os.remove(core_csv)
-        subprocess.run([sys.executable, os.path.join(REPO, "exp", "perf_run.py"), "--group", "CORE_B", "--csv", core_csv,
+        subprocess.run([sys.executable, os.path.join(REPO, "scripts", "perf_run.py"), "--group", "CORE_B", "--csv", core_csv,
                         "--run-id", "g5_core", "--placement", "remote", "--ef", str(a.ef), "--queries", "learn",
                         "--nq", str(a.nq)], check=True)
         a.core_mlp = float(list(csv.DictReader(open(core_csv)))[-1]["mlp"])

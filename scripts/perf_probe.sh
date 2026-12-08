@@ -2,7 +2,7 @@
 # Gate G1 probe: can perf start counters disabled (-D -1) and toggle them via
 # --control fifo:CTL,ACK with acks, so that counts outside the window are
 # excluded? Uses build/pebs_synth probe (known spin outside and inside).
-#   Then exp/perf_events_check.py: every core counter event is in `perf list`
+#   Then scripts/perf_events_check.py: every core counter event is in `perf list`
 #   and the PEBS event opens; otherwise G1.
 #   pass  -> writes $PERF_DIR/.perf_probe_ok and results/env/<host>/perf_probe.json
 #   fail  -> writes results/gates/G1.md and exits 11 (stop and report;
@@ -45,7 +45,7 @@ Approved fallbacks (only after review): PERF_MODE=amortized, then PERF_MODE=subt
 fi
 d="$REPO/results/env/$(hostname -s)"; mkdir -p "$d"
 # Every core counter and PEBS event must exist / open on this machine.
-if ! evmsg=$(python3 "$REPO/exp/perf_events_check.py" --perf "$PERF" --out "$d/perf_events.json" 2>&1); then
+if ! evmsg=$(python3 "$REPO/scripts/perf_events_check.py" --perf "$PERF" --out "$d/perf_events.json" 2>&1); then
   gate $EXIT_G1 G1 "perf events missing on this machine (details: results/env/$(hostname -s)/perf_events.json).
 $evmsg
 Substitute event names or fix the perf installation, then rerun."

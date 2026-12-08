@@ -16,18 +16,18 @@ Full documentation: [docs/DESIGN.md](docs/DESIGN.md) (definitions), [docs/RUNBOO
 ```
 tools/setup.sh                                   # packages, FAISS, programs, SIFT1M, GIST1M, SIFT index
 tests/run_all.sh                                 # unit and integration tests
-exp/run_all.sh --dry-run --start 15:00           # planned schedule
-exp/run_all.sh --smoke                           # pipeline check: SIFT, every step, tiny sizes (~17 min; not results)
-exp/run_all.sh --campaign c1 --scope all         # one full campaign (resumable)
+scripts/run_all.sh --dry-run --start 15:00           # planned schedule
+scripts/run_all.sh --smoke                           # pipeline check: SIFT, every step, tiny sizes (~17 min; not results)
+scripts/run_all.sh --campaign c1 --scope all         # one full campaign (resumable)
 ```
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `src/` | C++ tools: index build, timed search with page placement (`hnsw_run`), access tracing (`trace_run2`, patched FAISS), exact kNN, graph dump |
-| `numa/chase.c` | pointer-chase latency probe |
-| `exp/` | scheduler and steps (`run_all.sh`, `scheduler.py`, `steps.sh`), workloads and ef selection, PEBS, counters, signals, page lists, analysis, figures |
+| `src/` | C++ tools: index build, timed search with page placement (`hnsw_run`), access tracing (`trace_access`, patched FAISS), exact kNN, graph dump |
+| `src/chase.c` | pointer-chase latency probe |
+| `scripts/` | scheduler and steps (`run_all.sh`, `scheduler.py`, `steps.sh`), workloads and ef selection, PEBS, counters, signals, page lists, analysis, figures |
 | `tools/` | setup, FAISS build and trace patch, Zipf workload generator, machine settings, push helper |
 | `tests/` | test suite (`tests/run_all.sh`) |
 | `docs/` | design, runbook, outputs |
@@ -35,4 +35,4 @@ exp/run_all.sh --campaign c1 --scope all         # one full campaign (resumable)
 
 ## Reproducing all results
 
-Run setup, the tests and one or more campaigns as in the quick start (details and gates in docs/RUNBOOK.md). Then run `python3 exp/aggregate.py` and `python3 exp/figures.py`. Every figure is rebuilt from the CSVs in `results/`.
+Run setup, the tests and one or more campaigns as in the quick start (details and gates in docs/RUNBOOK.md). Then run `python3 scripts/aggregate.py` and `python3 scripts/figures.py`. Every figure is rebuilt from the CSVs in `results/`.

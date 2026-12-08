@@ -2,7 +2,7 @@
 """Build fast-memory page lists from per-page metrics.
 
 Budgets: {1, 5, 10}% of the page universe (codes + neighbors + offsets pages).
-Policies: the signal columns H, C_proxy, M, C_cal, C_TOR of exp/signals.py
+Policies: the signal columns H, C_proxy, M, C_cal, C_TOR of scripts/signals.py and C_core (scripts/core.py)
 (descending; ties by global page index: codes, neighbors, offsets, each by
 page index). Policies whose column is empty (e.g. C_TOR when G5 failed) are
 skipped with a message, unless named in --require (then fatal).
@@ -40,7 +40,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import analysis_lib as al  # noqa: E402
 
 BUDGETS = (1, 5, 10)
-METRIC_POLICIES = ("H", "C_proxy", "M", "C_cal", "C_TOR")
+METRIC_POLICIES = ("H", "C_proxy", "M", "C_cal", "C_TOR", "C_core")
 SEEDS = (0, 1, 2)
 
 

@@ -24,7 +24,7 @@ Evaluation queries are never used for rankings, ef selection, sampling-period tu
 - **Build:** FAISS HNSW at the commit in `tools/FAISS_COMMIT.txt`, built with AVX2 (`libfaiss_avx2.a`), M = 16, efConstruction = 200.
   - Multi-threaded build; the manifest records the thread count, the SHA-256 and recall@10 at ef 16/64/256.
   - A rebuilt index (new SHA-256) invalidates that workload's results in a campaign.
-- **Trace build:** a second, trace-patched FAISS tree is built at the same opt level (`tools/patch_faiss_v2.py`). Its search results equal the clean build's (test T1).
+- **Trace build:** a second, trace-patched FAISS tree is built at the same opt level (`tools/patch_faiss_trace.py`). Its search results equal the clean build's (test T1).
 - **Page universe:** every 4 KB page of the arrays `codes`, `neighbors` and `offsets`. `levels` moves with the index but is not ranked.
 - **Page lists:** byte ranges within each array (`array byte_start byte_end page_index_ref`). Each process converts them to its own pages, so page identity survives different allocation offsets (test T11).
 - **Placement:** all other process memory (query buffers, result and candidate heaps, visited table) stays on node 0 in every configuration, so differences come from the index alone.
@@ -54,7 +54,7 @@ Training and evaluation queries are always disjoint sets of query vectors.
 
 ## Operating points
 
-`exp/select_ef.py` picks the operating point per workload and target recall:
+`scripts/select_ef.py` picks the operating point per workload and target recall:
 1. **Choose ef:** the **smallest** efSearch in {8, 10, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96, 128, 160, 192, 256, 320, 384, 512} whose recall@10 on the first 10,000 training queries reaches the target. Ground truth is exact brute-force search (`knn_exact`).
 2. **Report:** the evaluation recall at that ef is also recorded. Zipf evaluation ground truth comes from exact search over the evaluation sequence.
 
@@ -91,7 +91,7 @@ Notation:
 
 Ties are broken by global page index, ascending (codes, then neighbors, then offsets, each by page index).
 
-**PEBS tuning** (`exp/pebs.py`):
+**PEBS tuning** (`scripts/pebs.py`):
 1. A pilot run sets N so that the top 10% of pages by the pilot's own sample count each get ≥ 50 samples.
 2. If that is impossible within the cap, gate G2 fires.
 3. The main run uses 4× the pilot-derived query count, capped at 50 min.
@@ -105,14 +105,14 @@ Ties are broken by global page index, ascending (codes, then neighbors, then off
 
 ## Counters (training queries)
 
-**Core groups** (`exp/perf_run.py`):
+**Core groups** (`scripts/perf_run.py`):
 - Each group has ≤ 4 programmable events plus the fixed `cycles` and `instructions`, with no multiplexing. Counting covers the search phase only, through the perf control FIFO (`-D -1 --control fifo`, checked by the G1 probe).
   - `CORE_A`: `cycle_activity.stalls_l3_miss`, `mem_load_l3_miss_retired.local_dram`, `mem_load_l3_miss_retired.remote_dram`.
   - `CORE_B`: A1 `offcore_requests_outstanding.cycles_with_demand_data_rd`, A2 `offcore_requests_outstanding.demand_data_rd`, A3 `offcore_requests.demand_data_rd`.
 - Derived: latency = A2/A3, MLP = A2/A1, AOL = A1/A3, stall share = stalls_l3_miss/cycles.
 - Run on all local, all remote and the three "only a remote" placements, in 3 interleaved rounds.
 
-**Uncore TOR group** (`exp/tor.py`):
+**Uncore TOR group** (`scripts/tor.py`):
 - Counted on every CHA of socket 0, for demand data reads that missed the LLC.
 - **Counter group** (each CHA):
 

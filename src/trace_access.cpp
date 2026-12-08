@@ -1,4 +1,4 @@
-// trace_run2: per-node access traces over training queries (faiss-trace).
+// trace_access: per-node access traces over training queries (faiss-trace).
 //
 // One query per search call inside an OpenMP loop over queries; each thread
 // has its own thread_local event buffer (patch v2) and its own per-node
@@ -200,7 +200,7 @@ int main(int argc, char** argv) {
             .s("phase_rule", "approach = upper steps + first floor(f*n0/100) level-0 expansions; entry read = step 0")
             .o("stats", stats);
     write_file(dir + "/manifest.json", man.str() + "\n");
-    printf("trace_run2: nq=%zu ef=%d threads=%d %.1fs  vec=%llu (entry %llu) ndis=%zu  exp=%llu nhops=%zu\n", nq, ef,
+    printf("trace_access: nq=%zu ef=%d threads=%d %.1fs  vec=%llu (entry %llu) ndis=%zu  exp=%llu nhops=%zu\n", nq, ef,
            threads, secs, (unsigned long long)tv, (unsigned long long)te, st.ndis, (unsigned long long)tn, st.nhops);
     return 0;
 }

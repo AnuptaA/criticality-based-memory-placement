@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EXP = os.path.join(HERE, "..", "exp")
+EXP = os.path.join(HERE, "..", "scripts")
 sys.path.insert(0, EXP)
 sys.path.insert(0, HERE)
 import analysis_lib as al  # noqa: E402

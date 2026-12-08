@@ -21,7 +21,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
-sys.path.insert(0, os.path.join(REPO, "exp"))
+sys.path.insert(0, os.path.join(REPO, "scripts"))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 FAILS = []
 
@@ -140,10 +140,10 @@ esac
              dict(name="place", kind="x", cls="C", est=5, deps=["sig", "c1"], soft=["ctor"], args=["place"])]
     tj = os.path.join(out, "table.json")
     json.dump(table, open(tj, "w"))
-    env = dict(os.environ, PYTHONPATH=os.path.join(REPO, "exp"), RESULTS_DIR=os.path.join(out, "results"))
+    env = dict(os.environ, PYTHONPATH=os.path.join(REPO, "scripts"), RESULTS_DIR=os.path.join(out, "results"))
     subprocess.run(["rm", "-rf", os.path.join(out, "results")])
     res = os.path.join(out, "res")
-    r = subprocess.run([sys.executable, os.path.join(REPO, "exp", "scheduler.py"), "--campaign", "tst",
+    r = subprocess.run([sys.executable, os.path.join(REPO, "scripts", "scheduler.py"), "--campaign", "tst",
                         "--steps-json", tj, "--step-cmd", fake, "--poll", "0.2", "--no-push",
                         "--soft-scale", str(2.0 / (30 * 60))], capture_output=True, text=True, env=env,
                        cwd=out, timeout=120)
@@ -163,7 +163,7 @@ esac
     json.dump([dict(name="short", kind="x", cls="A", est=0.05, args=["short"]),
                dict(name="long", kind="x", cls="C", est=5, args=["long"])], open(pt, "w"))
     subprocess.run(["rm", "-rf", os.path.join(out, "results")])
-    r3 = subprocess.run([sys.executable, os.path.join(REPO, "exp", "scheduler.py"), "--campaign", "tstp", "--steps-json",
+    r3 = subprocess.run([sys.executable, os.path.join(REPO, "scripts", "scheduler.py"), "--campaign", "tstp", "--steps-json",
                          pt, "--step-cmd", pfake, "--poll", "0.2", "--no-push"], capture_output=True, text=True,
                         env=env, cwd=out, timeout=60)
     check(r3.returncode == 0 and "KILL" not in r3.stdout and "prep lane paused" in r3.stdout,
@@ -177,7 +177,7 @@ esac
     gt = os.path.join(out, "gate_table.json")
     json.dump([dict(name="g", kind="x", cls="C", est=5, args=["gate"]),
                dict(name="later", kind="x", cls="C", est=5, args=["after"])], open(gt, "w"))
-    r2 = subprocess.run([sys.executable, os.path.join(REPO, "exp", "scheduler.py"), "--campaign", "tst", "--steps-json",
+    r2 = subprocess.run([sys.executable, os.path.join(REPO, "scripts", "scheduler.py"), "--campaign", "tst", "--steps-json",
                          gt, "--step-cmd", gfake, "--poll", "0.2", "--no-push"], capture_output=True, text=True,
                         env=env, cwd=out, timeout=60)
     check(r2.returncode == 13 and "GATE G3" in r2.stdout and not os.path.exists(os.path.join(out, "after.ran")),

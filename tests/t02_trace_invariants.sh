@@ -5,8 +5,8 @@
 TID=T2; source "$(dirname "$0")/lib.sh"
 O="$TEST_OUT/t2"; rm -rf "$O"; mkdir -p "$O/t1" "$O/tN"
 NQ=${T2_NQ:-5000}
-"$BIN/trace_run2" --index "$INDEX" --data "$SIFT_DIR" --nq "$NQ" --ef 64 --threads 1 --out-dir "$O/t1" >"$O/t1.log" 2>&1 || fail "trace_run2 (1 thread) failed"
-"$BIN/trace_run2" --index "$INDEX" --data "$SIFT_DIR" --nq "$NQ" --ef 64 --threads "$NTHREADS" --out-dir "$O/tN" >"$O/tN.log" 2>&1 || fail "trace_run2 ($NTHREADS threads) failed"
+"$BIN/trace_access" --index "$INDEX" --data "$SIFT_DIR" --nq "$NQ" --ef 64 --threads 1 --out-dir "$O/t1" >"$O/t1.log" 2>&1 || fail "trace_access (1 thread) failed"
+"$BIN/trace_access" --index "$INDEX" --data "$SIFT_DIR" --nq "$NQ" --ef 64 --threads "$NTHREADS" --out-dir "$O/tN" >"$O/tN.log" 2>&1 || fail "trace_access ($NTHREADS threads) failed"
 py - "$O/tN/manifest.json" "$NQ" <<'PY'
 import json, sys
 m = json.load(open(sys.argv[1])); s = m["stats"]; nq = int(sys.argv[2])

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Figures from the analysis CSVs only (PDF + PNG, figures/<topic>/<name>.{pdf,png}).
 
-Reads results/campaigns/<id>/csv/*.csv (default) or, with --aggregate,
+Reads <campaign dir>/csv/*.csv (default; results/final/reps/rep<k>/ or results/campaigns/<id>/) or, with --aggregate,
 results/csv/*.csv (mean over campaigns). A missing input skips that figure.
 
   placement/headroom_<config>      headroom vs budget per policy (± standard error)
@@ -27,9 +27,12 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import workloads as wl  # noqa: E402
+
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 # Fixed categorical order (validated palette); bounds and other references in neutral gray.
-COLORS = {"H": "#257de0", "C_proxy": "#f47230", "M": "#00b894", "C_cal": "#f2a600", "C_TOR": "#ee7fac"}
+COLORS = {"H": "#257de0", "C_proxy": "#f47230", "M": "#00b894", "C_cal": "#f2a600", "C_TOR": "#ee7fac", "C_core": "#6a4ce2"}
 POLICIES = list(COLORS)
 GRAY, INK, GRID = "#8a8f98", "#2b2f36", "#e3e5e8"
 ARRAY_STYLE = {"codes": ("o", "-"), "neighbors": ("s", "--"), "offsets": ("^", ":")}
@@ -251,7 +254,7 @@ def main(argv=None):
     ap.add_argument("--out", default=os.path.join(REPO, "figures"))
     a = ap.parse_args(argv)
     src = a.src or (os.path.join(REPO, "results", "csv") if a.aggregate
-                    else os.path.join(REPO, "results", "campaigns", a.campaign, "csv"))
+                    else os.path.join(wl.campaign_dir(a.campaign), "csv"))
     style()
     out = Out(a.out)
     headroom(out, load(src, "headroom.csv"))

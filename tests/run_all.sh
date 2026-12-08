@@ -3,7 +3,7 @@
 # nonzero on any FAIL.
 #   tests/run_all.sh                    all tests, local or server
 #   tests/run_all.sh --server-only      only server-only tests (T5 T6 T7 T8 T11)
-#   tests/run_all.sh --require-server   treat SKIP as FAIL (used by exp/run_all.sh)
+#   tests/run_all.sh --require-server   treat SKIP as FAIL (used by scripts/run_all.sh)
 #   tests/run_all.sh --only T3          one test (T2 runs first for T3)
 cd "$(dirname "$0")/.."
 source tools/env.sh

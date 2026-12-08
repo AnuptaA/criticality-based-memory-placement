@@ -102,7 +102,7 @@ step_index() {
 }
 
 # GIST1M download (index build, ground truth and ef selection run later as
-# prep jobs of exp/run_all.sh). Files are size-checked.
+# prep jobs of scripts/run_all.sh). Files are size-checked.
 step_gist() {
   log "step gist"
   local d="$DATA_ROOT/data/gist_dl/gist"
@@ -120,7 +120,7 @@ step_gist() {
   for f in "${!GS[@]}"; do
     local s; s="$(stat -c %s "$d/$f")"; [ "$s" = "${GS[$f]}" ] || die "$f has size $s, expected ${GS[$f]}"
   done
-  python3 "$REPO/exp/workloads.py" prepare gist
+  python3 "$REPO/scripts/workloads.py" prepare gist
   log "GIST1M present and size-checked in $d"
 }
 

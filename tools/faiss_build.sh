@@ -35,7 +35,7 @@ if [ "$IN_CONTAINER" = 1 ]; then
 else
   BUILD_TMP="${FAISS_BUILD_TMP:-$FAISS_ROOT}"; JOBS="${FAISS_JOBS:-$NPROC}"
 fi
-PATCH_SHA="$(sha256sum "$REPO/tools/patch_faiss_v2.py" | cut -d' ' -f1)"
+PATCH_SHA="$(sha256sum "$REPO/tools/patch_faiss_trace.py" | cut -d' ' -f1)"
 mkdir -p "$FAISS_ROOT"
 
 # --- source checkout (shared) ---
@@ -73,7 +73,7 @@ build_flavor() {  # flavor install_dir
   mkdir -p "$tree"
   git -C "$SRC" archive "$FAISS_COMMIT" | tar -x -C "$tree"
   if [ "$flavor" = trace ]; then
-    python3 "$REPO/tools/patch_faiss_v2.py" "$tree"
+    python3 "$REPO/tools/patch_faiss_trace.py" "$tree"
   fi
   log "configuring faiss-$flavor (opt=$FAISS_OPT_LEVEL target=$TARGET)"
   cmake -S "$tree" -B "$bdir" \

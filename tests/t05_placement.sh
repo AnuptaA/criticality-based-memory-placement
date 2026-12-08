@@ -20,7 +20,7 @@ fi
 G="$TEST_OUT/t5/graph"; mkdir -p "$G"
 "$BIN/graph_dump" --index "$INDEX" --out-dir "$G" >/dev/null || fail "graph_dump"
 cum=$(jq -r '.cum_nneighbor_per_level | map(tostring) | join(",")' "$G/graph.json")
-python3 "$REPO/exp/make_pagelists.py" --vectors 0,1,7,8,4242,123456,999999 --layout <(jq .layout "$G/graph.json") \
+python3 "$REPO/scripts/make_pagelists.py" --vectors 0,1,7,8,4242,123456,999999 --layout <(jq .layout "$G/graph.json") \
   --offsets "$G/offsets.npy" --cum "$cum" --out "$O/t5_list.txt" >/dev/null || fail "make_pagelists --vectors"
 for pl in local remote "pages:$O/t5_list.txt"; do
   extra=(); [[ $pl == pages:* ]] && extra=(--verify-ranges)

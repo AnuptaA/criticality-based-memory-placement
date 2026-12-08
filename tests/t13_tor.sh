@@ -18,7 +18,7 @@ if $S -n true 2>/dev/null; then
   [ "$r" = 100000 ] && [ "$c" = 0 ] || fail "machine_settings left perf_event_max_sample_rate=$r perf_cpu_time_max_percent=$c (want 100000, 0)"
   msg="$msg; machine settings: max_sample_rate 100000 with perf_cpu_time_max_percent 0"
 fi
-srv=$(cd "$REPO/exp" && python3 - "$TEST_OUT/t13/chase" <<'PY'
+srv=$(cd "$REPO/scripts" && python3 - "$TEST_OUT/t13/chase" <<'PY'
 import os, sys
 import tor
 raw = sys.argv[1]; os.makedirs(raw, exist_ok=True)

@@ -14,7 +14,7 @@ popularity (persistent popularity, by design; both may repeat requests).
 Output dir: sift_learn.fvecs (training sequence), sift_query.fvecs (evaluation
 sequence), sift_base.fvecs -> base symlink, zipf_params.npz (partner, lam,
 rank, train/eval (group, member)), manifest.json (seeds, s, sha256, repeat
-statistics). Ground truth for the evaluation sequence: exp/workloads.py gt.
+statistics). Ground truth for the evaluation sequence: scripts/workloads.py gt.
 
 Usage: make_zipf.py --sift-dir ~/data/sift --s 0.99 --out-dir ~/data/zipf099
 """

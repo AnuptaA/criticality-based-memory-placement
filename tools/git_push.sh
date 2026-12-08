@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Commit the given paths (default: results figures docs exp/pagelists)
+# Commit the given paths (default: results figures docs scripts/pagelists)
 # and push with retries. Refuses to commit any file over 50 MB.
 #   tools/git_push.sh "message" [paths...]
 #
@@ -14,10 +14,10 @@ if [ -z "${GIT_SSH_COMMAND:-}" ]; then
   [ -n "${HNSW_DEPLOY_KEY:-}" ] && GIT_SSH_COMMAND="$GIT_SSH_COMMAND -i $HNSW_DEPLOY_KEY -o IdentitiesOnly=yes"
   export GIT_SSH_COMMAND
 fi
-# serialize with the background push loop in exp/run_all.sh
+# serialize with the background push loop in scripts/run_all.sh
 exec 9>"$(git rev-parse --git-dir)/push.lock"; command -v flock >/dev/null && flock 9
 msg="${1:-auto: progress}"; shift || true
-paths=("$@"); [ ${#paths[@]} -eq 0 ] && paths=(results figures docs exp/pagelists)
+paths=("$@"); [ ${#paths[@]} -eq 0 ] && paths=(results figures docs scripts/pagelists)
 existing=(); for p in "${paths[@]}"; do [ -e "$p" ] && existing+=("$p"); done
 [ ${#existing[@]} -gt 0 ] && git add -- "${existing[@]}"
 big=$(git diff --cached --name-only -z | xargs -0 -I{} sh -c '[ -f "{}" ] && [ $(wc -c < "{}") -gt 52428800 ] && echo "{}"' 2>/dev/null)
