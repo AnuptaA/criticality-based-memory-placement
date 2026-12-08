@@ -1,0 +1,4 @@
+config,array,misses_per_query,w_core,w_core_se,w_core_check,aol_core,w_us,w_cycles,core_cycles_per_us,lat_rem_uncore_cycles,a1_saving_per_query,a1_remote_per_query,a1_local_per_query,a1_only_local_per_query,a1_only_remote_per_query,additivity
+sift_r80,codes,1575.05,57.7077,0.109887,55.4594,65.824,0.0196164,56.7454,2892.75,368.369,90892.4,292448,196095,201556,283446,1.03343
+sift_r80,neighbors,45.9152,103.059,2.37457,82.0413,46.7164,0.0323857,93.6837,2892.75,336.683,4731.99,292448,196095,287716,199862,1.03343
+sift_r80,offsets,29.6546,133.193,7.69412,53.8292,46.2267,0.0340619,98.5324,2892.75,342.843,3949.78,292448,196095,288498,197691,1.03343
