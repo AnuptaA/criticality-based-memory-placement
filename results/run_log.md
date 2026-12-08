@@ -770,3 +770,112 @@
 
 - 2026-12-08 10:31–10:44 ET final run: setup (`tools/setup.sh`) on commit 116f22a, branch final-run: OK. SIFT index SHA-256 4ee4b03d… and libfaiss_avx2.a SHA-256 identical to c1-c4; recall@10 0.8075/0.9675/0.9974 at ef 16/64/256. GIST1M downloaded and size-checked. Shared prep checkpoints and ef cache archived to results/.checkpoints/shared_c1-c4 and results/ef_c1-c4.
 - 2026-12-08 ET final run: node clnode204 has Sub-NUMA Clustering on (4 NUMA nodes; fast tier = node 0 = half of socket 0, 8 cores; slow tier = node 1 = half of socket 1), unlike the SNC-off node of c1-c4; layout in results/env/node0/snc_layout.txt; no code changes, absolute values may differ from c1-c4.
+- 2026-12-08 08:48:12 [smoke] run_all start: scope smoke, 13 steps
+- 2026-12-08 08:48:12 [smoke] start gt:sift (class A, est 1 min)
+- 2026-12-08 08:48:12 [smoke] start graph:sift (class A, est 1 min)
+- 2026-12-08 08:48:14 [smoke] done graph:sift in 0.0 min (est 1)
+- 2026-12-08 08:48:58 [smoke] done gt:sift in 0.8 min (est 1)
+- 2026-12-08 08:48:58 [smoke] start ef:sift_r90 (class A, est 1 min)
+- 2026-12-08 08:49:06 [smoke] done ef:sift_r90 in 0.1 min (est 1)
+- 2026-12-08 08:49:06 [smoke] start trace:sift_r90 (class A, est 1 min)
+- 2026-12-08 08:49:06 [smoke] prep lane paused (1 job(s): trace:sift_r90) for g5
+- 2026-12-08 08:49:06 [smoke] start g5 (class C, est 2 min)
+- G5 outcome (smoke): latency_only (MLP_tor 1.209 < 1.5 (per-CHA counting hides overlap); C_TOR uses lat_rem)
+- 2026-12-08 08:50:00 [smoke] done g5 in 0.9 min (est 2)
+- 2026-12-08 08:50:00 [smoke] prep lane resumed
+- 2026-12-08 08:50:16 [smoke] done trace:sift_r90 in 0.3 min (est 1)
+- 2026-12-08 08:50:16 [smoke] prep lane confined to node-1 cores (1,5,9,13,17,21,25,29,33,37,41,45,49,53,57,61); overlapping prep jobs: none running
+- 2026-12-08 08:50:16 [smoke] start pebs:sift_r90 (class B, est 2 min)
+- 2026-12-08 08:50:24 [smoke] pebs:sift_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
+- 2026-12-08 08:50:34 [smoke] done pebs:sift_r90 in 0.3 min (est 2)
+- 2026-12-08 08:50:34 [smoke] prep lane on all cores
+- 2026-12-08 08:50:34 [smoke] start calib:sift_r90 (class C, est 1 min)
+- 2026-12-08 08:50:52 [smoke] done calib:sift_r90 in 0.3 min (est 1)
+- 2026-12-08 08:50:52 [smoke] start signals:sift_r90 (class A, est 1 min)
+- 2026-12-08 08:50:52 [smoke] prep lane paused (1 job(s): signals:sift_r90) for counters:sift_r90
+- 2026-12-08 08:50:52 [smoke] start counters:sift_r90 (class C, est 2 min)
+- 2026-12-08 08:51:44 [smoke] done counters:sift_r90 in 0.9 min (est 2)
+- 2026-12-08 08:51:44 [smoke] prep lane resumed
+- 2026-12-08 08:51:52 [smoke] done signals:sift_r90 in 0.1 min (est 1)
+- 2026-12-08 08:51:52 [smoke] start ctor:sift_r90 (class A, est 1 min)
+- 2026-12-08 08:52:02 [smoke] done ctor:sift_r90 in 0.2 min (est 1)
+- 2026-12-08 08:52:02 [smoke] start place:sift_r90 (class C, est 3 min)
+- 2026-12-08 08:53:09 [smoke] done place:sift_r90 in 1.1 min (est 3)
+- 2026-12-08 08:53:09 [smoke] start analysis:sift_r90 (class A, est 1 min)
+- 2026-12-08 08:53:29 [smoke] done analysis:sift_r90 in 0.3 min (est 1)
+- 2026-12-08 08:53:29 [smoke] start figures (class A, est 1 min)
+- 2026-12-08 08:53:39 [smoke] done figures in 0.2 min (est 1)
+- 2026-12-08 08:53:39 [smoke] run_all finished: 0 failed, 0 skipped
+- 2026-12-08 09:48:40 [smoke] run_all start: scope smoke, 13 steps
+- 2026-12-08 09:48:40 [smoke] start gt:sift (class A, est 1 min)
+- 2026-12-08 09:48:40 [smoke] start graph:sift (class A, est 1 min)
+- 2026-12-08 09:48:42 [smoke] done gt:sift in 0.0 min (est 1)
+- 2026-12-08 09:48:42 [smoke] done graph:sift in 0.0 min (est 1)
+- 2026-12-08 09:48:42 [smoke] start ef:sift_r90 (class A, est 1 min)
+- 2026-12-08 09:48:50 [smoke] done ef:sift_r90 in 0.1 min (est 1)
+- 2026-12-08 09:48:50 [smoke] start trace:sift_r90 (class A, est 1 min)
+- 2026-12-08 09:48:50 [smoke] prep lane paused (1 job(s): trace:sift_r90) for g5
+- 2026-12-08 09:48:50 [smoke] start g5 (class C, est 2 min)
+- G5 outcome (smoke): fail (remote chase: inserts 1.958e+07 (own filter) and 1.074e+06 (other) vs 1.951e+07 core L3 misses (need >= 90% and < 5%))
+- 2026-12-08 09:49:44 [smoke] done g5 in 0.9 min (est 2)
+- 2026-12-08 09:49:44 [smoke] prep lane resumed
+- 2026-12-08 09:50:00 [smoke] done trace:sift_r90 in 0.3 min (est 1)
+- 2026-12-08 09:50:00 [smoke] prep lane confined to node-1 cores (1,5,9,13,17,21,25,29,33,37,41,45,49,53,57,61); overlapping prep jobs: none running
+- 2026-12-08 09:50:00 [smoke] start pebs:sift_r90 (class B, est 2 min)
+- 2026-12-08 09:50:08 [smoke] pebs:sift_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
+- 2026-12-08 09:50:18 [smoke] done pebs:sift_r90 in 0.3 min (est 2)
+- 2026-12-08 09:50:18 [smoke] prep lane on all cores
+- 2026-12-08 09:50:18 [smoke] start calib:sift_r90 (class C, est 1 min)
+- 2026-12-08 09:50:36 [smoke] done calib:sift_r90 in 0.3 min (est 1)
+- 2026-12-08 09:50:36 [smoke] start signals:sift_r90 (class A, est 1 min)
+- 2026-12-08 09:50:36 [smoke] prep lane paused (1 job(s): signals:sift_r90) for counters:sift_r90
+- 2026-12-08 09:50:36 [smoke] start counters:sift_r90 (class C, est 2 min)
+- 2026-12-08 09:51:28 [smoke] done counters:sift_r90 in 0.9 min (est 2)
+- 2026-12-08 09:51:28 [smoke] prep lane resumed
+- 2026-12-08 09:51:36 [smoke] done signals:sift_r90 in 0.1 min (est 1)
+- 2026-12-08 09:51:36 [smoke] start ctor:sift_r90 (class A, est 1 min)
+- 2026-12-08 09:51:42 [smoke] done ctor:sift_r90 in 0.1 min (est 1)
+- 2026-12-08 09:51:42 [smoke] start place:sift_r90 (class C, est 3 min)
+- 2026-12-08 09:52:38 [smoke] done place:sift_r90 in 0.9 min (est 3)
+- 2026-12-08 09:52:38 [smoke] start analysis:sift_r90 (class A, est 1 min)
+- 2026-12-08 09:52:56 [smoke] done analysis:sift_r90 in 0.3 min (est 1)
+- 2026-12-08 09:52:56 [smoke] start figures (class A, est 1 min)
+- 2026-12-08 09:53:04 [smoke] done figures in 0.1 min (est 1)
+- 2026-12-08 09:53:04 [smoke] run_all finished: 0 failed, 0 skipped
+- 2026-12-08 09:53:05 [smoke] run_all start: scope smoke, 13 steps
+- 2026-12-08 09:53:05 [smoke] start gt:sift (class A, est 1 min)
+- 2026-12-08 09:53:05 [smoke] start graph:sift (class A, est 1 min)
+- 2026-12-08 09:53:07 [smoke] done gt:sift in 0.0 min (est 1)
+- 2026-12-08 09:53:07 [smoke] done graph:sift in 0.0 min (est 1)
+- 2026-12-08 09:53:07 [smoke] start ef:sift_r90 (class A, est 1 min)
+- 2026-12-08 09:53:15 [smoke] done ef:sift_r90 in 0.1 min (est 1)
+- 2026-12-08 09:53:15 [smoke] start trace:sift_r90 (class A, est 1 min)
+- 2026-12-08 09:53:15 [smoke] prep lane paused (1 job(s): trace:sift_r90) for g5
+- 2026-12-08 09:53:15 [smoke] start g5 (class C, est 2 min)
+- G5 outcome (smoke): latency_only (MLP_tor 1.208 < 1.5 (per-CHA counting hides overlap); C_TOR uses lat_rem)
+- 2026-12-08 09:54:09 [smoke] done g5 in 0.9 min (est 2)
+- 2026-12-08 09:54:09 [smoke] prep lane resumed
+- 2026-12-08 09:54:25 [smoke] done trace:sift_r90 in 0.3 min (est 1)
+- 2026-12-08 09:54:25 [smoke] prep lane confined to node-1 cores (1,5,9,13,17,21,25,29,33,37,41,45,49,53,57,61); overlapping prep jobs: none running
+- 2026-12-08 09:54:25 [smoke] start pebs:sift_r90 (class B, est 2 min)
+- 2026-12-08 09:54:33 [smoke] pebs:sift_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
+- 2026-12-08 09:54:43 [smoke] done pebs:sift_r90 in 0.3 min (est 2)
+- 2026-12-08 09:54:43 [smoke] prep lane on all cores
+- 2026-12-08 09:54:43 [smoke] start calib:sift_r90 (class C, est 1 min)
+- 2026-12-08 09:55:01 [smoke] done calib:sift_r90 in 0.3 min (est 1)
+- 2026-12-08 09:55:01 [smoke] start signals:sift_r90 (class A, est 1 min)
+- 2026-12-08 09:55:01 [smoke] prep lane paused (1 job(s): signals:sift_r90) for counters:sift_r90
+- 2026-12-08 09:55:01 [smoke] start counters:sift_r90 (class C, est 2 min)
+- 2026-12-08 09:55:53 [smoke] done counters:sift_r90 in 0.9 min (est 2)
+- 2026-12-08 09:55:53 [smoke] prep lane resumed
+- 2026-12-08 09:56:01 [smoke] done signals:sift_r90 in 0.1 min (est 1)
+- 2026-12-08 09:56:01 [smoke] start ctor:sift_r90 (class A, est 1 min)
+- 2026-12-08 09:56:11 [smoke] done ctor:sift_r90 in 0.2 min (est 1)
+- 2026-12-08 09:56:11 [smoke] start place:sift_r90 (class C, est 3 min)
+- 2026-12-08 09:57:17 [smoke] done place:sift_r90 in 1.1 min (est 3)
+- 2026-12-08 09:57:17 [smoke] start analysis:sift_r90 (class A, est 1 min)
+- 2026-12-08 09:57:37 [smoke] done analysis:sift_r90 in 0.3 min (est 1)
+- 2026-12-08 09:57:37 [smoke] start figures (class A, est 1 min)
+- 2026-12-08 09:57:47 [smoke] done figures in 0.2 min (est 1)
+- 2026-12-08 09:57:47 [smoke] run_all finished: 0 failed, 0 skipped
+- 2026-12-08 12:00 ET final run: smoke 3x from clean (10:48, 11:48, 11:53 ET). w(neighbors) -4.2 / +35.5 / +30.6 ns (single-round noise in the first run; c1-c4 37-40 ns); w_core codes/neighbors/offsets 56.6/96.3/128.5, 56.6/100.4/122.5, 56.3/99.1/114.6 cycles; pointer chase local 101.3-103.5 ns, remote 157.8-158.8 ns (SNC node). G5 latency_only in runs 1 and 3; failed check 1 in run 2 (other-filter inserts 5.5% of core misses in the remote chase, vs 0.29% and 0.18%), so that run had no C_TOR. Campaign rep1-rep3 (all) + rep4 (main) launched; a failed check_rep is recorded and does not stop later repetitions.
