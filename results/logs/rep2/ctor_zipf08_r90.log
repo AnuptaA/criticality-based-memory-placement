@@ -1,0 +1,5 @@
+[2026-12-08 19:37:15] step ctor W=zipf08 CID=zipf08_r90 ef=64 campaign=rep2
+{"variant": "lat", "g5_outcome": "latency_only", "reason": "MLP_tor 1.208 < 1.5 (per-CHA counting hides overlap); C_TOR uses lat_rem", "arrays": {"codes": {"aol_rem": 305.6485431618756, "lat_rem": 370.8932954118859, "mlp_rem": 1.2134635413081265, "rounds": 3}, "neighbors": {"aol_rem": 343.3067034365692, "lat_rem": 344.04953590930745, "mlp_rem": 1.0021637549372604, "rounds": 3}, "offsets": {"aol_rem": 346.03747238148225, "lat_rem": 347.2748943065408, "mlp_rem": 1.00357603355516, "rounds": 3}}}
+signals: 159245 pages -> /mydata/final/zipf08_r90/rep2/signals.csv; signals H, C_proxy, M, C_cal, C_TOR
+C_core zipf08_r90: w_core = codes 58.36, neighbors 95.80, offsets 133.61
+make_pagelists: wrote 6 lists to /mydata/final/zipf08_r90/rep2/pagelists
