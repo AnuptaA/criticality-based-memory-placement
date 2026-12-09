@@ -1277,3 +1277,26 @@
 - 2026-12-08 22:31:27 [rep3] prep lane on all cores
 - 2026-12-08 22:31:27 [rep3] start place:sift_r90 (class C, est 18 min)
 - 2026-12-08 22:42:29 [rep3] done place:sift_r90 in 11.0 min (est 18)
+- 2026-12-08 22:42:32 [rep3] start analysis:sift_r90 (class A, est 3 min)
+- 2026-12-08 22:42:32 [rep3] prep lane paused (1 job(s): analysis:sift_r90) for calib:gist_r90
+- 2026-12-08 22:42:32 [rep3] start calib:gist_r90 (class C, est 13 min)
+- 2026-12-08 23:02:04 [rep3] WARN calib:gist_r90 at 19.5 min exceeds 1.5x its estimate (13 min)
+- 2026-12-08 23:07:52 [rep3] done calib:gist_r90 in 25.3 min (est 13)
+- 2026-12-08 23:07:52 [rep3] prep lane resumed
+- 2026-12-08 23:07:52 [rep3] start signals:gist_r90 (class A, est 5 min)
+- 2026-12-08 23:07:52 [rep3] prep lane paused (2 job(s): analysis:sift_r90, signals:gist_r90) for counters:gist_r90
+- 2026-12-08 23:07:52 [rep3] start counters:gist_r90 (class C, est 18 min)
+- 2026-12-08 23:34:54 [rep3] WARN counters:gist_r90 at 27.0 min exceeds 1.5x its estimate (18 min)
+- 2026-12-08 23:43:22 [rep3] done counters:gist_r90 in 35.5 min (est 18)
+- 2026-12-08 23:43:22 [rep3] prep lane resumed
+- 2026-12-08 23:43:22 [rep3] prep lane confined to node-1 cores (1,5,9,13,17,21,25,29,33,37,41,45,49,53,57,61); overlapping prep jobs: analysis:sift_r90, signals:gist_r90
+- 2026-12-08 23:43:22 [rep3] start pebs:zipf099_r90 (class B, est 25 min)
+- 2026-12-08 23:43:30 [rep3] pebs:zipf099_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
+- 2026-12-08 23:43:44 [rep3] done analysis:sift_r90 in 0.4 min (est 3)
+- 2026-12-08 23:44:04 [rep3] done signals:gist_r90 in 0.7 min (est 5)
+- 2026-12-08 23:44:04 [rep3] start ctor:gist_r90 (class A, est 1 min)
+- 2026-12-08 23:45:04 [rep3] done ctor:gist_r90 in 1.0 min (est 1)
+- 2026-12-08 23:50:09 [rep3] done pebs:zipf099_r90 in 6.8 min (est 25)
+- 2026-12-08 23:50:09 [rep3] prep lane on all cores
+- 2026-12-08 23:50:09 [rep3] start place:gist_r90 (class C, est 31 min)
+- 2026-12-09 00:35:37 [rep3] done place:gist_r90 in 45.5 min (est 31)

@@ -1,0 +1,5 @@
+[2026-12-08 23:44:04] step ctor W=gist CID=gist_r90 ef=256 campaign=rep3
+{"variant": "lat", "g5_outcome": "latency_only", "reason": "MLP_tor 1.209 < 1.5 (per-CHA counting hides overlap); C_TOR uses lat_rem", "arrays": {"codes": {"aol_rem": 245.96760360989938, "lat_rem": 385.1159041144709, "mlp_rem": 1.56571812676616, "rounds": 3}, "neighbors": {"aol_rem": 352.67515280410356, "lat_rem": 357.260996231902, "mlp_rem": 1.0130030261239513, "rounds": 3}, "offsets": {"aol_rem": 346.9532649134171, "lat_rem": 348.0962322996191, "mlp_rem": 1.0032946338352862, "rounds": 3}}}
+signals: 971745 pages -> /mydata/final/gist_r90/rep3/signals.csv; signals H, C_proxy, M, C_cal, C_TOR
+C_core gist_r90: w_core = codes 64.67, neighbors -34.14, offsets -87.99
+make_pagelists: wrote 6 lists to /mydata/final/gist_r90/rep3/pagelists
