@@ -1321,3 +1321,24 @@
 - 2026-12-09 00:50:45 [rep3] prep lane on all cores
 - 2026-12-09 00:50:45 [rep3] start place:zipf099_r90 (class C, est 18 min)
 - 2026-12-09 01:06:26 [rep3] done place:zipf099_r90 in 15.7 min (est 18)
+- 2026-12-09 01:06:28 [rep3] start analysis:zipf099_r90 (class A, est 3 min)
+- 2026-12-09 01:06:28 [rep3] prep lane paused (1 job(s): analysis:zipf099_r90) for calib:zipf08_r90
+- 2026-12-09 01:06:28 [rep3] start calib:zipf08_r90 (class C, est 5 min)
+- 2026-12-09 01:09:40 [rep3] done calib:zipf08_r90 in 3.2 min (est 5)
+- 2026-12-09 01:09:40 [rep3] prep lane resumed
+- 2026-12-09 01:09:40 [rep3] start signals:zipf08_r90 (class A, est 3 min)
+- 2026-12-09 01:09:40 [rep3] prep lane paused (2 job(s): analysis:zipf099_r90, signals:zipf08_r90) for counters:zipf08_r90
+- 2026-12-09 01:09:40 [rep3] start counters:zipf08_r90 (class C, est 10 min)
+- 2026-12-09 01:14:37 [rep3] done counters:zipf08_r90 in 4.9 min (est 10)
+- 2026-12-09 01:14:37 [rep3] prep lane resumed
+- 2026-12-09 01:14:37 [rep3] prep lane confined to node-1 cores (1,5,9,13,17,21,25,29,33,37,41,45,49,53,57,61); overlapping prep jobs: analysis:zipf099_r90, signals:zipf08_r90
+- 2026-12-09 01:14:37 [rep3] start pebs:zipf06_r90 (class B, est 25 min)
+- 2026-12-09 01:14:45 [rep3] pebs:zipf06_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
+- 2026-12-09 01:14:47 [rep3] done signals:zipf08_r90 in 0.2 min (est 3)
+- 2026-12-09 01:14:47 [rep3] start ctor:zipf08_r90 (class A, est 1 min)
+- 2026-12-09 01:14:59 [rep3] done ctor:zipf08_r90 in 0.2 min (est 1)
+- 2026-12-09 01:15:05 [rep3] done analysis:zipf099_r90 in 0.5 min (est 3)
+- 2026-12-09 01:21:57 [rep3] done pebs:zipf06_r90 in 7.3 min (est 25)
+- 2026-12-09 01:21:57 [rep3] prep lane on all cores
+- 2026-12-09 01:21:57 [rep3] start place:zipf08_r90 (class C, est 18 min)
+- 2026-12-09 01:38:08 [rep3] done place:zipf08_r90 in 16.2 min (est 18)
