@@ -232,6 +232,23 @@ def main(argv=None):
           "codes row). Remote misses per query per array from PEBS (M summed over the array's pages).", ""]
     L += table(["Configuration", "Campaigns", "Array", "w(a) (µs/miss)", "w range", "w CV", "Remote misses/query",
                 "Additivity ratio"], rows)
+    if not LEGACY:
+        wc = by("w_core")
+        rows = []
+        for cfg in CONFIGS:
+            for x in ARRAYS:
+                d = sel(wc, cfg, array=x)
+                m_, se_, _ = ms(d.w_core)
+                rows.append([NAMES[cfg], cs(cfg), x, f"{m_:.1f} ± {d.w_core.std(ddof=1):.1f}",
+                             f"{d.w_core.min():.1f} to {d.w_core.max():.1f}", f(se_, 1), pm(d.w_cycles, 1),
+                             pm(d.drop_duplicates("campaign").additivity, 3) if x == "codes" else ""])
+        L += ["w_core(a) = (A1[all remote] - A1[only a local]) / remote misses per query on a, in core cycles per miss "
+              "(A1 = offcore_requests_outstanding.cycles_with_demand_data_rd per query; 3 CORE_B rounds per repetition). "
+              "Mean ± SD across repetitions, the range, the SE, and the timing w(a) in core cycles for comparison. "
+              "Additivity = sum of the three A1 savings / the whole-index A1 saving (codes row). Each repetition's "
+              "C_core uses its own w_core; a repetition whose w_core(a) is not positive ranks that array's pages last.", ""]
+        L += table(["Configuration", "Campaigns", "Array", "w_core (cycles/miss), mean ± SD", "w_core range",
+                    "w_core SE", "w(a) (cycles/miss)", "w_core additivity"], rows)
 
     # 6 rank agreement --------------------------------------------------------------------------------
     ra = by("rank_agreement")

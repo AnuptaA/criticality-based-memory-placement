@@ -3,10 +3,12 @@
 Every figure is drawn twice: a PDF at print size (fonts >= 8 pt) and a PNG at 200 dpi whose fonts are
 13 pt (the same layout scaled up). Outputs go to analysis/figures/out/.
 
-Numbers are taken from results/csv/*_by_campaign.csv (and, where needed, the per-campaign
-signals.csv.gz) and aggregated the same way as exp/report_numbers.py. check() compares each plotted
-number with results/report_numbers.md at the precision printed there; any mismatch stops the script
-before anything is drawn.
+Numbers are taken from the final run: results/final/csv/*_by_campaign.csv (scripts/aggregate.py; the
+`campaign` column is the repetition) and, where needed, each repetition's signals.csv.gz, aggregated the
+same way as scripts/report_numbers.py. Repetitions: SIFT and GIST at recall 0.90 rep1-rep4, every other
+configuration rep1-rep3. All six metrics are treated the same way. check() compares each plotted number
+with results/final/report_numbers.md at the precision printed there; any mismatch stops the script before
+anything is drawn.
 """
 import os
 import re
@@ -22,18 +24,23 @@ import pandas as pd  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 RES = os.path.join(REPO, "results")
-CSV = os.path.join(RES, "csv")
-REPORT = os.path.join(RES, "report_numbers.md")
+CSV = os.path.join(RES, "final", "csv")
+REPORT = os.path.join(RES, "final", "report_numbers.md")
 OUT = os.path.join(HERE, "out")
-sys.path.insert(0, os.path.join(REPO, "exp"))
+sys.path.insert(0, os.path.join(REPO, "scripts"))
+import workloads as wl  # noqa: E402
 
 # ------------------------------------------------------------------ fixed encodings
-METRICS = ("C_cal", "M", "C_TOR", "C_proxy", "H")  # drawing / legend order
-METRIC_COLOR = {"C_cal": "#257de0", "M": "#f47230", "C_TOR": "#00b894", "C_proxy": "#f2a600", "H": "#8a8a8a"}
+METRICS = ("C_cal", "C_core", "M", "C_TOR", "C_proxy", "H")  # drawing / legend order
+NON_H = tuple(m for m in METRICS if m != "H")
+METRIC_COLOR = {"C_cal": "#257de0", "C_core": "#6a4ce2", "M": "#f47230", "C_TOR": "#00b894", "C_proxy": "#f2a600",
+                "H": "#8a8a8a"}
 METRIC_LABEL = {"C_cal": r"$C_{\mathrm{cal}}$ (calibrated cost)", "M": r"$M$ (miss count)",
+                "C_core": r"$C_{\mathrm{core}}$ (core-cycle cost)",
                 "C_TOR": r"$C_{\mathrm{TOR}}$ (counter-based cost)",
                 "C_proxy": r"$C_{\mathrm{proxy}}$ (code-based cost)", "H": r"$H$ (hotness)"}
-METRIC_SHORT = {"C_cal": r"$C_{\mathrm{cal}}$", "M": r"$M$", "C_TOR": r"$C_{\mathrm{TOR}}$",
+METRIC_SHORT = {"C_cal": r"$C_{\mathrm{cal}}$", "C_core": r"$C_{\mathrm{core}}$", "M": r"$M$",
+                "C_TOR": r"$C_{\mathrm{TOR}}$",
                 "C_proxy": r"$C_{\mathrm{proxy}}$", "H": r"$H$"}
 ARRAYS = ("codes", "neighbors", "offsets")
 ARRAY_COLOR = {"codes": "#6a4ce2", "neighbors": "#ee7fac", "offsets": "#008a17"}
@@ -48,7 +55,7 @@ REPORT_NAME = {"sift_r90": "SIFT main (recall 0.90)", "gist_r90": "GIST main (re
 CONFIG_LABEL = {"sift_r90": "SIFT", "gist_r90": "GIST", "sift_r80": "SIFT, recall 0.80",
                 "sift_r95": "SIFT, recall 0.95", "zipf06_r90": "SIFT, s = 0.6", "zipf08_r90": "SIFT, s = 0.8",
                 "zipf099_r90": "SIFT, s = 0.99"}
-# H buckets as stored by exp/analysis.py (each excludes the ones above it) and their display labels
+# H buckets as stored by scripts/analysis.py (each excludes the ones above it) and their display labels
 BUCKETS = ("top 0.1%", "top 1%", "top 10%", "rest")
 BUCKET_LABEL = {"top 0.1%": "top 0.1%", "top 1%": "0.1–1%", "top 10%": "1–10%", "rest": "rest"}
 
@@ -59,7 +66,8 @@ SINGLE, DOUBLE = 3.4, 7.0  # print widths, single and double column (in)
 
 # ------------------------------------------------------------------ campaigns and aggregation
 def camps(cfg):
-    return ["c1", "c2", "c3", "c4"] if cfg in MAIN else ["c1", "c2", "c3"]
+    """Repetitions of the final run for a configuration."""
+    return ["rep1", "rep2", "rep3", "rep4"] if cfg in MAIN else ["rep1", "rep2", "rep3"]
 
 
 def by(name):
@@ -83,8 +91,8 @@ def mean_se(x):
 
 
 def headroom_cell(g):
-    """Same as exp/report_numbers.py: mean gap closed (%), paired difference vs H (points) and its SE =
-    max(across-campaign SE, pooled within-round SE sqrt(sum se_c^2) / n)."""
+    """Same as scripts/report_numbers.py: mean gap closed (%), paired difference vs H (points) and its SE =
+    max(across-repetition SE, pooled within-round SE sqrt(sum se_c^2) / n)."""
     n = len(g)
     h = 100 * g.headroom.mean()
     d = 100 * g.diff_vs_H.mean()
@@ -109,7 +117,7 @@ def gap_table(cfgs):
 
 
 def signals(cfg, campaign):
-    path = os.path.join(RES, "campaigns", campaign, cfg, "signals.csv.gz")
+    path = os.path.join(wl.config_dir(campaign, cfg, RES), "signals.csv.gz")
     if not os.path.exists(path):
         missing(path)
     return pd.read_csv(path)
@@ -172,12 +180,12 @@ class Checker:
 
     def finish(self):
         if self.bad:
-            print(f"\n{self.name}: {len(self.bad)} number(s) differ from results/report_numbers.md; not plotting:",
+            print(f"\n{self.name}: {len(self.bad)} number(s) differ from results/final/report_numbers.md; not plotting:",
                   file=sys.stderr)
             for b in self.bad:
                 print("  " + b, file=sys.stderr)
             sys.exit(2)
-        print(f"{self.name}: {self.n} numbers match results/report_numbers.md")
+        print(f"{self.name}: {self.n} numbers match results/final/report_numbers.md")
 
 
 def check_gaps(chk, tab):

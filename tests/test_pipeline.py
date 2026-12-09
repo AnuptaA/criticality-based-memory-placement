@@ -306,13 +306,14 @@ def t_campaign(out):
                                             for a, x in (("codes", 10), ("neighbors", 20), ("offsets", 30))}},
               open(tor_json, "w"))
     rng = np.random.default_rng(0)
-    for camp in ("c1", "c2"):
-        cdir = os.path.join(res, "campaigns", camp)
+    # earlier campaigns (results/campaigns/<c>/<cfg>) and final-run repetitions (results/final/<cfg>/rep<k>)
+    for camp in ("c1", "c2", "rep1", "rep2"):
+        cdir = an.wl.campaign_dir(camp, res)
         os.makedirs(cdir)
         json.dump({"outcome": "pass", "chase_local": {"chase_ns": 90.0}, "chase_remote": {"chase_ns": 140.0}},
                   open(os.path.join(cdir, "G5.json"), "w"))
         for cfg in cfgs:
-            C = os.path.join(cdir, cfg)
+            C = an.wl.config_dir(camp, cfg, res)
             os.makedirs(C)
             r, sig = ta.run_tiny(fix, os.path.join(root, "w", camp, cfg),
                                  calib=ta.synth_calib(os.path.join(root, f"calib_{camp}_{cfg}.csv")), tor=tor_json)
@@ -355,7 +356,7 @@ def t_campaign(out):
                 if os.path.exists(os.path.join(C, "out", f_)):
                     check("C_TOR_aol" not in open(os.path.join(C, "out", f_)).read(), f"C_TOR_aol must be rank-only ({f_})")
         an.summary(camp)
-        summ = open(os.path.join(res, "SUMMARY.md")).read()
+        summ = open(os.path.join(cdir, "SUMMARY.md")).read()
         for k in ("**2. Pointer chase.**", "**4. Cost per miss.**", "**10. Headroom", "**13. PEBS validation.**",
                   "**14. Trace validation.**"):
             check(k in summ, f"SUMMARY.md lacks {k}")
@@ -364,13 +365,18 @@ def t_campaign(out):
     pdfs = glob.glob(os.path.join(figs, "*", "*.pdf"))
     pngs = glob.glob(os.path.join(figs, "*", "*.png"))
     check(len(pdfs) >= 12 and len(pdfs) == len(pngs), f"figures: {len(pdfs)} pdf, {len(pngs)} png")
-    ag.main(["--root", res])
-    hd = pd.read_csv(os.path.join(res, "csv", "headroom.csv"))
-    check((hd.campaigns == 2).all() and "headroom_sd" in hd, "aggregated headroom")
-    rs = pd.read_csv(os.path.join(res, "csv", "ranking_stability.csv"))
-    check(len(rs) == 10 and np.allclose(rs.spearman.dropna(), 1.0), f"ranking stability {rs}")
-    return (f"aggregation mean/se/sd; 2 synthetic campaigns x 2 configs through analysis (outputs 2-14), "
-            f"SUMMARY.md, {len(pdfs)} figures (PDF+PNG), aggregate and ranking stability")
+    for args, csv_dir, ids in ((["--legacy"], os.path.join(res, "csv"), {"c1", "c2"}),
+                               ([], os.path.join(res, "final", "csv"), {"rep1", "rep2"})):
+        ag.main(["--root", res] + args)
+        hd = pd.read_csv(os.path.join(csv_dir, "headroom.csv"))
+        check((hd.campaigns == 2).all() and "headroom_sd" in hd, f"aggregated headroom ({csv_dir})")
+        hb = pd.read_csv(os.path.join(csv_dir, "headroom_by_campaign.csv"))
+        check(set(hb.campaign) == ids, f"aggregate {csv_dir}: campaigns {set(hb.campaign)}, expected {ids}")
+        rs = pd.read_csv(os.path.join(csv_dir, "ranking_stability.csv"))
+        check(len(rs) == 10 and np.allclose(rs.spearman.dropna(), 1.0), f"ranking stability {rs}")
+    return (f"aggregation mean/se/sd; 2 synthetic campaigns and 2 synthetic final-run repetitions x 2 configs "
+            f"through analysis (outputs 2-14), SUMMARY.md, {len(pdfs)} figures (PDF+PNG), aggregate (both layouts) "
+            f"and ranking stability")
 
 
 def main():

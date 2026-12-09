@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Figures from the analysis CSVs only (PDF + PNG, figures/<topic>/<name>.{pdf,png}).
+"""Figures from the analysis CSVs only (PDF + PNG, <out>/<topic>/<name>.{pdf,png}; default <campaign dir>/figures).
 
 Reads <campaign dir>/csv/*.csv (default; results/final/reps/rep<k>/ or results/campaigns/<id>/) or, with --aggregate,
 results/csv/*.csv (mean over campaigns). A missing input skips that figure.
@@ -248,13 +248,15 @@ def chase(out, ch):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--campaign", default="c1")
-    ap.add_argument("--aggregate", action="store_true", help="read results/csv (all campaigns)")
+    ap.add_argument("--campaign", default="rep1")
+    ap.add_argument("--aggregate", action="store_true", help="read results/final/csv (all repetitions)")
     ap.add_argument("--src", help="CSV directory (overrides --campaign/--aggregate)")
-    ap.add_argument("--out", default=os.path.join(REPO, "figures"))
+    ap.add_argument("--out", help="default: <campaign dir>/figures, or results/final/figures with --aggregate")
     a = ap.parse_args(argv)
-    src = a.src or (os.path.join(REPO, "results", "csv") if a.aggregate
+    src = a.src or (os.path.join(REPO, "results", "final", "csv") if a.aggregate
                     else os.path.join(wl.campaign_dir(a.campaign), "csv"))
+    a.out = a.out or (os.path.join(REPO, "results", "final", "figures") if a.aggregate
+                      else os.path.join(wl.campaign_dir(a.campaign), "figures"))
     style()
     out = Out(a.out)
     headroom(out, load(src, "headroom.csv"))

@@ -88,6 +88,32 @@ w(a) = (T_remote - T_only_a_local) / remote misses per query on a (µs per miss)
 | SIFT-Zipf s=0.99 | rep1-rep3 | neighbors | 0.0332 ± 0.0031 | 0.0273-0.0379 | 16.4 % | 113.8 ± 0.1 |  |
 | SIFT-Zipf s=0.99 | rep1-rep3 | offsets | 0.0444 ± 0.0007 | 0.0433-0.0458 | 2.8 % | 73.3 ± 0.3 |  |
 
+w_core(a) = (A1[all remote] - A1[only a local]) / remote misses per query on a, in core cycles per miss (A1 = offcore_requests_outstanding.cycles_with_demand_data_rd per query; 3 CORE_B rounds per repetition). Mean ± SD across repetitions, the range, the SE, and the timing w(a) in core cycles for comparison. Additivity = sum of the three A1 savings / the whole-index A1 saving (codes row). Each repetition's C_core uses its own w_core; a repetition whose w_core(a) is not positive ranks that array's pages last.
+
+| Configuration | Repetitions | Array | w_core (cycles/miss), mean ± SD | w_core range | w_core SE | w(a) (cycles/miss) | w_core additivity |
+|---|---|---|---|---|---|---|---|
+| SIFT main (recall 0.90) | rep1-rep4 | codes | 59.2 ± 0.8 | 58.6 to 60.4 | 0.4 | 58.5 ± 0.3 | 1.037 ± 0.002 |
+| SIFT main (recall 0.90) | rep1-rep4 | neighbors | 103.7 ± 2.0 | 101.9 to 106.6 | 1.0 | 105.7 ± 3.0 |  |
+| SIFT main (recall 0.90) | rep1-rep4 | offsets | 129.8 ± 3.2 | 126.8 to 134.3 | 1.6 | 136.6 ± 3.9 |  |
+| GIST main (recall 0.90) | rep1-rep4 | codes | 65.4 ± 0.8 | 64.6 to 66.2 | 0.4 | 71.6 ± 0.5 | 0.998 ± 0.017 |
+| GIST main (recall 0.90) | rep1-rep4 | neighbors | 55.2 ± 64.4 | -34.1 to 112.5 | 32.2 | 109.3 ± 8.8 |  |
+| GIST main (recall 0.90) | rep1-rep4 | offsets | 74.5 ± 112.6 | -88.0 to 153.9 | 56.3 | 140.9 ± 7.3 |  |
+| SIFT recall 0.80 | rep1-rep3 | codes | 57.9 ± 0.2 | 57.7 to 58.1 | 0.1 | 57.1 ± 0.2 | 1.029 ± 0.003 |
+| SIFT recall 0.80 | rep1-rep3 | neighbors | 102.1 ± 1.5 | 100.3 to 103.1 | 0.9 | 101.8 ± 4.4 |  |
+| SIFT recall 0.80 | rep1-rep3 | offsets | 118.2 ± 15.0 | 103.1 to 133.2 | 8.7 | 123.0 ± 12.4 |  |
+| SIFT recall 0.95 | rep1-rep3 | codes | 59.6 ± 0.1 | 59.5 to 59.8 | 0.1 | 59.3 ± 0.1 | 1.043 ± 0.004 |
+| SIFT recall 0.95 | rep1-rep3 | neighbors | 101.2 ± 2.9 | 98.6 to 104.3 | 1.7 | 105.6 ± 3.9 |  |
+| SIFT recall 0.95 | rep1-rep3 | offsets | 147.2 ± 16.6 | 131.8 to 164.8 | 9.6 | 140.0 ± 5.5 |  |
+| SIFT-Zipf s=0.6 | rep1-rep3 | codes | 58.3 ± 0.5 | 57.8 to 58.7 | 0.3 | 57.8 ± 0.3 | 1.040 ± 0.001 |
+| SIFT-Zipf s=0.6 | rep1-rep3 | neighbors | 101.8 ± 2.8 | 98.6 to 103.5 | 1.6 | 100.0 ± 0.3 |  |
+| SIFT-Zipf s=0.6 | rep1-rep3 | offsets | 136.6 ± 2.5 | 133.7 to 138.6 | 1.5 | 134.0 ± 2.8 |  |
+| SIFT-Zipf s=0.8 | rep1-rep3 | codes | 58.4 ± 0.2 | 58.3 to 58.6 | 0.1 | 58.1 ± 0.1 | 1.045 ± 0.002 |
+| SIFT-Zipf s=0.8 | rep1-rep3 | neighbors | 101.4 ± 6.6 | 95.8 to 108.7 | 3.8 | 105.5 ± 3.0 |  |
+| SIFT-Zipf s=0.8 | rep1-rep3 | offsets | 134.5 ± 5.9 | 129.2 to 140.8 | 3.4 | 135.4 ± 3.7 |  |
+| SIFT-Zipf s=0.99 | rep1-rep3 | codes | 57.1 ± 0.4 | 56.7 to 57.5 | 0.2 | 56.8 ± 0.1 | 1.054 ± 0.007 |
+| SIFT-Zipf s=0.99 | rep1-rep3 | neighbors | 105.6 ± 19.8 | 91.9 to 128.3 | 11.4 | 96.1 ± 9.1 |  |
+| SIFT-Zipf s=0.99 | rep1-rep3 | offsets | 133.2 ± 17.0 | 121.9 to 152.8 | 9.8 | 128.4 ± 2.1 |  |
+
 ## 6. Rank agreement
 
 Spearman over all ranked pages; Jaccard of the top-1% page sets.
