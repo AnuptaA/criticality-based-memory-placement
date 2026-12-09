@@ -1,0 +1,3 @@
+[2026-12-09 02:13:22] step signals W=sift CID=sift_r80 ef=20 campaign=rep3
+signals: 159245 pages -> /mydata/final/sift_r80/rep3/signals.csv; signals H, C_proxy, M, C_cal
+make_pagelists: wrote 12 lists to /mydata/final/sift_r80/rep3/pagelists
