@@ -1,0 +1,70 @@
+config,set,nodes,indeg_mean,indeg_median,campaign
+gist_r90,all nodes,1000000,12.3995,8,rep1
+gist_r90,top 1% codes pages by H,11010,62.4564,52,rep1
+gist_r90,top 1% codes pages by M,9567,52.1441,40,rep1
+sift_r80,all nodes,1000000,22.1293,21,rep1
+sift_r80,top 1% codes pages by H,10000,24.5326,23,rep1
+sift_r80,top 1% codes pages by M,10000,29.5472,28,rep1
+sift_r90,all nodes,1000000,22.1293,21,rep1
+sift_r90,top 1% codes pages by H,10000,24.8579,23,rep1
+sift_r90,top 1% codes pages by M,10000,29.906,28,rep1
+sift_r95,all nodes,1000000,22.1293,21,rep1
+sift_r95,top 1% codes pages by H,10000,25.9924,25,rep1
+sift_r95,top 1% codes pages by M,10000,30.0296,29,rep1
+zipf06_r90,all nodes,1000000,22.1293,21,rep1
+zipf06_r90,top 1% codes pages by H,10000,26.975,25,rep1
+zipf06_r90,top 1% codes pages by M,10000,30.2562,29,rep1
+zipf08_r90,all nodes,1000000,22.1293,21,rep1
+zipf08_r90,top 1% codes pages by H,10000,25.5406,24,rep1
+zipf08_r90,top 1% codes pages by M,10000,29.379,28,rep1
+zipf099_r90,all nodes,1000000,22.1293,21,rep1
+zipf099_r90,top 1% codes pages by H,10000,24.461,23,rep1
+zipf099_r90,top 1% codes pages by M,10000,28.2699,27,rep1
+gist_r90,all nodes,1000000,12.3995,8,rep2
+gist_r90,top 1% codes pages by H,11010,62.4564,52,rep2
+gist_r90,top 1% codes pages by M,9566,52.3195,40,rep2
+sift_r80,all nodes,1000000,22.1293,21,rep2
+sift_r80,top 1% codes pages by H,10000,24.5326,23,rep2
+sift_r80,top 1% codes pages by M,10000,29.5393,28,rep2
+sift_r90,all nodes,1000000,22.1293,21,rep2
+sift_r90,top 1% codes pages by H,10000,24.8579,23,rep2
+sift_r90,top 1% codes pages by M,10000,29.8558,28,rep2
+sift_r95,all nodes,1000000,22.1293,21,rep2
+sift_r95,top 1% codes pages by H,10000,25.9924,25,rep2
+sift_r95,top 1% codes pages by M,10000,29.9411,28,rep2
+zipf06_r90,all nodes,1000000,22.1293,21,rep2
+zipf06_r90,top 1% codes pages by H,10000,26.975,25,rep2
+zipf06_r90,top 1% codes pages by M,10000,30.2227,29,rep2
+zipf08_r90,all nodes,1000000,22.1293,21,rep2
+zipf08_r90,top 1% codes pages by H,10000,25.5406,24,rep2
+zipf08_r90,top 1% codes pages by M,10000,29.5024,28,rep2
+zipf099_r90,all nodes,1000000,22.1293,21,rep2
+zipf099_r90,top 1% codes pages by H,10000,24.461,23,rep2
+zipf099_r90,top 1% codes pages by M,10000,28.1891,27,rep2
+gist_r90,all nodes,1000000,12.3995,8,rep3
+gist_r90,top 1% codes pages by H,11010,62.4564,52,rep3
+gist_r90,top 1% codes pages by M,9572,51.9986,40,rep3
+sift_r80,all nodes,1000000,22.1293,21,rep3
+sift_r80,top 1% codes pages by H,10000,24.5326,23,rep3
+sift_r80,top 1% codes pages by M,10000,29.5934,28,rep3
+sift_r90,all nodes,1000000,22.1293,21,rep3
+sift_r90,top 1% codes pages by H,10000,24.8579,23,rep3
+sift_r90,top 1% codes pages by M,10000,29.8273,28,rep3
+sift_r95,all nodes,1000000,22.1293,21,rep3
+sift_r95,top 1% codes pages by H,10000,25.9924,25,rep3
+sift_r95,top 1% codes pages by M,10000,30.2329,29,rep3
+zipf06_r90,all nodes,1000000,22.1293,21,rep3
+zipf06_r90,top 1% codes pages by H,10000,26.975,25,rep3
+zipf06_r90,top 1% codes pages by M,10000,30.2978,29,rep3
+zipf08_r90,all nodes,1000000,22.1293,21,rep3
+zipf08_r90,top 1% codes pages by H,10000,25.5406,24,rep3
+zipf08_r90,top 1% codes pages by M,10000,29.5636,28,rep3
+zipf099_r90,all nodes,1000000,22.1293,21,rep3
+zipf099_r90,top 1% codes pages by H,10000,24.461,23,rep3
+zipf099_r90,top 1% codes pages by M,10000,28.206,27,rep3
+gist_r90,all nodes,1000000,12.3995,8,rep4
+gist_r90,top 1% codes pages by H,11010,62.4564,52,rep4
+gist_r90,top 1% codes pages by M,9574,52.1098,40,rep4
+sift_r90,all nodes,1000000,22.1293,21,rep4
+sift_r90,top 1% codes pages by H,10000,24.8579,23,rep4
+sift_r90,top 1% codes pages by M,10000,29.7558,28,rep4

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Aggregate finished campaigns (results/campaigns/<id>/csv/*.csv) into results/csv/.
+"""Aggregate the repetitions of the final run (results/final/reps/rep<k>/csv/*.csv) into results/final/csv/,
+or, with --legacy, the earlier campaigns (results/campaigns/<id>/csv/*.csv) into results/csv/.
 
 For every analysis table:
   <name>_by_campaign.csv   all campaigns' rows with a `campaign` column
@@ -10,7 +11,10 @@ For every analysis table:
 ranking_stability.csv      per configuration and signal: Spearman of the page ranking between
                            every pair of campaigns (from signals.csv.gz), and the mean
 
-Usage: aggregate.py [--campaigns c1,c2]   (default: every campaign with a csv/ directory, except smoke, pooled and core)
+The `campaign` column holds the repetition (rep1..rep4) or the campaign id (--legacy).
+
+Usage: aggregate.py [--campaigns rep1,rep2]   (default: every repetition with a csv/ directory)
+       aggregate.py --legacy [--campaigns c1,c2]   (default: every campaign with a csv/ directory, except smoke, pooled and core)
 """
 import argparse
 import glob
@@ -23,10 +27,11 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(__file__))
 import analysis_lib as al  # noqa: E402
+import workloads as wl  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 KEY_NUMERIC = {"budget_pct", "target", "zipf_s", "round"}
-SIGNALS = ("H", "C_proxy", "M", "C_cal", "C_TOR")
+SIGNALS = ("H", "C_proxy", "M", "C_cal", "C_TOR", "C_core")
 
 
 def aggregate_table(frames):
@@ -67,15 +72,23 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--campaigns")
     ap.add_argument("--root", default=os.path.join(REPO, "results"))
+    ap.add_argument("--legacy", action="store_true", help="earlier campaigns under results/campaigns/")
     a = ap.parse_args(argv)
-    base = os.path.join(a.root, "campaigns")
-    camps = a.campaigns.split(",") if a.campaigns else sorted(
-        c for c in (os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(base, "*", "csv")))
-        if c not in ("smoke", "pooled", "core"))  # smoke checks the pipeline; pooled and core are separate follow-ups
+    if a.legacy:
+        base = os.path.join(a.root, "campaigns")
+        camps = a.campaigns.split(",") if a.campaigns else sorted(
+            c for c in (os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(base, "*", "csv")))
+            if c not in ("smoke", "pooled", "core"))  # smoke checks the pipeline; pooled and core are separate follow-ups
+        out = os.path.join(a.root, "csv")
+    else:
+        base = os.path.join(a.root, "final", "reps")
+        camps = a.campaigns.split(",") if a.campaigns else sorted(
+            (c for c in (os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(base, "*", "csv")))
+             if wl.is_rep(c)), key=lambda c: int(c[3:]))
+        out = os.path.join(a.root, "final", "csv")
     if not camps:
-        print("aggregate: no campaigns with csv/ found")
+        print(f"aggregate: no {'campaigns' if a.legacy else 'repetitions'} with csv/ found under {base}")
         return 1
-    out = os.path.join(a.root, "csv")
     os.makedirs(out, exist_ok=True)
     names = sorted({os.path.basename(p) for c in camps for p in glob.glob(os.path.join(base, c, "csv", "*.csv"))})
     for n in names:
@@ -88,10 +101,13 @@ def main(argv=None):
         by.to_csv(os.path.join(out, n.replace(".csv", "_by_campaign.csv")), index=False, float_format="%.6g")
         agg.to_csv(os.path.join(out, n), index=False, float_format="%.6g")
     rows = []
+    def sig_path(c, cfg):
+        return os.path.join(wl.config_dir(c, cfg, a.root), "signals.csv.gz")
     for cfg in sorted({os.path.basename(os.path.dirname(p)) for c in camps
-                       for p in glob.glob(os.path.join(base, c, "*", "signals.csv.gz"))}):
-        sf = {c: pd.read_csv(os.path.join(base, c, cfg, "signals.csv.gz")) for c in camps
-              if os.path.exists(os.path.join(base, c, cfg, "signals.csv.gz"))}
+                       for p in glob.glob(sig_path(c, "*"))} if a.legacy else
+                      {os.path.basename(os.path.dirname(os.path.dirname(p))) for c in camps
+                       for p in glob.glob(sig_path(c, "*"))}):
+        sf = {c: pd.read_csv(sig_path(c, cfg)) for c in camps if os.path.exists(sig_path(c, cfg))}
         if len(sf) > 1:
             rows.append(ranking_stability(sf).assign(config=cfg))
     if rows:

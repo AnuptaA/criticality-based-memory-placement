@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""Compile results/report_numbers.md: key numbers from existing outputs only (no measurement).
+"""Compile key numbers from existing outputs only (no measurement).
 
-Sources: results/csv/*_by_campaign.csv (per-campaign analysis tables), per-campaign signals.csv.gz,
-G5.json, trace manifests and layouts under $DATA_ROOT/traces, Zipf manifests and parameters under
-$DATA_ROOT/data, the FAISS build stamps, and results/campaigns/pooled/.
-Campaign sets: SIFT main and GIST main c1-c4, every other configuration c1-c3.
+Default: the final run, results/final/csv/*_by_campaign.csv (written by scripts/aggregate.py; the
+`campaign` column is the repetition) and each repetition's signals.csv.gz -> results/final/report_numbers.md.
+Repetitions: SIFT main and GIST main rep1-rep4, every other configuration rep1-rep3. All six metrics
+(H, C_proxy, M, C_cal, C_TOR, C_core) are treated the same way.
+--legacy: the earlier campaigns, results/csv/ and results/campaigns/ -> results/report_numbers.md
+(SIFT main and GIST main c1-c4, every other configuration c1-c3; five metrics, plus results/campaigns/pooled/).
 
-Usage: report_numbers.py [--out results/report_numbers.md]
+Sections that need raw data under $DATA_ROOT (FAISS build stamps, traces, Zipf parameters) say so and are
+left out when it is not there.
+
+Usage: report_numbers.py [--legacy] [--out PATH]
 """
 import argparse
 import json
@@ -19,17 +24,19 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(__file__))
 import analysis as an  # noqa: E402
 import analysis_lib as al  # noqa: E402
+import workloads as wl  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 RES = os.path.join(REPO, "results")
-CSV = os.path.join(RES, "csv")
+LEGACY = False  # set by main(); False = the final run under results/final/
+CSV = os.path.join(RES, "final", "csv")
 DATA_ROOT = os.environ.get("DATA_ROOT", "/mydata")
 MAIN = ("sift_r90", "gist_r90")
 CONFIGS = ("sift_r90", "gist_r90", "sift_r80", "sift_r95", "zipf06_r90", "zipf08_r90", "zipf099_r90")
 NAMES = {"sift_r90": "SIFT main (recall 0.90)", "gist_r90": "GIST main (recall 0.90)",
          "sift_r80": "SIFT recall 0.80", "sift_r95": "SIFT recall 0.95", "zipf06_r90": "SIFT-Zipf s=0.6",
          "zipf08_r90": "SIFT-Zipf s=0.8", "zipf099_r90": "SIFT-Zipf s=0.99"}
-POLICIES = ("H", "C_proxy", "M", "C_cal", "C_TOR")
+POLICIES = ("H", "C_proxy", "M", "C_cal", "C_TOR", "C_core")
 ARRAYS = al.RANKED_ARRAYS
 BUCKETS = [b[2] for b in an.BUCKETS]
 BUCKET_LABEL = {"top 0.1%": "top 0.1%", "top 1%": "0.1-1%", "top 10%": "1-10%", "rest": "rest"}
@@ -38,11 +45,28 @@ MB = 1e6
 
 
 def camps(cfg):
-    return ["c1", "c2", "c3", "c4"] if cfg in MAIN else ["c1", "c2", "c3"]
+    if LEGACY:
+        return ["c1", "c2", "c3", "c4"] if cfg in MAIN else ["c1", "c2", "c3"]
+    return ["rep1", "rep2", "rep3", "rep4"] if cfg in MAIN else ["rep1", "rep2", "rep3"]
 
 
 def cs(cfg):
-    return "c1-c4" if cfg in MAIN else "c1-c3"
+    if LEGACY:
+        return "c1-c4" if cfg in MAIN else "c1-c3"
+    return "rep1-rep4" if cfg in MAIN else "rep1-rep3"
+
+
+def signals_path(campaign, cfg):
+    return os.path.join(wl.config_dir(campaign, cfg, RES), "signals.csv.gz")
+
+
+def to_final(line):
+    """Campaign wording of the legacy report -> repetition wording of the final run."""
+    for a_, b_ in (("c1-c4", "rep1-rep4"), ("c1-c3", "rep1-rep3"), ("Campaigns", "Repetitions"),
+                   ("campaigns", "repetitions"), ("campaign", "repetition"),
+                   ("Period c1 / c2 / c3 / c4", "Period rep1 / rep2 / rep3 / rep4")):
+        line = line.replace(a_, b_)
+    return line
 
 
 def by(name):
@@ -94,26 +118,41 @@ def headroom_cell(g):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--out", default=os.path.join(RES, "report_numbers.md"))
+    ap.add_argument("--legacy", action="store_true", help="earlier campaigns (results/csv, results/campaigns)")
+    ap.add_argument("--out")
     a = ap.parse_args(argv)
+    global LEGACY, CSV, POLICIES
+    LEGACY = a.legacy
+    if LEGACY:
+        CSV = os.path.join(RES, "csv")
+        POLICIES = tuple(p for p in POLICIES if p != "C_core")
+    out = a.out or os.path.join(RES, "report_numbers.md" if LEGACY else os.path.join("final", "report_numbers.md"))
     L = ["# Key numbers", "",
          "Compiled by `scripts/report_numbers.py` from existing outputs; no new measurements. Campaign sets: "
          "SIFT main and GIST main use c1-c4 (4 campaigns), every other configuration c1-c3 (3 campaigns); "
          "each section names its source. \"mean ± SE\" is the mean over campaigns and the standard error "
          "across campaigns (SD / sqrt(n)) unless stated otherwise. Times and latencies are means of the "
-         "per-campaign values.", ""]
+         "per-campaign values." if LEGACY else
+         "Compiled by `scripts/report_numbers.py` from the final run (results/final/); no new measurements. "
+         "Repetitions (full repeats of the campaign): SIFT main and GIST main rep1-rep4 (4), every other configuration "
+         "rep1-rep3 (3). \"mean ± SE\" is the mean over repetitions and the standard error across repetitions "
+         "(SD / sqrt(n)) unless stated otherwise. Times and latencies are means of the per-repetition values.", ""]
 
     # 1 setup ------------------------------------------------------------------------------------
-    stamps = {fl: json.load(open(os.path.join(DATA_ROOT, "faiss", f"install-{fl}", "stamp.json")))
-              for fl in ("clean", "trace")}
+    L += ["## 1. Setup", ""]
     commit = open(os.path.join(REPO, "tools", "FAISS_COMMIT.txt")).read().strip()
-    assert all(s["commit"] == commit for s in stamps.values()), "FAISS build stamps disagree with FAISS_COMMIT.txt"
-    L += ["## 1. Setup", "",
-          f"- FAISS commit: `{commit}` (tools/FAISS_COMMIT.txt; both builds, clean and trace, are stamped with it; "
-          f"opt level {stamps['clean']['opt_level']}).", ""]
+    stamp_paths = {fl: os.path.join(DATA_ROOT, "faiss", f"install-{fl}", "stamp.json") for fl in ("clean", "trace")}
+    if LEGACY or all(os.path.exists(p_) for p_ in stamp_paths.values()):
+        stamps = {fl: json.load(open(p_)) for fl, p_ in stamp_paths.items()}
+        assert all(s["commit"] == commit for s in stamps.values()), "FAISS build stamps disagree with FAISS_COMMIT.txt"
+        L += [f"- FAISS commit: `{commit}` (tools/FAISS_COMMIT.txt; both builds, clean and trace, are stamped with it; "
+              f"opt level {stamps['clean']['opt_level']}).", ""]
+    else:
+        L += [f"- FAISS commit: `{commit}` (tools/FAISS_COMMIT.txt; the build stamps under $DATA_ROOT/faiss are not "
+              "available here, so the stamp check was not repeated).", ""]
     rows = []
     for cfg in MAIN:
-        man = json.load(open(os.path.join(RES, "campaigns", "c4", cfg, "signals.manifest.json")))
+        man = json.load(open(os.path.join(wl.config_dir(camps(cfg)[-1], cfg, RES), "signals.manifest.json")))
         npg = man["n_pages"]
         rows.append([NAMES[cfg].split(" (")[0]] + [f"{npg[x]:,}" for x in ARRAYS] + [f"{sum(npg.values()):,}"] +
                     [f"{man['ref_bytes'][x] / MB:,.1f}" for x in ARRAYS])
@@ -121,7 +160,7 @@ def main(argv=None):
     L += table(["Index", "codes pages", "neighbors pages", "offsets pages", "total pages", "codes MB",
                 "neighbors MB", "offsets MB"], rows)
     ch = by("chase")
-    ch = ch[ch.campaign.isin(["c1", "c2", "c3", "c4"])]
+    ch = ch[ch.campaign.isin(camps(MAIN[0]))]
     L += [f"Pointer chase (G5 step, one run per campaign, c1-c4, n={len(ch)}): local {pm(ch.local_ns, 1)} ns, "
           f"remote {pm(ch.remote_ns, 1)} ns, remote/local {pm(ch.ratio, 3)}. G5 outcome in every campaign: "
           f"{', '.join(sorted(ch.g5_outcome.unique()))}.", ""]
@@ -201,10 +240,12 @@ def main(argv=None):
         def sp(a_, b_, col="spearman", p=3):
             d = sel(ra, cfg, signal_a=a_, signal_b=b_)
             return pm(d[col], p) if len(d) else "n/a"
-        rows.append([NAMES[cfg], cs(cfg), sp("H", "M"), sp("H", "C_cal"), sp("H", "C_proxy"), sp("H", "C_TOR"),
-                     sp("M", "C_TOR"), sp("H", "M", "jaccard_top1"), sp("H", "C_cal", "jaccard_top1")])
+        rows.append([NAMES[cfg], cs(cfg), sp("H", "M"), sp("H", "C_cal"), sp("H", "C_proxy"), sp("H", "C_TOR")] +
+                    ([] if LEGACY else [sp("H", "C_core")]) +
+                    [sp("M", "C_TOR"), sp("H", "M", "jaccard_top1"), sp("H", "C_cal", "jaccard_top1")])
     L += ["## 6. Rank agreement", "", "Spearman over all ranked pages; Jaccard of the top-1% page sets.", ""]
-    L += table(["Configuration", "Campaigns", "H vs M", "H vs C_cal", "H vs C_proxy", "H vs C_TOR", "C_TOR vs M",
+    L += table(["Configuration", "Campaigns", "H vs M", "H vs C_cal", "H vs C_proxy", "H vs C_TOR"] +
+               ([] if LEGACY else ["H vs C_core"]) + ["C_TOR vs M",
                 "Top-1% Jaccard H, M", "Top-1% Jaccard H, C_cal"], rows)
 
     # 7 misses per access -------------------------------------------------------------------------------
@@ -219,7 +260,7 @@ def main(argv=None):
         L += [f"**{NAMES[cfg]}**", ""]
         L += table(["Array"] + [BUCKET_LABEL[b] for b in BUCKETS], rows)
     rows = []
-    for cfg in MAIN:
+    for cfg in MAIN if (LEGACY or os.path.isdir(os.path.join(DATA_ROOT, "traces"))) else ():
         tr = os.path.join(DATA_ROOT, "traces", cfg)
         man = json.load(open(os.path.join(tr, "manifest.json")))
         lay = al.load_layout(os.path.join(tr, "layout.json"))
@@ -241,14 +282,16 @@ def main(argv=None):
                      f"{(vec + 2 * (n0 + nU)) * PAGE / MB:.2f}",
                      " / ".join(f"{hot[x]} ({hot[x] * PAGE / MB:.2f})" for x in ARRAYS),
                      f"{sum(hot.values()) * PAGE / MB:.2f}"])
-    L += ["Per query (100k training queries of the trace run). \"Data read\" sums each traced read's size: codes "
+    L += [] if rows else ["Per-query data read: the traces under $DATA_ROOT/traces are not available here (see "
+                          "trace_validation for traced reads per query).", ""]
+    L += [] if not rows else ["Per query (100k training queries of the trace run). \"Data read\" sums each traced read's size: codes "
           "vector (code size), neighbor list (level-0 32 x 4 B, upper 16 x 4 B), offsets entry (8 B). Distinct pages "
           "per query are not recorded; \"pages touched, upper bound\" counts one 4 KB page per traced read (a "
           "vector, a list and its offsets entry per expansion), which over-counts pages shared within a query. "
           "Hottest bucket = the top-0.1% H pages of each array (pages and MB).", ""]
     L += table(["Index", "Vector reads/query", "List reads/query", "Data read/query (MB)",
                 "codes / neighbors / offsets (MB)", "Pages touched, upper bound (MB)",
-                "Top-0.1% bucket: codes / neighbors / offsets pages (MB)", "Top-0.1% bucket total (MB)"], rows)
+                "Top-0.1% bucket: codes / neighbors / offsets pages (MB)", "Top-0.1% bucket total (MB)"], rows) if rows else []
 
     # 8 value per access ------------------------------------------------------------------------------------
     vpa = by("value_per_access")
@@ -297,7 +340,7 @@ def main(argv=None):
     pts = []
     for cfg in CONFIGS:
         for c in camps(cfg):
-            sg = pd.read_csv(os.path.join(RES, "campaigns", c, cfg, "signals.csv.gz"))
+            sg = pd.read_csv(signals_path(c, cfg))
             sig = [p for p in POLICIES if p in sg and sg[p].notna().any()]
             cap = an.captured_share(sg, sig, ("C_cal", "M", "H"), [0.01, 0.05, 0.10])
             cap["budget_pct"] = cap.budget_pct.round().astype(int)
@@ -316,10 +359,10 @@ def main(argv=None):
     L += ["## 11. Captured share vs headroom", "",
           "Captured share of a metric = the metric summed over a policy's top-k pages / its total, from each "
           "campaign's signals (C_cal and M are that campaign's own; H is the trace). Linear fit of measured headroom "
-          "on captured share over every placed policy (H, C_proxy, M, C_cal, C_TOR) x budget (1/5/10%) x "
+          f"on captured share over every placed policy ({', '.join(POLICIES)}) x budget (1/5/10%) x "
           f"configuration ({len(mean_pts)} points, each the mean over that configuration's campaigns: c1-c4 main, "
           f"c1-c3 others). Also: the fit over all {len(pts)} per-campaign points, and the per-configuration fits "
-          "(15 points each).", ""]
+          f"({3 * len(POLICIES)} points each).", ""]
     L += table(["Captured share of", "R² (all configurations)", "Slope", "R² (per-campaign points)",
                 "R² per configuration: mean (min-max)"], rows)
 
@@ -333,8 +376,9 @@ def main(argv=None):
                 rows.append([NAMES[cfg].split(" (")[0], s_, f"{b}%", pm(d.split_half_jaccard, 3), pm(d.marginal_samples_mean, 1),
                              f"{d.marginal_samples_mean.min():.1f}-{d.marginal_samples_mean.max():.1f}"])
     L += ["## 12. Ranking noise", "", "Split-half Jaccard of the top-k (binomial halves of each page's samples, seed 0) "
-          "and the mean PEBS samples on the marginal pages (last 10% of the top-k), c1-c4. c1 sampled at a coarser "
-          "period (SIFT 400 vs ~218 in c2-c4), so its counts are lower; the range shows it.", ""]
+          "and the mean PEBS samples on the marginal pages (last 10% of the top-k), c1-c4." + (
+              " c1 sampled at a coarser period (SIFT 400 vs ~218 in c2-c4), so its counts are lower; the range shows it."
+              if LEGACY else ""), ""]
     L += table(["Index", "Signal", "Cutoff", "Split-half Jaccard", "Marginal samples (mean)", "Range over campaigns"], rows)
 
     # 13 PEBS validation ------------------------------------------------------------------------------------------
@@ -350,7 +394,9 @@ def main(argv=None):
 
     # 14 Zipf repeats ---------------------------------------------------------------------------------------------
     rows = []
-    for w, s_ in (("zipf06", 0.6), ("zipf08", 0.8), ("zipf099", 0.99)):
+    zipf_ok = LEGACY or all(os.path.exists(os.path.join(DATA_ROOT, "data", w, "zipf_params.npz"))
+                            for w in ("zipf06", "zipf08", "zipf099"))
+    for w, s_ in (("zipf06", 0.6), ("zipf08", 0.8), ("zipf099", 0.99)) if zipf_ok else ():
         d = os.path.join(DATA_ROOT, "data", w)
         man = json.load(open(os.path.join(d, "manifest.json")))
         z = np.load(os.path.join(d, "zipf_params.npz"))
@@ -365,9 +411,12 @@ def main(argv=None):
           "matches the workload manifest). Also the share of requests that repeat an earlier request within the "
           "same sequence.", ""]
     L += table(["s", "Eval requests also in training", "Repeats within eval", "Repeats within training",
-                "Distinct eval requests"], rows)
+                "Distinct eval requests"], rows) if rows else ["Not available here: the Zipf parameters under "
+                                                              "$DATA_ROOT/data are needed.", ""]
 
     # 15 pooled -----------------------------------------------------------------------------------------------------
+    if not LEGACY:  # the pooled follow-up belongs to the earlier campaigns
+        return write(L, out, final=True)
     P = os.path.join(RES, "campaigns", "pooled", "sift_r90")
     runs = pd.read_csv(os.path.join(P, "placement_runs.csv"))
     out_mask = (((runs["round"] == 6) & (runs.policy == "C_cal_pool") & (runs.budget_pct == 10)) |
@@ -404,9 +453,15 @@ def main(argv=None):
         f"{s_} " + " / ".join(f"{r.split_half_jaccard:.2f}" for r in g.itertuples()) for s_, g in pj.groupby("signal", sort=False))
         + " at 1 / 5 / 10%.", ""]
 
-    os.makedirs(os.path.dirname(a.out), exist_ok=True)
-    open(a.out, "w").write("\n".join(L))
-    print(f"report_numbers: wrote {a.out} ({len(L)} lines)")
+    return write(L, out, final=False)
+
+
+def write(L, out, final):
+    if final:
+        L = L[:3] + [to_final(x) for x in L[3:]]
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    open(out, "w").write("\n".join(L))
+    print(f"report_numbers: wrote {out} ({len(L)} lines)")
     return 0
 
 
