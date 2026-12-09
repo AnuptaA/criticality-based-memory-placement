@@ -8,6 +8,9 @@ sift_r80,top 1% codes pages by M,10000,29.5472,28
 sift_r90,all nodes,1000000,22.1293,21
 sift_r90,top 1% codes pages by H,10000,24.8579,23
 sift_r90,top 1% codes pages by M,10000,29.906,28
+sift_r95,all nodes,1000000,22.1293,21
+sift_r95,top 1% codes pages by H,10000,25.9924,25
+sift_r95,top 1% codes pages by M,10000,30.0296,29
 zipf06_r90,all nodes,1000000,22.1293,21
 zipf06_r90,top 1% codes pages by H,10000,26.975,25
 zipf06_r90,top 1% codes pages by M,10000,30.2562,29
