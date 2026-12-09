@@ -1456,5 +1456,6 @@
 - 2026-12-09 06:09:20 [rep4] start figures (class A, est 3 min)
 - 2026-12-09 06:09:32 [rep4] done figures in 0.2 min (est 3)
 - 2026-12-09 06:09:32 [rep4] run_all finished: 0 failed, 0 skipped
-- 2026-12-09 08:15 ET final run finished 08:09 ET: rep1-rep4 run_all 0 failed, 0 skipped each; check_rep rep1 OK, rep2 OK, rep3 FAILED (gist_r90 only), rep4 OK; G5 latency_only in all four repetitions (C_TOR on everywhere); 4,600 placement runs, all verify ok, 0 pages failed.
+- 2026-12-09 08:10 ET final run finished 08:09 ET: rep1-rep4 run_all 0 failed, 0 skipped each; check_rep rep1 OK, rep2 OK, rep3 FAILED (gist_r90 only), rep4 OK; G5 latency_only in all four repetitions (C_TOR on everywhere); 4,600 placement runs, all verify ok, 0 pages failed.
 - 2026-12-09 ET final run: rep3 gist_r90 check failure is a known, accepted outcome, kept exactly as measured (no rerun, no pooling of w_core across repetitions; every metric uses its own repetition's per-array costs). Cause: negative w_core for neighbors (-34.1 ± 58.9 cycles) and offsets (-88.0 ± 82.4 cycles) because those arrays have too few misses for 3 counter rounds to resolve their A1 saving (~0.3% of A1 per query). Consequence: rep3 GIST C_core page lists are codes-only (C_core gap closed 7.8/25.1/38.8 % vs 8.2/25.8/39.9 % in rep1-rep2).
+- 2026-12-09 08:12 ET final run: raw data (/mydata/final, 54 GB) packed to /mydata/final_raw.tar.zst, 8.7 GB, sha256 7f18e243d78dbbb2b4d046f1094c403402476fd2e5c1fa4f00b1ffb5ee67cb19 (node-local, not pushed).
