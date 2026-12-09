@@ -1384,3 +1384,20 @@
 - 2026-12-09 02:20:06 [rep3] prep lane on all cores
 - 2026-12-09 02:20:06 [rep3] start place:sift_r80 (class C, est 18 min)
 - 2026-12-09 02:29:24 [rep3] done place:sift_r80 in 9.3 min (est 18)
+- 2026-12-09 02:29:27 [rep3] start analysis:sift_r80 (class A, est 3 min)
+- 2026-12-09 02:29:27 [rep3] prep lane paused (1 job(s): analysis:sift_r80) for calib:sift_r95
+- 2026-12-09 02:29:27 [rep3] start calib:sift_r95 (class C, est 5 min)
+- 2026-12-09 02:32:33 [rep3] done calib:sift_r95 in 3.1 min (est 5)
+- 2026-12-09 02:32:33 [rep3] prep lane resumed
+- 2026-12-09 02:32:33 [rep3] start signals:sift_r95 (class A, est 3 min)
+- 2026-12-09 02:32:33 [rep3] prep lane paused (2 job(s): analysis:sift_r80, signals:sift_r95) for counters:sift_r95
+- 2026-12-09 02:32:33 [rep3] start counters:sift_r95 (class C, est 10 min)
+- 2026-12-09 02:37:19 [rep3] done counters:sift_r95 in 4.8 min (est 10)
+- 2026-12-09 02:37:19 [rep3] prep lane resumed
+- 2026-12-09 02:37:29 [rep3] done signals:sift_r95 in 0.2 min (est 3)
+- 2026-12-09 02:37:29 [rep3] start ctor:sift_r95 (class A, est 1 min)
+- 2026-12-09 02:37:41 [rep3] done ctor:sift_r95 in 0.2 min (est 1)
+- 2026-12-09 02:37:41 [rep3] prep lane paused (1 job(s): analysis:sift_r80) for place:sift_r95
+- 2026-12-09 02:37:41 [rep3] start place:sift_r95 (class C, est 18 min)
+- 2026-12-09 02:53:18 [rep3] done place:sift_r95 in 15.6 min (est 18)
+- 2026-12-09 02:53:18 [rep3] prep lane resumed
