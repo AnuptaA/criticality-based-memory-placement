@@ -1433,3 +1433,21 @@
 - 2026-12-09 04:08:42 [rep4] prep lane on all cores
 - 2026-12-09 04:08:42 [rep4] start place:sift_r90 (class C, est 18 min)
 - 2026-12-09 04:19:44 [rep4] done place:sift_r90 in 11.0 min (est 18)
+- 2026-12-09 04:19:47 [rep4] start analysis:sift_r90 (class A, est 3 min)
+- 2026-12-09 04:19:47 [rep4] prep lane paused (1 job(s): analysis:sift_r90) for calib:gist_r90
+- 2026-12-09 04:19:47 [rep4] start calib:gist_r90 (class C, est 13 min)
+- 2026-12-09 04:39:18 [rep4] WARN calib:gist_r90 at 19.5 min exceeds 1.5x its estimate (13 min)
+- 2026-12-09 04:45:05 [rep4] done calib:gist_r90 in 25.3 min (est 13)
+- 2026-12-09 04:45:05 [rep4] prep lane resumed
+- 2026-12-09 04:45:05 [rep4] start signals:gist_r90 (class A, est 5 min)
+- 2026-12-09 04:45:05 [rep4] prep lane paused (2 job(s): analysis:sift_r90, signals:gist_r90) for counters:gist_r90
+- 2026-12-09 04:45:05 [rep4] start counters:gist_r90 (class C, est 18 min)
+- 2026-12-09 05:12:06 [rep4] WARN counters:gist_r90 at 27.0 min exceeds 1.5x its estimate (18 min)
+- 2026-12-09 05:20:35 [rep4] done counters:gist_r90 in 35.5 min (est 18)
+- 2026-12-09 05:20:35 [rep4] prep lane resumed
+- 2026-12-09 05:20:57 [rep4] done analysis:sift_r90 in 0.4 min (est 3)
+- 2026-12-09 05:21:19 [rep4] done signals:gist_r90 in 0.7 min (est 5)
+- 2026-12-09 05:21:19 [rep4] start ctor:gist_r90 (class A, est 1 min)
+- 2026-12-09 05:22:19 [rep4] done ctor:gist_r90 in 1.0 min (est 1)
+- 2026-12-09 05:22:19 [rep4] start place:gist_r90 (class C, est 31 min)
+- 2026-12-09 06:07:50 [rep4] done place:gist_r90 in 45.5 min (est 31)
