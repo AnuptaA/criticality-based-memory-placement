@@ -1,0 +1,9 @@
+[2026-12-08 19:06:07] step pebs W=zipf08 CID=zipf08_r90 ef=64 campaign=rep2
+perf_events_check: all 6 counter events and 1 PEBS events available
+perf_probe: PASS (instructions counted: inside=X -> 250000185, inside=2X -> 500000201, inside=0 -> 168 (outside spin = 10X, X=50000000); perf 5.15)
+- 2026-12-08 19:06:15 [rep2] pebs:zipf08_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
+parse_perf: 433521 lines, 433521 parsed, 433521 for pid 168114, 433516 mapped ({'codes': 412655, 'neighbors': 12634, 'offsets': 8227, '<unmapped>': 5})
+- remote_miss: attempts [{'period': 200, 'nq': 20000, 'status': 'ok', 'boundary_samples': 6.0, 'pages_with_samples': 127870, 'time_per_query_us': 392.80971834999997, 'pilot_throttle_or_lost': 0, 'event_rate_per_s': 11036412.281778771, 'max_sample_rate': 100000, 'min_period_rate': 221}]; choice: {'period': 221, 'nq': 200000, 'est_seconds': 78.56194366999999, 'est_boundary_samples': 54.29864253393666}; H4 (pilot): {'top10_by_H_pages': 15924, 'zero_samples': 223, 'lt5_samples': 6500, 'frac_zero': 0.014004019090680733, 'frac_lt5': 0.4081888972619945}
+parse_perf: 15515074 lines, 15515074 parsed, 15515074 for pid 168383, 15514922 mapped ({'codes': 14760682, 'neighbors': 455942, 'offsets': 298298, '<unmapped>': 152})
+pebs main: {'period': 221, 'nq': 800000, 'factor': 4, 'capped': False, 'est_seconds': 314.24777467999996}; perf_event_max_sample_rate 100000, planned sample rate 49939/s
+{"boundary_samples": 177.0, "target": 50, "throttle_events": 0, "lost_samples": 0, "lost_events": 0, "lost_frac": 0.0, "lost_tol": 0.0001, "throttle_or_lost": 0, "cap_s": 3000.0, "period": 221, "nq": 800000, "status": "ok"}
