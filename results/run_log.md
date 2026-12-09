@@ -1245,3 +1245,35 @@
 - 2026-12-08 21:00:05 [rep2] start place:sift_r95 (class C, est 18 min)
 - 2026-12-08 21:15:38 [rep2] done place:sift_r95 in 15.5 min (est 18)
 - 2026-12-08 21:15:38 [rep2] prep lane resumed
+- 2026-12-08 21:15:40 [rep2] start analysis:sift_r95 (class A, est 3 min)
+- 2026-12-08 21:15:52 [rep2] done analysis:sift_r80 in 0.6 min (est 3)
+- 2026-12-08 21:16:18 [rep2] done analysis:sift_r95 in 0.6 min (est 3)
+- 2026-12-08 21:16:18 [rep2] start figures (class A, est 3 min)
+- 2026-12-08 21:16:44 [rep2] done figures in 0.4 min (est 3)
+- 2026-12-08 21:16:44 [rep2] run_all finished: 0 failed, 0 skipped
+- 2026-12-08 21:16:49 [rep3] run_all start: scope all, 79 steps
+- 2026-12-08 21:16:49 [rep3] start g5 (class C, est 10 min)
+- G5 outcome (rep3): latency_only (MLP_tor 1.209 < 1.5 (per-CHA counting hides overlap); C_TOR uses lat_rem)
+- 2026-12-08 21:18:55 [rep3] done g5 in 2.1 min (est 10)
+- 2026-12-08 21:18:55 [rep3] prep lane confined to node-1 cores (1,5,9,13,17,21,25,29,33,37,41,45,49,53,57,61); overlapping prep jobs: none running
+- 2026-12-08 21:18:55 [rep3] start pebs:sift_r90 (class B, est 25 min)
+- 2026-12-08 21:19:03 [rep3] pebs:sift_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
+- 2026-12-08 21:24:45 [rep3] done pebs:sift_r90 in 5.8 min (est 25)
+- 2026-12-08 21:24:45 [rep3] prep lane on all cores
+- 2026-12-08 21:24:45 [rep3] start calib:sift_r90 (class C, est 5 min)
+- 2026-12-08 21:27:02 [rep3] done calib:sift_r90 in 2.3 min (est 5)
+- 2026-12-08 21:27:02 [rep3] start signals:sift_r90 (class A, est 3 min)
+- 2026-12-08 21:27:02 [rep3] prep lane paused (1 job(s): signals:sift_r90) for counters:sift_r90
+- 2026-12-08 21:27:02 [rep3] start counters:sift_r90 (class C, est 10 min)
+- 2026-12-08 21:30:40 [rep3] done counters:sift_r90 in 3.6 min (est 10)
+- 2026-12-08 21:30:40 [rep3] prep lane resumed
+- 2026-12-08 21:30:40 [rep3] prep lane confined to node-1 cores (1,5,9,13,17,21,25,29,33,37,41,45,49,53,57,61); overlapping prep jobs: signals:sift_r90
+- 2026-12-08 21:30:40 [rep3] start pebs:gist_r90 (class B, est 85 min)
+- 2026-12-08 21:30:50 [rep3] done signals:sift_r90 in 0.2 min (est 3)
+- 2026-12-08 21:30:50 [rep3] start ctor:sift_r90 (class A, est 1 min)
+- 2026-12-08 21:31:02 [rep3] done ctor:sift_r90 in 0.2 min (est 1)
+- 2026-12-08 21:31:05 [rep3] pebs:gist_r90: perf_event_max_sample_rate in effect 100000 (setup value 100000)
+- 2026-12-08 22:31:27 [rep3] done pebs:gist_r90 in 60.8 min (est 85)
+- 2026-12-08 22:31:27 [rep3] prep lane on all cores
+- 2026-12-08 22:31:27 [rep3] start place:sift_r90 (class C, est 18 min)
+- 2026-12-08 22:42:29 [rep3] done place:sift_r90 in 11.0 min (est 18)
