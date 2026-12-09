@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""F2: per-access view. Pages of each array grouped by H rank (top 0.1%, 0.1-1%, 1-10%, rest; each group
+excludes the ones above it). Top row: remote misses per access = sum of M over the group's pages / sum of H
+per query over the same pages (a ratio of sums, per campaign, then the mean over campaigns). Bottom row:
+value per access = misses per access x w(a), in ns (each campaign's own w(a)).
+Inputs: results/csv/value_per_access_by_campaign.csv (written by exp/analysis.py; same rows as
+misses_per_access_by_campaign.csv plus the value columns).
+
+Writes f2_per_access (SIFT and GIST, recall 0.90, c1-c4) and f2_zipf099 (SIFT, s = 0.99, c1-c3)."""
+import numpy as np
+import pandas as pd
+
+import style as st
+
+
+def table(cfgs):
+    v = st.by("value_per_access")
+    rows = []
+    for cfg in cfgs:
+        for a in st.ARRAYS:
+            for b in st.BUCKETS:
+                g = st.sel(v, cfg, array=a, bucket=b)
+                if len(g) != len(st.camps(cfg)):
+                    st.missing(f"value_per_access rows for {cfg} {a} {b}")
+                r, r_se = st.mean_se(g.misses_per_access)
+                ns, ns_se = st.mean_se(1000 * g.value_per_access_us)
+                rows.append(dict(config=cfg, array=a, bucket=b, pages=int(g.pages.iloc[0]), mpa=r, mpa_se=r_se,
+                                 ns=ns, ns_se=ns_se))
+    return pd.DataFrame(rows)
+
+
+def check(name, tab):
+    chk = st.Checker(name)
+    for cfg, g in tab.groupby("config", sort=False):
+        title = st.REPORT_NAME[cfg]
+        for section, col, scale in ((7, "mpa", 1), (8, "ns", 1)):
+            try:
+                header, rows = st.report_table(section, title)
+            except SystemExit:
+                print(f"  (report_numbers.md section {section} has no table for {title}; not checked)")
+                continue
+            for r in rows:
+                for b in st.BUCKETS:
+                    x = g[(g.array == r[0]) & (g.bucket == b)].iloc[0]
+                    chk(f"{cfg} {r[0]} {b} {col}", x[col] * scale, r[header.index(st.BUCKET_LABEL[b].replace("–", "-"))])
+    chk.finish()
+
+
+def show(tab):
+    print(f"{'config':11} {'array':9} {'H group':9} {'pages':>7} {'misses/access':>14} {'value (ns)':>11}")
+    for r in tab.itertuples():
+        print(f"{r.config:11} {r.array:9} {st.BUCKET_LABEL[r.bucket]:9} {r.pages:7d} "
+              f"{r.mpa:8.3f} ± {r.mpa_se:.3f} {r.ns:8.2f} ± {r.ns_se:.2f}")
+
+
+def panel(ax, t, col, s):
+    x = np.arange(len(st.BUCKETS))
+    w = 0.26
+    for i, a in enumerate(st.ARRAYS):
+        d = t[t.array == a].set_index("bucket").loc[list(st.BUCKETS)]
+        ax.bar(x + (i - 1) * w, d[col], w * 0.92, color=st.ARRAY_COLOR[a], zorder=2)
+    ax.set_xticks(x, [st.BUCKET_LABEL[b] for b in st.BUCKETS])
+    ax.tick_params(axis="x", length=0)
+    ax.set_ylim(bottom=0)
+
+
+def draw_grid(tab, cfgs, titles):
+    def draw(fig, s):
+        axes = np.asarray(fig.subplots(2, len(cfgs), squeeze=False))
+        for j, cfg in enumerate(cfgs):
+            t = tab[tab.config == cfg]
+            panel(axes[0, j], t, "mpa", s)
+            panel(axes[1, j], t, "ns", s)
+            axes[0, j].set_title(titles[j], loc="left")
+            axes[1, j].set_xlabel("Pages by hotness (H) rank within array")
+        axes[0, 0].set_ylabel("Remote misses per access")
+        axes[1, 0].set_ylabel("Value per access (ns)")
+        st.bar_legend(fig, st.ARRAYS, st.ARRAY_COLOR, {a: a for a in st.ARRAYS}, s, ncol=3)
+        fig.tight_layout(rect=(0, 0, 1, 0.99), h_pad=1.2 * s)
+    return draw
+
+
+def main():
+    tab = table(("sift_r90", "gist_r90"))
+    show(tab)
+    check("f2_per_access", tab)
+    st.save("f2_per_access", draw_grid(tab, ("sift_r90", "gist_r90"), ("SIFT (recall 0.90)", "GIST (recall 0.90)")),
+            st.DOUBLE, 4.6)
+
+    z = table(("zipf099_r90",))
+    show(z)
+    check("f2_zipf099", z)
+    st.save("f2_zipf099", draw_grid(z, ("zipf099_r90",), ("SIFT, Zipf s = 0.99 (recall 0.90)",)), st.SINGLE, 4.6)
+
+
+if __name__ == "__main__":
+    main()
