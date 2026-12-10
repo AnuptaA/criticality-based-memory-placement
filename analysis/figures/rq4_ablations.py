@@ -12,10 +12,10 @@ NAME = "rq4_ablations"
 LINES = st.NON_H
 # (row title, x-axis label, [(config, tick label)])
 ROWS = [
-    ("Query skew (SIFT, recall target 0.90)", "Query skew (Zipf s)",
-     [("sift_r90", "0 (none)"), ("zipf06_r90", "0.6"), ("zipf08_r90", "0.8"), ("zipf099_r90", "0.99")]),
-    ("Search accuracy (SIFT, standard queries, no skew)", "Recall target",
-     [("sift_r80", "0.80"), ("sift_r90", "0.90"), ("sift_r95", "0.95")]),
+    ("Query skew (SIFT, recall 0.90)", "Zipf s",
+     [("sift_r90", "0"), ("zipf06_r90", ".6"), ("zipf08_r90", ".8"), ("zipf099_r90", ".99")]),
+    ("Search accuracy (SIFT, no skew)", "Recall target",
+     [("sift_r80", ".80"), ("sift_r90", ".90"), ("sift_r95", ".95")]),
 ]
 
 
@@ -35,8 +35,7 @@ def main():
     chk.finish()
 
     def draw(fig, s):
-        fig.set_layout_engine("constrained", h_pad=0.04 * s, w_pad=0.04 * s, hspace=0.06, wspace=0.04)
-        rows = fig.subfigures(2, 1, hspace=0.04)
+        rows = fig.subfigures(2, 1, hspace=0.02)
         dodge = np.linspace(-0.12, 0.12, len(LINES))
         handles = None
         for r, (sub, (title, xlabel, xs)) in enumerate(zip(rows, ROWS)):
@@ -48,20 +47,21 @@ def main():
                 for k, m in enumerate(LINES):
                     t = tab[(tab.metric == m) & (tab.budget == b)].set_index("config").loc[[c for c, _ in xs]]
                     ax.errorbar(x + dodge[k], t["diff"], yerr=2 * t.se, color=st.METRIC_COLOR[m], marker="o",
-                                ms=3.6 * s, lw=1.3 * s, elinewidth=0.8 * s, capsize=1.5 * s, capthick=0.8 * s,
-                                zorder=3, label=st.METRIC_LABEL[m])
+                                ms=2.4 * s, lw=1.0 * s, elinewidth=0.6 * s, capsize=1.0 * s, capthick=0.6 * s,
+                                zorder=3, label=st.METRIC_SHORT[m])
                 st.zero_line(ax, s, dashed=True)
                 ax.set_xticks(x, [lab for _, lab in xs])
                 ax.set_xlim(-0.4, len(xs) - 0.6)
-                ax.set_xlabel(xlabel)
+                ax.tick_params(axis="x", pad=1.5 * s)
                 ax.set_title(f"{b}% budget", loc="left", fontweight="normal")
-                ax.tick_params(axis="y", labelleft=True)
-            axes[0].set_ylabel("Gap closed vs. hotness\n(points)")
+            sub.supxlabel(xlabel, fontsize=st.PRINT_PT * s)
+            axes[0].set_ylabel("Gap vs. H (pts)")
             if handles is None:
                 handles = axes[0].get_legend_handles_labels()
-        fig.legend(*handles, loc="outside upper center", ncol=5, columnspacing=1.2, handlelength=1.6)
+        fig.legend(*handles, loc="outside upper center", ncol=5, columnspacing=1.0, handlelength=1.4,
+                   handletextpad=0.3, borderaxespad=0)
 
-    st.save(NAME, draw, st.DOUBLE, 4.6)
+    st.save(NAME, draw, st.SINGLE, 2.4)
 
 
 if __name__ == "__main__":

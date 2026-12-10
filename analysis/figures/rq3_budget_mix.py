@@ -56,11 +56,10 @@ def main():
         print(f"{cfg:9} {m:8} {b:>5}% " + " ".join(f"{x:>22}" for x in cells))
 
     def draw(fig, s):
-        axes = fig.subplots(2, 1)
+        axes = fig.subplots(1, 2, sharey=True)
         w = 0.36
         for ax, cfg in zip(axes, CFGS):
             t = tab[tab.config == cfg]
-            ticks, labels = [], []
             for i, m in enumerate(ORDER):
                 for j, b in enumerate(FIG_BUDGETS):
                     x = i + (j - 0.5) * (w + 0.04)
@@ -70,22 +69,18 @@ def main():
                         ax.bar(x, d[a], w, bottom=bottom, color=st.ARRAY_COLOR[a], zorder=2,
                                edgecolor="white", linewidth=0.5 * s)
                         bottom += d[a]
-                    ticks.append(x)
-                    labels.append(f"{b}")
-            ax.set_xticks(ticks, labels)
+            ax.set_xticks(range(len(ORDER)), [st.METRIC_SHORT[m] for m in ORDER], rotation=45, ha="right",
+                          rotation_mode="anchor")
             ax.tick_params(axis="x", length=0, pad=1.5 * s)
-            for i, m in enumerate(ORDER):
-                ax.annotate(st.METRIC_SHORT[m], (i, 0), xycoords=("data", "axes fraction"),
-                            xytext=(0, -13 * s), textcoords="offset points", ha="center", va="top")
             ax.set_ylim(0, 100)
             ax.set_yticks([0, 25, 50, 75, 100])
-            ax.set_ylabel("Share of placed pages (%)")
-            ax.set_title(f"{st.CONFIG_LABEL[cfg]} (recall 0.90)", loc="left")
-            ax.set_xlabel("Budget (% of index pages), per metric", labelpad=14 * s)
+            ax.set_xlim(-0.6, len(ORDER) - 0.4)
+            ax.set_title(f"{st.CONFIG_LABEL[cfg]}", loc="left")
+        axes[0].set_ylabel("Share of placed\npages (%)")
+        fig.supxlabel("Metric (left bar: 1% budget, right bar: 10%)", fontsize=st.PRINT_PT * s)
         st.bar_legend(fig, st.ARRAYS, st.ARRAY_COLOR, {a: a for a in st.ARRAYS}, s, ncol=3)
-        fig.tight_layout(rect=(0, 0, 1, 0.99), h_pad=1.5 * s)
 
-    st.save(NAME, draw, st.SINGLE, 4.4)
+    st.save(NAME, draw, st.SINGLE, 2.0)
 
 
 if __name__ == "__main__":

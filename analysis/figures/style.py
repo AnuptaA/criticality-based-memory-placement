@@ -1,7 +1,8 @@
 """Shared style, data access and number checks for the figure scripts in this directory.
 
-Every figure is drawn twice: a PDF at print size (fonts >= 8 pt) and a PNG at 200 dpi whose fonts are
-13 pt (the same layout scaled up). Outputs go to analysis/figures/out/.
+Every figure is drawn twice: a PDF at exactly its print size (width x height in inches, fonts >= 7 pt;
+no tight-bbox cropping, constrained layout fits everything inside the page) and a PNG at 200 dpi whose fonts
+are 13 pt (the same layout scaled up). Outputs go to analysis/figures/out/.
 
 Numbers are taken from the final run: results/final/csv/*_by_campaign.csv (scripts/aggregate.py; the
 `campaign` column is the repetition) and, where needed, each repetition's signals.csv.gz, aggregated the
@@ -59,9 +60,9 @@ CONFIG_LABEL = {"sift_r90": "SIFT", "gist_r90": "GIST", "sift_r80": "SIFT, recal
 BUCKETS = ("top 0.1%", "top 1%", "top 10%", "rest")
 BUCKET_LABEL = {"top 0.1%": "top 0.1%", "top 1%": "0.1–1%", "top 10%": "1–10%", "rest": "rest"}
 
-PRINT_PT = 8.0          # base font of the PDFs
+PRINT_PT = 7.0          # base font of the PDFs (smallest text at final size)
 SLIDE_PT = 13.0         # base font of the PNGs
-SINGLE, DOUBLE = 3.4, 7.0  # print widths, single and double column (in)
+SINGLE, DOUBLE = 3.33, 7.0  # print widths, single and double column (in; ACM sigplan two-column)
 
 
 # ------------------------------------------------------------------ campaigns and aggregation
@@ -225,20 +226,27 @@ def _rc(scale):
 
 
 def save(name, draw, width, height):
-    """draw(fig, s) builds the figure; s is the scale factor (1 for the PDF, 13/8 for the PNG)."""
+    """draw(fig, s) builds the figure; s is the scale factor (1 for the PDF, 13/7 for the PNG).
+    The PDF page is exactly width x height inches (checked after saving)."""
     os.makedirs(OUT, exist_ok=True)
     paths = []
     for ext, s in (("pdf", 1.0), ("png", SLIDE_PT / PRINT_PT)):
         _rc(s)
-        fig = plt.figure(figsize=(width * s, height * s))
+        fig = plt.figure(figsize=(width * s, height * s), layout="constrained")
+        fig.get_layout_engine().set(h_pad=0.02 * s, w_pad=0.02 * s, hspace=0.02, wspace=0.02)
         draw(fig, s)
         p = os.path.join(OUT, f"{name}.{ext}")
         meta = {"CreationDate": None} if ext == "pdf" else None  # byte-identical PDFs on rebuild
-        fig.savefig(p, bbox_inches="tight", pad_inches=0.02 * s, facecolor="white", metadata=meta)
+        fig.savefig(p, facecolor="white", metadata=meta)
         plt.close(fig)
         paths.append(p)
+    box = re.search(rb"/MediaBox \[\s*0 0 ([\d.]+) ([\d.]+)\s*\]", open(paths[0], "rb").read())
+    w_in, h_in = float(box.group(1)) / 72, float(box.group(2)) / 72
+    if abs(w_in - width) > 0.005 or abs(h_in - height) > 0.005:
+        sys.exit(f"{name}.pdf is {w_in:.3f} x {h_in:.3f} in, expected {width} x {height}")
     for p in paths:
         print("wrote", os.path.relpath(p, REPO))
+    print(f"size {name}.pdf: {w_in:.2f} x {h_in:.2f} in")
 
 
 def zero_line(ax, s, dashed=False):
@@ -247,5 +255,5 @@ def zero_line(ax, s, dashed=False):
 
 def bar_legend(fig, keys, colors, labels, s, ncol, y=1.0):
     handles = [plt.Rectangle((0, 0), 1, 1, color=colors[k]) for k in keys]
-    fig.legend(handles, [labels[k] for k in keys], loc="lower center", bbox_to_anchor=(0.5, y), ncol=ncol,
-               handlelength=1.0 * 1, handleheight=0.9, columnspacing=1.2, borderaxespad=0)
+    fig.legend(handles, [labels[k] for k in keys], loc="outside upper center", ncol=ncol,
+               handlelength=1.0, handleheight=0.9, handletextpad=0.4, columnspacing=1.0, borderaxespad=0)

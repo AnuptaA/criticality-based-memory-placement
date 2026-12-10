@@ -14,14 +14,14 @@ CONTAINER="${CONTAINER:-hnswdev}"
 
 SYNC=1
 [ "${1:-}" = "--no-sync" ] && SYNC=0
-SCRIPTS=(rq1_per_access rq1_cost_per_miss rq3_placement rq3_budget_mix rq3_cost_model rq4_ablations)
+# rq3_cost_model.py is kept but not exported (no longer in the paper).
+SCRIPTS=(rq1_per_access rq1_cost_per_miss rq3_placement rq3_budget_mix rq4_ablations)
 # out/<name>.pdf -> figures/<name>.pdf
 COPIES=(
   "rq1_per_access:rq1_per_access.pdf"
   "rq1_cost_per_miss:rq1_cost_per_miss.pdf"
   "rq3_placement:rq3_placement.pdf"
   "rq3_budget_mix:rq3_budget_mix.pdf"
-  "rq3_cost_model:rq3_cost_model.pdf"
   "rq4_ablations:rq4_ablations.pdf"
 )
 

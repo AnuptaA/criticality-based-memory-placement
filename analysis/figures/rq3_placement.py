@@ -33,16 +33,15 @@ def main():
                 ax.errorbar(xs, d["diff"], yerr=2 * d.se, fmt="none", ecolor=st.INK,
                             elinewidth=0.7 * s, capsize=1.6 * s, capthick=0.7 * s, zorder=3)
             hgap = t[t.metric == "H"].set_index("budget").gap
-            ax.set_xticks(x, [f"{b}%\nH closes {hgap[b]:.0f}%" for b in st.BUDGETS])
+            ax.set_xticks(x, [f"{b}% (H closes {hgap[b]:.0f}%)" for b in st.BUDGETS])
             ax.tick_params(axis="x", length=0)
             st.zero_line(ax, s)
             ax.set_title(f"{st.CONFIG_LABEL[cfg]} (recall 0.90)", loc="left")
             ax.set_xlabel("Fast-tier budget (share of index pages)")
-        axes[0].set_ylabel("Gap closed vs. hotness (points)")
-        st.bar_legend(fig, BARS, st.METRIC_COLOR, st.METRIC_LABEL, s, ncol=3)
-        fig.tight_layout(rect=(0, 0, 1, 0.99))
+        axes[0].set_ylabel("Gap closed vs.\nhotness (points)")
+        st.bar_legend(fig, BARS, st.METRIC_COLOR, st.METRIC_LABEL, s, ncol=5)
 
-    st.save(NAME, draw, st.DOUBLE, 2.7)
+    st.save(NAME, draw, st.DOUBLE, 2.0)
 
 
 if __name__ == "__main__":

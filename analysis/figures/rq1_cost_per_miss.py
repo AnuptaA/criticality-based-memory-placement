@@ -14,7 +14,7 @@ import style as st
 
 NAME = "rq1_cost_per_miss"
 CFGS = ("sift_r90", "gist_r90")
-SERIES = (("w_us_per_miss", "Timing (w)"), ("w_core", r"Core cycles ($w_{\mathrm{core}}$)"),
+SERIES = (("w_us_per_miss", r"Timing $w$"), ("w_core", r"$w_{\mathrm{core}}$"),
           ("lat_rem_cycles", "Uncore latency"), ("aol_rem_cycles", "Uncore AOL"))
 COLOR = {"w_us_per_miss": st.METRIC_COLOR["C_cal"], "w_core": st.METRIC_COLOR["C_core"],
          "lat_rem_cycles": st.METRIC_COLOR["C_TOR"], "aol_rem_cycles": st.METRIC_COLOR["C_TOR"]}
@@ -99,16 +99,16 @@ def main():
             ax.set_yticks([v for v in np.arange(-2, 4, 0.5) if lo <= v <= hi])
             st.zero_line(ax, s)
             if (d.w_core_min <= 0).any():
-                ax.text(0.03, 0.98, "one repetition:\n" + r"$w_{\mathrm{core}} \leq 0$ for" + "\n" +
-                        " and\n".join(d.index[d.w_core_min <= 0]), transform=ax.transAxes, ha="left", va="top",
-                        color=st.INK2, fontsize=st.PRINT_PT * s * 0.85)
-        axes[0].set_ylabel("Cost per miss\n(relative to costliest array)")
+                ax.set_ylim(lo, hi + 0.7)  # room for the note above the error bars
+                ax.text(0.03, 0.99, "one repetition:\n" + r"$w_{\mathrm{core}} \leq 0$ for" + "\n" +
+                        ", ".join(d.index[d.w_core_min <= 0]), transform=ax.transAxes, ha="left", va="top",
+                        color=st.INK2, linespacing=1.0)
+        axes[0].set_ylabel("Cost per miss\n(rel. to costliest)")
         h, lab = axes[0].get_legend_handles_labels()
-        fig.legend(h, lab, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, columnspacing=0.8,
+        fig.legend(h, lab, loc="outside upper center", ncol=4, columnspacing=0.8,
                    handlelength=1.2, handletextpad=0.4, borderaxespad=0)
-        fig.tight_layout(rect=(0, 0, 1, 0.99), w_pad=0.6 * s)
 
-    st.save(NAME, draw, st.SINGLE, 2.5)
+    st.save(NAME, draw, st.SINGLE, 1.8)
 
 
 if __name__ == "__main__":

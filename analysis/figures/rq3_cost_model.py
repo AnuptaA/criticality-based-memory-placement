@@ -100,7 +100,6 @@ def main():
         lg.legend(ch, [st.CONFIG_LABEL[c] for c in st.CONFIGS], title="Configuration (shape)", loc="upper left",
                   bbox_to_anchor=(-0.02, 0.62), ncol=2, columnspacing=0.6, handletextpad=0.05,
                   alignment="left", borderaxespad=0)
-        fig.tight_layout(h_pad=0.4 * s)
 
     st.save(NAME, draw, st.SINGLE, 4.3)
 
