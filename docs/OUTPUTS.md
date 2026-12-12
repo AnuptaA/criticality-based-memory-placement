@@ -24,7 +24,7 @@ No committed file exceeds 50 MB.
 | `results/final/csv/` | the analysis tables aggregated over repetitions (below) |
 | `results/final/report_numbers.md` | every number used in the paper, by section, with its source |
 | `results/final/key_numbers.md` | the headline numbers in one place |
-| `figures/` | the five paper figures (PDF) |
+| `figures/` | the five paper figures (PDF), and `figures/png/` with a 200 dpi PNG of each (shown in the README) |
 
 A smoke run (`scripts/run_all.sh --smoke`) writes the same layout under `results/campaigns/smoke/`. It is a pipeline check, not a result: it is gitignored and never aggregated. During a run the scheduler also writes `results/.checkpoints/` and `results/logs/<campaign>/<step>.log` (gitignored).
 
@@ -77,7 +77,7 @@ In `results/final/csv/` each table is aggregated over repetitions (`scripts/aggr
 
 ## Figures
 
-The five paper figures in `figures/` are built by `analysis/figures/export.sh` from `results/final` only (scripts `analysis/figures/rq*.py`; they stop if a number they compute differs from `report_numbers.md`). The per-repetition diagnostic figures in `results/final/reps/rep<k>/figures/` come from `scripts/figures.py`.
+The five paper figures in `figures/` (and their PNGs in `figures/png/`) are built by `analysis/figures/export.sh` from `results/final` only (scripts `analysis/figures/rq*.py`; they stop if a number they compute differs from `report_numbers.md`). The per-repetition diagnostic figures in `results/final/reps/rep<k>/figures/` come from `scripts/figures.py`.
 
 ## Number reports
 

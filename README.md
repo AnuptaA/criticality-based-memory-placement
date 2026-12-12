@@ -10,11 +10,15 @@ All numbers are from the final run in `results/final` (four repetitions of SIFT1
 
 **Hot pages are not the pages that miss.** On SIFT the 1% hottest pages and the 1% of pages with the most remote misses barely overlap (Jaccard 0.043): the hottest pages are mostly served from the caches. On GIST, remote misses per access on the vector array rise from 2.2 on the hottest 0.1% of pages to 10.9 on pages outside the hottest 10%, about 4.9×.
 
-Figure: [figures/rq1_per_access.pdf](figures/rq1_per_access.pdf) (misses and time saved per access by hotness bucket).
+![Misses and time saved per access by hotness bucket](figures/png/rq1_per_access.png)
+
+PDF: [figures/rq1_per_access.pdf](figures/rq1_per_access.pdf)
 
 **A miss does not cost the same everywhere.** A remote miss on the offsets array costs 2.34× as much as one on the vector array on SIFT and 1.96× on GIST, because the vector reads overlap (core memory-level parallelism 5.0 on SIFT and 3.4 on GIST under all-remote placement). The uncore TOR counters see much less overlap (MLP_TOR 1.21 on SIFT and 1.56 on GIST), so C_TOR falls back to weighting misses by remote latency.
 
-Figure: [figures/rq1_cost_per_miss.pdf](figures/rq1_cost_per_miss.pdf) (cost per remote miss by array).
+![Cost per remote miss by array](figures/png/rq1_cost_per_miss.png)
+
+PDF: [figures/rq1_cost_per_miss.pdf](figures/rq1_cost_per_miss.pdf)
 
 **Placement.**
 - On SIFT, C_cal closes about 1% more of the gap than hotness at a 1% budget and 0.5% less at 10%; C_core behaves the same. M and C_TOR, which count misses without their cost, close 0.7–1.9% less than hotness.
@@ -22,13 +26,19 @@ Figure: [figures/rq1_cost_per_miss.pdf](figures/rq1_cost_per_miss.pdf) (cost per
 - C_core and C_cal differ by at most 0.5% of the gap on SIFT and GIST.
 - The share of total C_cal that a placement captures predicts the gap it closes (R² = 0.986 over all policies, budgets and configurations; 0.807 for the captured share of H).
 
-Figure: [figures/rq3_placement.pdf](figures/rq3_placement.pdf) (gap closed vs. hotness).
+![Gap closed vs. hotness](figures/png/rq3_placement.png)
 
-Figure: [figures/rq3_budget_mix.pdf](figures/rq3_budget_mix.pdf) (where the budget goes).
+PDF: [figures/rq3_placement.pdf](figures/rq3_placement.pdf)
+
+![Where the budget goes](figures/png/rq3_budget_mix.png)
+
+PDF: [figures/rq3_budget_mix.pdf](figures/rq3_budget_mix.pdf)
 
 **Ablations.** With strongly skewed queries (SIFT-Zipf, s = 0.99), C_cal and C_core close about 2–2.7% more of the gap than hotness at every budget. With higher recall targets the advantage at a 1% budget shrinks: C_cal's lead over hotness falls from 1.4% at recall 0.80 to 0.6% at 0.95.
 
-Figure: [figures/rq4_ablations.pdf](figures/rq4_ablations.pdf) (ablations: query skew and recall target).
+![Ablations: query skew and recall target](figures/png/rq4_ablations.png)
+
+PDF: [figures/rq4_ablations.pdf](figures/rq4_ablations.pdf)
 
 ## Platform
 
@@ -54,7 +64,7 @@ Figure: [figures/rq4_ablations.pdf](figures/rq4_ablations.pdf) (ablations: query
 | `tests/` | test suite (`tests/run_all.sh`) |
 | `docs/` | [DESIGN.md](docs/DESIGN.md) (definitions), [RUNBOOK.md](docs/RUNBOOK.md) (how to run), [OUTPUTS.md](docs/OUTPUTS.md) (every output file) |
 | `results/` | outputs of the final run (`results/final`) and the shared preparation outputs |
-| `figures/` | the five paper figures |
+| `figures/` | the five paper figures (PDF); `figures/png/` has a PNG of each for this README |
 
 ## Requirements
 

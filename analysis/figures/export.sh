@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Rebuild the paper figures from results/final (analysis/figures/out/), copy the PDFs into figures/ and
-# the PNGs into analysis/figures/out/slides/ under the same names.
+# Rebuild the paper figures from results/final (analysis/figures/out/), copy the PDFs into figures/, the
+# PNGs (200 dpi, white background; shown in the README) into figures/png/, and the PNGs into
+# analysis/figures/out/slides/ under the same names.
 # SOURCE_DATE_EPOCH=0 makes the PDFs byte-identical across rebuilds.
 # Uses the local python3 if it has pandas and matplotlib, otherwise the hnswdev container
 # (repo mounted at /repo; override with CONTAINER=...). Any script that fails (missing input or a
@@ -39,6 +40,14 @@ for c in "${COPIES[@]}"; do
   src="$HERE/out/${c%%:*}.pdf"; dst="$REPO/figures/${c#*:}"
   command cp -f "$src" "$dst"
   echo "copied out/${c%%:*}.pdf -> figures/${c#*:}"
+done
+
+# PNG copies (200 dpi, white background, 13 pt fonts) for the README: out/<name>.png -> figures/png/<name>.png
+mkdir -p "$REPO/figures/png"
+for c in "${COPIES[@]}"; do
+  png="${c#*:}"; png="${png%.pdf}.png"
+  command cp -f "$HERE/out/${c%%:*}.png" "$REPO/figures/png/$png"
+  echo "copied out/${c%%:*}.png -> figures/png/$png"
 done
 
 # PNG copies (200 dpi, 13 pt fonts) under the same names
