@@ -1,0 +1,25 @@
+{
+ "variant": "lat",
+ "g5_outcome": "latency_only",
+ "reason": "MLP_tor 1.209 < 1.5 (per-CHA counting hides overlap); C_TOR uses lat_rem",
+ "arrays": {
+  "codes": {
+   "aol_rem": 304.7513794828237,
+   "lat_rem": 369.59322642941584,
+   "mlp_rem": 1.212769799717497,
+   "rounds": 3
+  },
+  "neighbors": {
+   "aol_rem": 337.7744727562777,
+   "lat_rem": 338.4997144121575,
+   "mlp_rem": 1.0021471368379344,
+   "rounds": 3
+  },
+  "offsets": {
+   "aol_rem": 343.95956610072017,
+   "lat_rem": 345.8352895168527,
+   "mlp_rem": 1.005457744069463,
+   "rounds": 3
+  }
+ }
+}

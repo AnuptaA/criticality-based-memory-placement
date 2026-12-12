@@ -1,0 +1,14 @@
+{
+ "boundary_samples": 155.0,
+ "cap_s": 3000.0,
+ "lost_events": 0,
+ "lost_frac": 0.0,
+ "lost_samples": 0,
+ "lost_tol": 0.0001,
+ "nq": 800000,
+ "period": 221,
+ "status": "ok",
+ "target": 50,
+ "throttle_events": 0,
+ "throttle_or_lost": 0
+}

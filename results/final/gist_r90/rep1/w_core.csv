@@ -1,0 +1,4 @@
+config,array,misses_per_query,w_core,w_core_se,w_core_check,aol_core,w_us,w_cycles,core_cycles_per_us,lat_rem_uncore_cycles,a1_saving_per_query,a1_remote_per_query,a1_local_per_query,a1_only_local_per_query,a1_only_remote_per_query,additivity
+gist_r90,codes,34985.9,65.9298,0.0948472,64.759,87.9563,0.0248626,71.9159,2892.54,385.103,2.30662e+06,6.54923e+06,4.18436e+06,4.24262e+06,6.45001e+06,1.01839
+gist_r90,neighbors,470.179,112.544,7.08841,72.5902,60.6423,0.0327938,94.8573,2892.54,357.39,52916,6.54923e+06,4.18436e+06,6.49632e+06,4.21849e+06,1.01839
+gist_r90,offsets,317.32,153.889,15.5856,80.0737,60.0542,0.0507425,146.775,2892.54,347.971,48831.9,6.54923e+06,4.18436e+06,6.5004e+06,4.20977e+06,1.01839

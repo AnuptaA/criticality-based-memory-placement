@@ -1,0 +1,21 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.o
+build/
+*.index
+*.bin
+*.npy
+tests/out/
+
+# scheduler state and per-step logs (written during a run)
+results/.checkpoints/
+results/logs/
+
+# smoke run (scripts/run_all.sh --smoke): pipeline check, not results
+results/campaigns/smoke/
+
+# figure outputs (rebuilt by analysis/figures/export.sh)
+analysis/figures/out/
+
+private/

@@ -1,0 +1,110 @@
+{
+ "c_tor": {
+  "per_array": {
+   "codes": {
+    "aol_rem": 304.7513794828237,
+    "lat_rem": 369.59322642941584,
+    "mlp_rem": 1.212769799717497,
+    "rounds": 3
+   },
+   "neighbors": {
+    "aol_rem": 337.7744727562777,
+    "lat_rem": 338.4997144121575,
+    "mlp_rem": 1.0021471368379344,
+    "rounds": 3
+   },
+   "offsets": {
+    "aol_rem": 343.95956610072017,
+    "lat_rem": 345.8352895168527,
+    "mlp_rem": 1.005457744069463,
+    "rounds": 3
+   }
+  },
+  "reason": "MLP_tor 1.209 < 1.5 (per-CHA counting hides overlap); C_TOR uses lat_rem",
+  "variant": "lat"
+ },
+ "calibration": {
+  "T_local_us": 129.29044446,
+  "T_remote_us": 176.83978487999997,
+  "additivity_ratio": 1.0372640247866554,
+  "rounds": 5,
+  "saving_all_se_us": 0.0570313094425512,
+  "saving_all_us": 47.54934041999999,
+  "sum_of_array_savings_us": 49.32122021999999,
+  "w": {
+   "codes": {
+    "T_only_local_us": 132.31698588,
+    "T_only_remote_us": 172.19181668,
+    "cost_when_only_remote_us": 42.90137222,
+    "misses_per_query": 2196.99205,
+    "saving_se_us": 0.045062256829388796,
+    "saving_us": 44.522799,
+    "w_se_us_per_miss": 2.051088752432618e-05,
+    "w_us_per_miss": 0.020265343700265098
+   },
+   "neighbors": {
+    "T_only_local_us": 174.23236147999998,
+    "T_only_remote_us": 131.63848184,
+    "cost_when_only_remote_us": 2.348037379999988,
+    "misses_per_query": 67.39241666666666,
+    "saving_se_us": 0.10229852858070765,
+    "saving_us": 2.6074233999999934,
+    "w_se_us_per_miss": 0.0015179531116489267,
+    "w_us_per_miss": 0.03869016024305396
+   },
+   "offsets": {
+    "T_only_local_us": 174.64878706,
+    "T_only_remote_us": 130.27725322,
+    "cost_when_only_remote_us": 0.9868087599999967,
+    "misses_per_query": 43.4236,
+    "saving_se_us": 0.08632594821028873,
+    "saving_us": 2.1909978199999953,
+    "w_se_us_per_miss": 0.0019879961175556316,
+    "w_us_per_miss": 0.050456383625493866
+   }
+  }
+ },
+ "definition_C_core": "C_core = M * w_core(a); w_core(a) = (A1[all remote] - A1[only a local]) / misses(a), A1 per query (offcore_requests_outstanding.cycles_with_demand_data_rd)",
+ "ef": 32,
+ "index_sha256": "4ee4b03d9477efd8d78f7a62e28b6f725ce1917019ea26c7df0d89f640b8690a",
+ "misses_per_query": {
+  "codes": 2196.99205,
+  "neighbors": 67.39241666666666,
+  "offsets": 43.4236
+ },
+ "n_pages": {
+  "codes": 125001,
+  "neighbors": 32290,
+  "offsets": 1954
+ },
+ "nq_pebs": 1200000,
+ "nq_trace": 100000,
+ "pebs": "/mydata/final/sift_r90/rep3/pebs/remote_miss",
+ "period": 220,
+ "query_set": "learn",
+ "ref_base_mod_page": {
+  "codes": 16,
+  "neighbors": 16,
+  "offsets": 16
+ },
+ "ref_bytes": {
+  "codes": 512000000,
+  "neighbors": 132258112,
+  "offsets": 8000008
+ },
+ "signals": [
+  "H",
+  "C_proxy",
+  "M",
+  "C_cal",
+  "C_TOR",
+  "C_core"
+ ],
+ "trace_dir": "/mydata/traces/sift_r90",
+ "universe": 159245,
+ "w_core_cycles_per_miss": {
+  "codes": 59.0653973766845,
+  "neighbors": 103.55128532018279,
+  "offsets": 134.34068878060114
+ }
+}

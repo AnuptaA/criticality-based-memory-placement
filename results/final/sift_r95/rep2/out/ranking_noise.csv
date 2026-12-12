@@ -1,0 +1,7 @@
+config,signal,budget_pct,k,topk_samples_median,kth_samples,marginal_pages,marginal_samples_min,marginal_samples_median,marginal_samples_mean,split_half_jaccard
+sift_r95,C_cal,1,1592,158,121,159,121,125,139.296,0.79684
+sift_r95,C_cal,5,7962,189,179,796,80,180,179.716,0.49451
+sift_r95,C_cal,10,15924,174,158,1592,158,159,159.482,0.524484
+sift_r95,M,1,1592,221,208,159,208,209,208.591,0.301185
+sift_r95,M,5,7962,189,174,796,174,175,175.019,0.410202
+sift_r95,M,10,15924,174,156,1592,156,157,157.249,0.489826

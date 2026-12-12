@@ -1,0 +1,5 @@
+local_ns,remote_ns,ratio,g5_outcome,campaign
+102.2,162.7,1.59198,latency_only,rep1
+103.4,163.1,1.57737,latency_only,rep2
+103.4,162.5,1.57157,latency_only,rep3
+102.2,162.1,1.58611,latency_only,rep4

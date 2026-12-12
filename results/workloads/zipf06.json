@@ -1,0 +1,34 @@
+{
+ "workload": "simZipf (after Aker et al., PVLDB 2026, Sec. 5.1)",
+ "s": 0.6,
+ "group_size": 50,
+ "lam": "U(0, 0.5)",
+ "n_groups": 10000,
+ "seeds": {
+  "group": 20261202,
+  "rank": 20261203,
+  "train": 1,
+  "eval": 2
+ },
+ "train": {
+  "requests": 100000,
+  "distinct": 79377,
+  "repeat_frac": 0.20623000000000002,
+  "top1pct_groups_share": 0.14287,
+  "distinct_groups": 9946
+ },
+ "eval": {
+  "requests": 10000,
+  "distinct": 9604,
+  "repeat_frac": 0.03959999999999997,
+  "top1pct_groups_share": 0.1056,
+  "distinct_groups": 5208
+ },
+ "eval_requests_also_in_train_frac": 0.3228,
+ "persistent_popularity": "train and eval share groups and popularity by design; both may contain repeats",
+ "sha256": {
+  "sift_learn.fvecs": "591b83efc9263c2f09847034ad71da3414cb134955fd4963c28c888d2df829c0",
+  "sift_query.fvecs": "bad0e49d64aaeab877ad8e14e9d87344551d281b310bdd83ebc022b0149fc33a",
+  "zipf_params.npz": "88369a06f5b83aaf7db0876b8321eec3ce83f7b652ccc3bbd81a09d2b622bd04"
+ }
+}

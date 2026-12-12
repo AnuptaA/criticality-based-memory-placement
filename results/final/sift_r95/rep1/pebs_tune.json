@@ -1,0 +1,39 @@
+{
+ "cap_s": 2700,
+ "criterion": "top 10% of pages by the pilot's own sample count for the event",
+ "ef": 64,
+ "events": {
+  "remote_miss": {
+   "h4_pilot": {
+    "frac_lt5": 0.47550866616428034,
+    "frac_zero": 0.012057272042200452,
+    "lt5_samples": 7572,
+    "top10_by_H_pages": 15924,
+    "zero_samples": 192
+   },
+   "main": {
+    "est_boundary_samples": 54.29864253393666,
+    "est_seconds": 75.58827831,
+    "nq": 200000,
+    "period": 221
+   },
+   "pilot_attempts": [
+    {
+     "boundary_samples": 6.0,
+     "event_rate_per_s": 11006997.627169529,
+     "max_sample_rate": 100000,
+     "min_period_rate": 221,
+     "nq": 20000,
+     "pages_with_samples": 128833,
+     "period": 200,
+     "pilot_throttle_or_lost": 0,
+     "status": "ok",
+     "time_per_query_us": 377.94139155
+    }
+   ],
+   "status": "ok"
+  }
+ },
+ "target": 50,
+ "top_frac": 0.1
+}

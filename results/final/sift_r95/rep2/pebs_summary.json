@@ -1,0 +1,46 @@
+{
+ "ef": 64,
+ "event": "remote_miss",
+ "events": {
+  "mem_load_l3_miss_retired.remote_dram:pp": 14671189
+ },
+ "layout": "/mydata/final/sift_r95/rep2/pebs/remote_miss.layout.json",
+ "lines": 14671189,
+ "lost_events": 0,
+ "lost_in_chunks": 0,
+ "lost_samples": 0,
+ "mapped_frac": 0.9999941381710781,
+ "max_sample_rate_end": 100000,
+ "max_sample_rate_start": 100000,
+ "mmap": "256M",
+ "nq": 800000,
+ "other_event_skipped": 0,
+ "parsed": 14671189,
+ "parsed_frac": 1.0,
+ "per_array": {
+  "<unmapped>": 86,
+  "codes": 13920688,
+  "neighbors": 454439,
+  "offsets": 295976
+ },
+ "perf_data": "/mydata/final/sift_r95/rep2/pebs/remote_miss.perf.data",
+ "perf_script_fields": "event,pid,addr,weight,data_src",
+ "period": 220,
+ "pid": 205517,
+ "placement": "remote",
+ "plan": {
+  "capped": false,
+  "est_seconds": 303.75364640000004,
+  "factor": 4,
+  "nq": 800000,
+  "period": 220
+ },
+ "planned_sample_rate": 49932.09044635372,
+ "samples_mapped": 14671103,
+ "samples_pid": 14671189,
+ "stats_ok": true,
+ "throttle_events": 0,
+ "throttle_or_lost_in_log": false,
+ "timed_s": 289.3090562,
+ "unparsed_examples": []
+}
